@@ -163,12 +163,13 @@ pip install --no-deps --force-reinstall "$wheel_dir"/infer_turbo-*.whl
 
 ## 性能验证
 
-以下报告记录了各特性的独立测试，测试包和开关组合以每份报告为准。
+**0.2.6 组合验证**使用 Qwen3.6-27B-W8A8、TP4、MTP5 和图模式，同时开启 9 个开关。与未加载 infer-turbo 的基线相比，S1～S5 的输出吞吐提升 **11.11%～20.91%**，平均 TTFT 均有下降。S4 平均 TPOT 增加 25.11%，GSM8K 两轮合计少答对 1 次。各项测试的开关和依赖见对应报告。
 
 在 4 × Ascend 910B4 上，使用 Qwen3.6-27B W8A8、TP4、MTP5 和 **0.2.0 测试包**进行通信量化专项测试。命中 INT8 的四个场景中，平均首 token 时延（TTFT）下降 **6.57%～10.00%**。S4 的平均每个输出 token 时延（TPOT）增加 3.20%。S3 未命中量化，TTFT 增加 3.66%，每组仅两轮，无法确定原因。
 
 | 验证报告 | 可以查到的内容 |
 | --- | --- |
+| [0.2.6 组合验证](tests/reports/infer-turbo-0.2.6.md) | 两轮交换卡组的 S1～S5 对照、S4 短回答时延、精度、显存、算子命中和复现参数 |
 | [infer-ops 精度与性能](docs/features/infer-ops-validation.md) | Qwen3.6-27B-W8A8 的吞吐、首批与全量时延、显存、LongBench 评分和未复测场景 |
 | [通信量化 S1～S5](docs/features/quantized-allreduce.md#性能验证) · [HTML 报告（下载后打开）](docs/features/quantized-allreduce/quantized-allreduce-125.html) | 各场景的 TTFT、TPOT、INT8 调用次数及对照配置 |
 | [特性验证汇总与历史组合测试](tests/performance.md) | infer-ops 验证范围、原有五项优化的测试依据和 0.2.2 的 S1～S9 组合压测结果 |

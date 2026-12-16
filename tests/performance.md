@@ -1,8 +1,14 @@
 # vLLM Ascend v0.30.0 推理性能记录
 
+## infer-turbo 0.2.6 组合验证
+
+[查看完整报告](reports/infer-turbo-0.2.6.md)。在 Ascend 910B4 上以 Qwen3.6-27B-W8A8、TP4、MTP5 和图模式运行，开启 INT8 AllReduce、LM Head 在线量化和 7 个 infer-ops 领域。两组交换卡组完成两轮对照，共 768 条正式请求。
+
+与未加载 infer-turbo 的基线相比，S1～S5 输出吞吐提升 11.11%～20.91%，平均 TTFT 下降 1.74%～28.14%。S4 平均 TPOT 增加 25.11%，P95 TPOT 增加 102.38%。每卡可用 KV 预算减少 0.83 GiB。GSM8K 从 122/128 变为 121/128，LongBench 子集均分从 52.94 升至 61.62。
+
 ## infer-ops 验证
 
-[`main` 的特性列表](../README.md#infer-ops-算子)列出了 7 个领域的独立开关。[接入指南](../docs/features/infer-ops.md#验证与边界)记录 24 个算子的单卡、分页和多卡测试范围。
+[0.2.6 的特性列表](../README.md#infer-ops-算子)列出了 7 个领域的独立开关。[接入指南](../docs/features/infer-ops.md#验证与边界)记录 24 个算子的单卡、分页和多卡测试范围。
 
 [Qwen3.6-27B-W8A8 验证报告](../docs/features/infer-ops-validation.md)对比了无插件基线、原接入和优化后的吞吐、时延、显存与输出质量。优化后复测了 S1、S2、S4。[首批算子跟踪](../docs/features/infer-ops-validation.md#首批-prefill-与算子跟踪)显示，三个场景均命中了相同的 6 个 infer-ops 算子。S3、S5 仅有优化前的对照数据。
 
