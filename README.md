@@ -3,14 +3,14 @@
 <p align="center"><b>面向昇腾 NPU 的 vLLM Ascend 增量性能优化插件</b></p>
 
 <p align="center">
-  <a href="https://github.com/NAIE-lab/infer-turbo/releases/tag/v0.30.0-infer-turbo-v0.2.5"><img alt="正式版 0.2.5" src="https://img.shields.io/badge/wheel-0.2.5-13855B"></a>
+  <a href="#优化特性"><img alt="验证版 0.2.6" src="https://img.shields.io/badge/wheel-0.2.6-13855B"></a>
   <a href="pyproject.toml"><img alt="vLLM 0.30.0" src="https://img.shields.io/badge/vLLM-0.30.0-2878B5"></a>
   <a href="https://github.com/vllm-project/vllm-ascend/tree/releases/v0.30.0"><img alt="vLLM Ascend 0.30.0" src="https://img.shields.io/badge/vLLM_Ascend-0.30.0-D44837"></a>
   <a href="LICENSE"><img alt="Apache License 2.0" src="https://img.shields.io/badge/license-Apache_2.0-586575"></a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/NAIE-lab/infer-turbo/releases/download/v0.30.0-infer-turbo-v0.2.5/infer_turbo-0.2.5-py3-none-any.whl"><b>下载 wheel</b></a> ·
+  <a href="#从源码安装"><b>构建 0.2.6</b></a> ·
   <a href="#使用指南"><b>快速开始</b></a> ·
   <a href="#优化特性"><b>优化特性</b></a> ·
   <a href="#性能验证"><b>性能验证</b></a> ·
@@ -23,6 +23,7 @@ infer-turbo 通过 vLLM 插件接口接入推理服务，无需修改 vLLM Ascen
 
 ## 最新消息 🔥
 
+- **2026-12-16** · **0.2.6 验证版**基于团队 `main` 的 [73c46c0](https://github.com/NAIE-lab/infer-turbo/commit/73c46c0a40b0830cd71bbd1eaa710a92483fb9a1) 构建，新增 7 个 infer-ops 领域，包含 [Qwen MTP 有效行裁剪](docs/features/infer-ops.md#qwen-mtp-首批-prefill)和 MegaGDN 的 `batch_shared_cache` 兼容修复。
 - **2026-12-16** · `main` 接入 [infer-ops 的 24 个算子](#infer-ops-算子)，可按 7 个领域独立启用。查看 [Qwen3.6-27B-W8A8 精度与性能报告](docs/features/infer-ops-validation.md)。
 - **2026-12-14** · [infer-turbo 0.2.5](https://github.com/NAIE-lab/infer-turbo/releases/tag/v0.30.0-infer-turbo-v0.2.5) 修复了部分 Ascend worker 直接创建原生通信器、导致量化开关无法生效的问题。
 - **2026-12-12** · [五项优化的插件验证](tests/reports/qwen-adn-megagdn.md#完整插件验证)通过 35 项单元测试，并在 Ascend 910B4 上通过独立进程配置测试和 MegaGDN 设备测试。
@@ -34,12 +35,13 @@ infer-turbo 通过 vLLM 插件接口接入推理服务，无需修改 vLLM Ascen
 
 | 你需要的优化 | 推荐安装方式 |
 | --- | --- |
-| INT8 AllReduce、LM Head 在线量化 | **[下载正式版 0.2.5](https://github.com/NAIE-lab/infer-turbo/releases/download/v0.30.0-infer-turbo-v0.2.5/infer_turbo-0.2.5-py3-none-any.whl)** · [发布说明与 SHA-256](https://github.com/NAIE-lab/infer-turbo/releases/tag/v0.30.0-infer-turbo-v0.2.5) |
-| ADN 算子或 MegaGDN | 安装同一份 0.2.5 wheel，另装 [adn_custom_ops](docs/features/qwen-adn.md) 或 [xllm_ops](docs/features/mega-gdn.md) |
-| [infer-ops 算子](#infer-ops-算子) | 从 [`main` 源码构建插件](#从源码安装)，按[接入指南](docs/features/infer-ops.md#安装和启用)安装匹配的 `infer_ops` 算子包和所需扩展 |
+| **0.2.6 验证版**，含下方 12 个开关 | [从 0.2.6 分支构建](#从源码安装)，使用 [infer-ops](#infer-ops-算子) 时另装匹配的算子包和所需扩展 |
+| 0.2.5 正式版，含原有 5 项优化 | **[下载正式版 0.2.5](https://github.com/NAIE-lab/infer-turbo/releases/download/v0.30.0-infer-turbo-v0.2.5/infer_turbo-0.2.5-py3-none-any.whl)** · [发布说明与 SHA-256](https://github.com/NAIE-lab/infer-turbo/releases/tag/v0.30.0-infer-turbo-v0.2.5) |
 | 自动化部署，始终取最新正式版 | [wheel 分支的 latest 目录](https://github.com/NAIE-lab/infer-turbo/tree/wheel/latest) · [自动校验与安装](#自动化安装) |
 
 ### 自动化安装
+
+此入口跟随团队已发布的正式版。复现本次验证请固定使用 `0.2.6` 分支构建的 wheel。
 
 固定路径为 [`wheel:latest/infer_turbo.whl`](https://github.com/NAIE-lab/infer-turbo/blob/wheel/latest/infer_turbo.whl)。该文件是下载别名，pip 需要带版本和兼容性标签的原始文件名。请在已配置团队仓 Git 读取权限、已安装匹配基线的环境中，从本仓库根目录执行：
 
@@ -70,24 +72,14 @@ python scripts/latest_wheel.py install
 
 ### 1. 安装插件
 
-在推理服务和各 worker 的 Python 环境中运行 `pip show vllm vllm-ascend`，确认两者均为 `0.30.0`。使用 infer-ops 请按[源码安装说明](#从源码安装)操作。使用正式版 0.2.5 时，在每个节点的下载目录执行以下命令。
+在推理服务和各 worker 的 Python 环境中运行 `pip show vllm vllm-ascend`，确认两者均为 `0.30.0`。[从源码构建](#从源码安装)后，在每个节点安装同一份 wheel 并核对 SHA-256。
 
 ```bash
-pip install ./infer_turbo-0.2.5-py3-none-any.whl
-```
-
-<details>
-<summary>校验 0.2.5 文件和安装结果（Linux）</summary>
-
-将下方命令输出的 SHA-256 与 [0.2.5 发布说明](https://github.com/NAIE-lab/infer-turbo/releases/tag/v0.30.0-infer-turbo-v0.2.5) 比对，确认一致后再安装。安装后检查插件版本与依赖。
-
-```bash
-sha256sum infer_turbo-0.2.5-py3-none-any.whl
+sha256sum infer_turbo-0.2.6-py3-none-any.whl
+pip install --no-deps --force-reinstall ./infer_turbo-0.2.6-py3-none-any.whl
 pip show infer-turbo
 pip check
 ```
-
-</details>
 
 ### 2. 启用 INT8 AllReduce
 
@@ -111,9 +103,9 @@ vllm serve /path/to/model --tensor-parallel-size 4 \
 
 ## 优化特性
 
-`main` 提供 **12 个独立开关**，包括正式版 0.2.5 已有的 5 项优化和 [infer-ops 的 7 个领域](#infer-ops-算子)。所有开关默认关闭。
+`0.2.6` 提供 **12 个独立开关**，包括正式版 0.2.5 已有的 5 项优化和 [infer-ops 的 7 个领域](#infer-ops-算子)。所有开关默认关闭。
 
-### 正式版 0.2.5 与 main 共有的优化
+### 0.2.6 保留的 5 项优化
 
 将前两项的设置合入 `--additional-config` 的 JSON。其余三项通过环境变量启用，ADN 依赖 `adn_custom_ops`，MegaGDN 依赖 `xllm_ops`。
 
@@ -127,7 +119,7 @@ vllm serve /path/to/model --tensor-parallel-size 4 \
 
 ### infer-ops 算子
 
-正式版 0.2.5 尚未接入 infer-ops。要在 Ascend 910B（A2）上使用这 24 个算子，请[从 `main` 源码构建插件](#从源码安装)并安装匹配的 `infer_ops` 算子包。[接入指南](docs/features/infer-ops.md#安装和启用)中标为“桥接”的 12 个算子还需要 `infer-turbo-aclnn` 扩展。
+**0.2.6 新增 7 个领域，共 24 个编译算子。** 在 Ascend 910B（A2）上安装插件后，另装匹配的 `infer_ops` 算子包。[接入指南](docs/features/infer-ops.md#安装和启用)中标为“桥接”的 12 个算子还需要 `infer-turbo-aclnn` 扩展。
 
 | 领域 | 算子数 | 适用场景 | 启用设置 |
 | --- | ---: | --- | --- |
@@ -141,19 +133,22 @@ vllm serve /path/to/model --tensor-parallel-size 4 \
 
 各 rank 使用相同的环境变量，修改后重启服务和所有 worker。调用不满足[算子约束](docs/features/infer-ops.md#调度与回退)时沿用原实现。两个 GDN 开关同时开启时，`xllm_ops` 优先。验证 infer-ops 的 GDN 时，请先设置 `INFER_TURBO_ENABLE_MEGA_GDN=0`。
 
+各开关按模型与硬件条件生效。启用 INT8 AllReduce 后，通信与归一化领域的 P2P 路径不会启用。LM Head 在线量化需要 Model Runner V2。DSpark 仅适用于相应的草稿模型，稠密模型不会触发 MoE。详见[调度与回退](docs/features/infer-ops.md#调度与回退)。
+
 ### 从源码安装
 
-要验证尚未发布的改动，请在本仓库 `main` 分支根目录执行以下命令。依照特性文档，在各节点另装匹配的 [adn_custom_ops](docs/features/qwen-adn.md)、[xllm_ops](docs/features/mega-gdn.md) 或 [infer-ops](docs/features/infer-ops.md)。启动前将选用的环境变量传给服务和所有 worker。
+在 `0.2.6` 分支根目录执行以下命令。依照特性文档，在各节点另装匹配的 [adn_custom_ops](docs/features/qwen-adn.md)、[xllm_ops](docs/features/mega-gdn.md) 或 [infer-ops](docs/features/infer-ops.md)。启动前将选用的环境变量传给服务和所有 worker。
 
 ```bash
 git rev-parse HEAD
 wheel_dir=$(mktemp -d)
 pip wheel --no-deps -w "$wheel_dir" .
+echo "$wheel_dir"
 sha256sum "$wheel_dir"/infer_turbo-*.whl
 pip install --no-deps --force-reinstall "$wheel_dir"/infer_turbo-*.whl
 ```
 
-源码包会替换当前环境中的 infer-turbo。开发分支与历史正式版可能使用相同的版本号，请记录提交号和 SHA-256，并在各节点安装同一份 wheel。
+源码包会替换当前环境中的 infer-turbo。请记录提交号和 SHA-256，并在各节点安装同一份 wheel。
 
 <details>
 <summary>关闭单项优化、回退版本或卸载</summary>
@@ -167,6 +162,8 @@ pip install --no-deps --force-reinstall "$wheel_dir"/infer_turbo-*.whl
 </details>
 
 ## 性能验证
+
+以下报告记录了各特性的独立测试，测试包和开关组合以每份报告为准。
 
 在 4 × Ascend 910B4 上，使用 Qwen3.6-27B W8A8、TP4、MTP5 和 **0.2.0 测试包**进行通信量化专项测试。命中 INT8 的四个场景中，平均首 token 时延（TTFT）下降 **6.57%～10.00%**。S4 的平均每个输出 token 时延（TPOT）增加 3.20%。S3 未命中量化，TTFT 增加 3.66%，每组仅两轮，无法确定原因。
 
