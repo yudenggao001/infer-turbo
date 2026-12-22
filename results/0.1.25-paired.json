@@ -1,0 +1,224 @@
+{
+  "reference": "0.1.24",
+  "delta": "candidate minus reference",
+  "cases": {
+    "S1": {
+      "requests": 64,
+      "output_matches": 64,
+      "all": {
+        "n": 64,
+        "ttft_ms": {
+          "pairs": 64,
+          "reduced": 34,
+          "mean_delta": 7.045145997835789
+        },
+        "tpot_ms": {
+          "pairs": 64,
+          "reduced": 49,
+          "mean_delta": -0.02648862510749133
+        },
+        "last_ms": {
+          "pairs": 64,
+          "reduced": 52,
+          "mean_delta": -209.92318225762574
+        }
+      },
+      "same_output": {
+        "n": 64,
+        "ttft_ms": {
+          "pairs": 64,
+          "reduced": 34,
+          "mean_delta": 7.045145997835789
+        },
+        "tpot_ms": {
+          "pairs": 64,
+          "reduced": 49,
+          "mean_delta": -0.02648862510749133
+        },
+        "last_ms": {
+          "pairs": 64,
+          "reduced": 52,
+          "mean_delta": -209.92318225762574
+        }
+      }
+    },
+    "S2": {
+      "requests": 32,
+      "output_matches": 32,
+      "all": {
+        "n": 32,
+        "ttft_ms": {
+          "pairs": 32,
+          "reduced": 28,
+          "mean_delta": 25.119112920947373
+        },
+        "tpot_ms": {
+          "pairs": 32,
+          "reduced": 27,
+          "mean_delta": -0.6503568383838582
+        },
+        "last_ms": {
+          "pairs": 32,
+          "reduced": 28,
+          "mean_delta": -169.33758175582625
+        }
+      },
+      "same_output": {
+        "n": 32,
+        "ttft_ms": {
+          "pairs": 32,
+          "reduced": 28,
+          "mean_delta": 25.119112920947373
+        },
+        "tpot_ms": {
+          "pairs": 32,
+          "reduced": 27,
+          "mean_delta": -0.6503568383838582
+        },
+        "last_ms": {
+          "pairs": 32,
+          "reduced": 28,
+          "mean_delta": -169.33758175582625
+        }
+      }
+    },
+    "S3": {
+      "requests": 64,
+      "output_matches": 50,
+      "all": {
+        "n": 64,
+        "ttft_ms": {
+          "pairs": 64,
+          "reduced": 22,
+          "mean_delta": -0.5094453226774931
+        },
+        "tpot_ms": {
+          "pairs": 64,
+          "reduced": 25,
+          "mean_delta": 0.06408108132070818
+        },
+        "last_ms": {
+          "pairs": 64,
+          "reduced": 24,
+          "mean_delta": 49.53128908528015
+        }
+      },
+      "same_output": {
+        "n": 50,
+        "ttft_ms": {
+          "pairs": 50,
+          "reduced": 13,
+          "mean_delta": -0.2722362708300352
+        },
+        "tpot_ms": {
+          "pairs": 50,
+          "reduced": 19,
+          "mean_delta": 0.07954808576201186
+        },
+        "last_ms": {
+          "pairs": 50,
+          "reduced": 20,
+          "mean_delta": 31.363334767520428
+        }
+      },
+      "changed_output": {
+        "n": 14,
+        "ttft_ms": {
+          "pairs": 14,
+          "reduced": 9,
+          "mean_delta": -1.3566205078469855
+        },
+        "tpot_ms": {
+          "pairs": 14,
+          "reduced": 6,
+          "mean_delta": 0.008841779744623603
+        },
+        "last_ms": {
+          "pairs": 14,
+          "reduced": 4,
+          "mean_delta": 114.41684022013631
+        }
+      }
+    },
+    "S4": {
+      "requests": 24,
+      "output_matches": 24,
+      "all": {
+        "n": 24,
+        "ttft_ms": {
+          "pairs": 24,
+          "reduced": 4,
+          "mean_delta": 16.46703565105175
+        },
+        "tpot_ms": {
+          "pairs": 24,
+          "reduced": 11,
+          "mean_delta": -0.6472231498443316
+        },
+        "last_ms": {
+          "pairs": 24,
+          "reduced": 4,
+          "mean_delta": 32.158890079396464
+        }
+      },
+      "same_output": {
+        "n": 24,
+        "ttft_ms": {
+          "pairs": 24,
+          "reduced": 4,
+          "mean_delta": 16.46703565105175
+        },
+        "tpot_ms": {
+          "pairs": 24,
+          "reduced": 11,
+          "mean_delta": -0.6472231498443316
+        },
+        "last_ms": {
+          "pairs": 24,
+          "reduced": 4,
+          "mean_delta": 32.158890079396464
+        }
+      }
+    },
+    "S5": {
+      "requests": 8,
+      "output_matches": 8,
+      "all": {
+        "n": 8,
+        "ttft_ms": {
+          "pairs": 8,
+          "reduced": 6,
+          "mean_delta": -2.8357222327031195
+        },
+        "tpot_ms": {
+          "pairs": 8,
+          "reduced": 2,
+          "mean_delta": 0.047204063280195774
+        },
+        "last_ms": {
+          "pairs": 8,
+          "reduced": 2,
+          "mean_delta": 11.278292688075453
+        }
+      },
+      "same_output": {
+        "n": 8,
+        "ttft_ms": {
+          "pairs": 8,
+          "reduced": 6,
+          "mean_delta": -2.8357222327031195
+        },
+        "tpot_ms": {
+          "pairs": 8,
+          "reduced": 2,
+          "mean_delta": 0.047204063280195774
+        },
+        "last_ms": {
+          "pairs": 8,
+          "reduced": 2,
+          "mean_delta": 11.278292688075453
+        }
+      }
+    }
+  }
+}
