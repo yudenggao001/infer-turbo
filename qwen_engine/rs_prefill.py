@@ -14,7 +14,7 @@ import torch
 import torch.distributed as dist
 import torch.nn.functional as F
 
-from .attention import Batch, Delta
+from .attention import Attention, Batch, Delta
 from .linear import swiglu
 from .overlap import _split
 from .sequence import _gather
@@ -108,6 +108,10 @@ def prepare(model):
     if gdn_pad not in ("0", "1"):
         raise ValueError("QWEN_RS_GDN_PAD must be 0 or 1")
     model.rs_gdn_pad = gdn_pad == "1"
+    attn_pad = os.getenv("QWEN_RS_ATTN_PAD", "0")
+    if attn_pad not in ("0", "1"):
+        raise ValueError("QWEN_RS_ATTN_PAD must be 0 or 1")
+    model.rs_attn_pad = attn_pad == "1"
     mlp = os.getenv("QWEN_RS_MLP", "0")
     if mlp not in ("0", "1"):
         raise ValueError("QWEN_RS_MLP must be 0 or 1")
@@ -174,6 +178,36 @@ def _gate_rows(n):
     return (n + 127) // 128 * 128 if 2432 < n <= 32768 else n
 
 
+def _attention_partial(proj, out, gate, pad):
+    """Keep the gated FIA result in a TP-aligned input to the packed O projection."""
+    n = out.numel() // 1536
+    if out.shape != gate.shape or out.shape[-2:] != (6, 256) or pad != -n % 4 or not pad:
+        raise ValueError("Expected a TP4 gated attention result with a tail")
+    # No extra KV access. Only the row-local projection sees the duplicates.
+    rows = out.new_empty((n + pad, 1536))
+    torch.mul(out, gate.sigmoid(), out=rows[:n].view_as(out))
+    rows[n:].copy_(rows[n - 1 : n])
+    return proj(rows)
+
+
+def _can_pad_attention(attn, x):
+    return (
+        isinstance(attn, Attention)
+        and attn.indexer is None
+        and (attn.heads, attn.kv, attn.d) == (6, 1, 256)
+        and x.dtype == torch.bfloat16
+        and x.device.type == "npu"
+        and x.size(-1) == 5120
+        and 2048 <= x.numel() // 5120 <= 10240
+        and getattr(attn.o, "packed_mm", None) is not None
+        and attn.o.weight.shape == (40, 48, 128, 32)
+        and attn.o.weight.dtype == torch.int8
+        and attn.o.scale is not None
+        and attn.o.scale.shape == (5120,)
+        and attn.o.scale.dtype == torch.bfloat16
+    )
+
+
 class _Half:
     def __init__(self, model, x, batch, main, side):
         self.model, self.batch = model, batch
@@ -183,6 +217,7 @@ class _Half:
         self.pad = -batch.ids.numel() % model.tp
         self.down_pad = bool(self.pad and getattr(model, "rs_down_pad", False))
         self.gdn_pad = self.pad if getattr(model, "rs_gdn_pad", False) else 0
+        self.attn_pad = self.pad if getattr(model, "rs_attn_pad", False) else 0
         self.initial = self._padded(x)
         self.x = self.initial[: batch.ids.numel()].view_as(x)
         self.local = self.initial.chunk(model.tp)[model.rank]
@@ -246,7 +281,7 @@ class _Half:
         # Keep the main-stream partial alive through the consumer wait.
         # Direct GDN stores and aligned FFN partials already have the
         # correct TP tail. Unpadded attention stays on the ordinary path.
-        if (self.down_pad or self.gdn_pad) and data.shape == self.initial.shape:
+        if (self.down_pad or self.gdn_pad or self.attn_pad) and data.shape == self.initial.shape:
             self.partial = data.contiguous()
         else:
             self.partial = self._padded(data)
@@ -281,7 +316,14 @@ class _Half:
             if self.gdn_pad:
                 return attn(None, b, qkvz=qkvz, ab=ab, rs_pad=self.gdn_pad)
             return attn(None, b, qkvz=qkvz, ab=ab)
-        return attn.projected(attn.qkv.from_quant(q, step, self.x.dtype).view(shape), b)
+        qkv = attn.qkv.from_quant(q, step, self.x.dtype).view(shape)
+        if self.attn_pad and _can_pad_attention(attn, self.x):
+
+            def after_kv(query, gate):
+                return _attention_partial(attn.o, attn.ascend(query, b), gate, self.attn_pad)
+
+            return attn.projected(qkv, b, after_kv=after_kv)
+        return attn.projected(qkv, b)
 
     def mlp(self, layer, compact=None):
         q, step = self.take()
