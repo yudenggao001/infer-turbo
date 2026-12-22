@@ -16,6 +16,8 @@
 
 ## 统计方法
 
+[两轮原生数据与启动配置](results/vllm-ascend-0.30.0-mtp5.json)中，`baseline` 为合并统计，`by_round` 为每轮按本页口径重算的指标。历史客户端在每轮内按线性插值计算 P95，原值另存于 `archived_interpolated_p95_ms`。本页对两侧统一使用下方的排序取值法。
+
 - TTFT 单位为 ms，从客户端发起请求计到第一个含 token ID 的流式响应块，包含排队。
 - TPOT 单位为 ms/token。每条至少输出两个 token 的请求，先用末块与首块之差除以输出 token 数减一，再按请求等权统计。一次返回多个 token 时，不能据此推断逐个 token 的到达间隔。
 - 均值为算术平均，P95 取升序第 `ceil(0.95 × N)` 项。S5 两边的 P95 都是样本最大值。

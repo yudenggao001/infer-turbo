@@ -21,6 +21,19 @@ def improvement(baseline, candidate):
 def rows(folder):
     paths = [p for p in folder.glob("*.json") if re.fullmatch(r"\d+\.\d+\.\d+", p.stem)]
     reference = {}
+    frozen = folder / "vllm-ascend-0.30.0-mtp5.json"
+    has_archive = frozen.exists()
+    if has_archive:
+        history = json.loads(frozen.read_bytes())
+        config = history["baseline_config"]
+        for case, pair in history["cases"].items():
+            reference[case] = (
+                {key: config[key] for key in ("checkpoint", "hardware", "tp")},
+                history["suite_sha256"],
+                history["baseline_client_sha256"],
+                pair["data_sha256"],
+                pair["baseline"],
+            )
     for path in sorted(paths, key=lambda p: tuple(map(int, p.stem.split("."))), reverse=True):
         doc = json.loads(path.read_bytes())
         if doc["mode"] != "historical_reference_only" or doc["baseline_rounds"] != 2:
@@ -34,7 +47,9 @@ def rows(folder):
                 pair["data_sha256"],
                 base,
             )
-            if source != reference.setdefault(case, source):
+            if (has_archive and case not in reference) or source != reference.setdefault(
+                case, source
+            ):
                 raise ValueError(f"{path}: {case} reference changed")
             result = {"version": path.stem, "case": case}
             for name, series in (("baseline", base), ("candidate", new)):
@@ -96,6 +111,13 @@ def report(data):
     lines += [
         "",
         "## 统计方法",
+        "",
+        (
+            "[两轮原生数据与启动配置](results/vllm-ascend-0.30.0-mtp5.json)中，"
+            "`baseline` 为合并统计，`by_round` 为每轮按本页口径重算的指标。"
+            "历史客户端在每轮内按线性插值计算 P95，原值另存于 `archived_interpolated_p95_ms`。"
+            "本页对两侧统一使用下方的排序取值法。"
+        ),
         "",
         "- TTFT 单位为 ms，从客户端发起请求计到第一个含 token ID 的流式响应块，包含排队。",
         "- TPOT 单位为 ms/token。每条至少输出两个 token 的请求，先用末块与首块之差除以输出 token 数减一，再按请求等权统计。一次返回多个 token 时，不能据此推断逐个 token 的到达间隔。",

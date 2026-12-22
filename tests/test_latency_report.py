@@ -28,7 +28,7 @@ def test_reports(tmp_path):
     doc = {
         "mode": "historical_reference_only",
         "baseline_rounds": 2,
-        "baseline_config": {},
+        "baseline_config": {"checkpoint": "Qwen3.6-27B-W8A8", "tp": 4, "hardware": "910B4"},
         "suite_sha256": "s",
         "baseline_client_sha256": "x",
         "cases": {
@@ -54,7 +54,18 @@ def test_reports(tmp_path):
     assert text.count("| S2 | 8 | 100.00 | 8.00 | 8.00 | 8.00 | 8.00 |") == 1
     assert "100.00 → 175.00 | 1.750×" in text
     assert "-25.0%" in text and "50.0%" in text and "S1 |" not in text
+    archive = tmp_path / "vllm-ascend-0.30.0-mtp5.json"
+    frozen = json.loads(json.dumps(doc))
+    frozen["baseline_config"]["vllm_ascend"] = "0.30.0"
+    del frozen["cases"]["S2"]["candidate"]
+    archive.write_text(json.dumps(frozen))
+    assert list(rows(tmp_path)) == data
     series["ttft_ms"] = 4
     (tmp_path / "0.1.11.json").write_text(json.dumps(doc))
+    with pytest.raises(ValueError, match="reference changed"):
+        list(rows(tmp_path))
+    # Catch the case where all compared versions drift in the same way.
+    for name in ("0.1.9", "0.1.10"):
+        (tmp_path / f"{name}.json").write_text(json.dumps(doc))
     with pytest.raises(ValueError, match="reference changed"):
         list(rows(tmp_path))
