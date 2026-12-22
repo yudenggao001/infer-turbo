@@ -6,25 +6,25 @@
 
 原生为 vLLM Ascend 0.30.0 V2，已启用 5 步多 token 预测（MTP）、解码图、分块预填充和前缀缓存。原生取两轮存档，QwenInfer 各场景独立测一轮。两边使用相同的输入、贪心解码与并发设置，主机和客户端不同。
 
-0.1.27 在四张 910B4 上运行 Qwen3.6-27B-W8A8。S1、S3、S5 吞吐达到 2 倍，S2、S4 仍有差距。S3 答对 61/64，S4 得分 63.19，原生 S4 为 52.95。表中时延为平均首个 token 时延（TTFT）和后续单 token 时延（TPOT）的降幅。
+0.1.28 在四张 910B4 上运行 Qwen3.6-27B-W8A8。S1、S2、S3、S5 吞吐达到 2 倍，S4 仍有差距。S3 答对 61/64，S4 得分 63.13，原生 S4 为 52.95。表中时延为平均首个 token 时延（TTFT）和后续单 token 时延（TPOT）的降幅。
 
 | 场景 | 主要负载 | 吞吐倍率 | TTFT 降低 | TPOT 降低 |
 |---|---|---|---|---|
-| S1 | 8 路长输出 | 2.266× | 47.6% | 57.9% |
-| S2 | 4 路长输入 | 1.980× | 55.5% | 47.3% |
-| S3 | 8 路数学问答 | 2.395× | 69.0% | 50.9% |
-| S4 | 8 路变长问答 | 1.998× | 55.8% | 75.5% |
-| S5 | 单路长输入 | 2.041× | 50.9% | 51.1% |
+| S1 | 8 路长输出 | 2.265× | 46.8% | 57.9% |
+| S2 | 4 路长输入 | 2.025× | 56.5% | 48.5% |
+| S3 | 8 路数学问答 | 2.429× | 71.3% | 51.1% |
+| S4 | 8 路变长问答 | 1.999953× | 55.0% | 76.3% |
+| S5 | 单路长输入 | 2.051× | 51.0% | 51.5% |
 
-版本 0.1.27　　设计草案，尚未评审　　2026 年 12 月 23 日　　作者待确认
+版本 0.1.28　　设计草案，尚未评审　　2026 年 12 月 23 日　　作者待确认
 
-推理代码 [bd53f47](https://github.com/yudenggao001/infer-turbo/blob/bd53f4781ab301b789ca593be6bfbb652e9c160d/pyproject.toml)　/　正式数据 [f81ed7f](https://github.com/yudenggao001/infer-turbo/blob/f81ed7f06aaa325b424563866387d2fa86cbcdde/results/0.1.27.json)　/　个人仓 infer-turbo 的 QwenInfer 分支
+推理代码 [0b7294b](https://github.com/yudenggao001/infer-turbo/blob/0b7294b2a2ff088744c2cbd30b4711bf54846663/qwen_engine/model.py)　/　正式数据 [a4c92ba](https://github.com/yudenggao001/infer-turbo/blob/a4c92ba94768f0744a25e6d19f5823fc0a157323/results/0.1.28.json)　/　个人仓 infer-turbo 的 QwenInfer 分支
 
 **每种负载省在哪里**
 
 S1 长输出中的重复片段多。先预测两步，再从本请求已确认的历史中补齐候选，一次目标模型调用就能核对最多 15 个候选。S3 输入短，预先录制常见长度的预填充图，减少逐层下发，首个 token 更早到达。
 
-S2 和 S5 让跨卡通信与下一段计算重叠。只有 S2 还裁掉末层无人读取的输出。S4 让短请求优先合批，限制队首让行次数。S2、S4 都让刚产生首个 token 的请求加入已排定的解码，减少单独派发。
+S2 和 S5 让通信与下一段计算重叠。S2 还控制主机提前提交的层数，减少显存分配重试。S4 优先合批短输入，满槽时可让接近结束的请求再推进几步，为下一批腾出槽位。
 
 **如何核对这些收益**
 
@@ -89,7 +89,7 @@ R、I、T、K 为本文的需求、接口、测试及风险编号。优先级为
 
 原生已使用多 token 预测（MTP）、解码图和分块预填充。QwenInfer 在三个环节改变了每次请求实际要做的工作。预填充按行分配归约后的计算，减少全量数据往返。解码让一次目标模型调用确认更多正确输出，同时缩短单轮通信和提交时间。变长请求则通过改变执行顺序缩短等待。这三项要分别用首 token 时间、每轮提交量、轮耗时和排队时间检验。
 
-[两轮原生存档](https://github.com/yudenggao001/infer-turbo/blob/f81ed7f06aaa325b424563866387d2fa86cbcdde/results/vllm-ascend-0.30.0-mtp5.json)中的 off1、off2 表示关闭额外加速插件，均保留 MTP5。两轮均用 V2，批量上限 8、预算 32,768，图模式 FULL_DECODE_ONLY。QwenInfer 按场景设置预算，为部分短输入录制预填充图，解码时可按行混合候选并动态选宽。代价是额外的启动时间和显存。比较仅覆盖这些实测配置。
+[两轮原生存档](https://github.com/yudenggao001/infer-turbo/blob/a4c92ba94768f0744a25e6d19f5823fc0a157323/results/vllm-ascend-0.30.0-mtp5.json)中的 off1、off2 表示关闭额外加速插件，均保留 MTP5。两轮均用 V2，批量上限 8、预算 32,768，图模式 FULL_DECODE_ONLY。QwenInfer 按场景设置预算，为部分短输入录制预填充图，解码时可按行混合候选并动态选宽。代价是额外的启动时间和显存。比较仅覆盖这些实测配置。
 
 <a name="section9"></a>
 
@@ -115,7 +115,7 @@ R、I、T、K 为本文的需求、接口、测试及风险编号。优先级为
 
 #### 怎样证明每项优化减少了工作
 
-历史原生配置固定提议 5 个 token。两轮计数合并后，每次提议平均接受数加 1，S1～S5 依次为 5.79、4.17、4.86、3.65、4.00。前缀缓存已开，五场景实际命中均为 0。S1 已接近每次 6 个的上限，继续提高这五位的命中率空间很小。扩宽验证包并减少串行草稿步数才有机会进一步降低每个输出的成本。
+历史原生配置固定提议 5 个 token。两轮计数合并后，每次提议平均接受数加 1，S1～S5 依次为 5.79、4.17、4.86、3.65、4.00。前缀缓存已开，五场景实际命中均为 0。即便 S1 每次 5 个候选全部命中，每轮最多确认 6 个，比 5.79 仅多约 3.6%。因此 S1 扩宽验证包，同时用本地查找减少串行预测。
 
 下表为 QwenInfer 内部对照。表内链接指向各自的原始汇总，版本之间有其他变化。每项实验回答某段工作能否减少，不能把各项百分比相加或乘到原生吞吐上。
 
@@ -155,7 +155,7 @@ HTTP 线程只负责解析、入队和发送。第 0 个进程（rank 0）负责
 
 调度器先回收已取消的请求，再按先入先出顺序填充空槽并同步页表。预填充完成才能补充优先解码轮数。达到停止符（EOS） 或长度上限后，将最后一批输出交给请求队列，归还槽位与页。下一轮才能把释放的槽位分配给新请求。
 
-代码可从[调度与派发](https://github.com/yudenggao001/infer-turbo/blob/bd53f4781ab301b789ca593be6bfbb652e9c160d/qwen_engine/scheduler.py)和[进程控制](https://github.com/yudenggao001/infer-turbo/blob/bd53f4781ab301b789ca593be6bfbb652e9c160d/qwen_engine/control.py)进入。
+代码可从[调度与派发](https://github.com/yudenggao001/infer-turbo/blob/0b7294b2a2ff088744c2cbd30b4711bf54846663/qwen_engine/scheduler.py)和[进程控制](https://github.com/yudenggao001/infer-turbo/blob/0b7294b2a2ff088744c2cbd30b4711bf54846663/qwen_engine/control.py)进入。
 
 <a name="section14"></a>
 
@@ -177,9 +177,9 @@ I3 要求模型别名一致，输入非空，请求体有合法 Content-Length �
 
 <a name="section15"></a>
 
-### 2.4 运行参数（0.1.27）
+### 2.4 运行参数（0.1.28）
 
-[命令行](https://github.com/yudenggao001/infer-turbo/blob/bd53f4781ab301b789ca593be6bfbb652e9c160d/qwen_engine/cli.py)默认监听 127.0.0.1 的 8000 端口，模型别名为 qwen36。slots、max-length、chunk 默认分别是 1、4,096、2,048，均应为正值。mtp 默认 0，关闭草稿。ssm 默认 fp32。正式测试显式选 bf16，max-length 设为 75,808，按 1 到槽位上限逐批捕获解码图。
+[命令行](https://github.com/yudenggao001/infer-turbo/blob/0b7294b2a2ff088744c2cbd30b4711bf54846663/qwen_engine/cli.py)默认监听 127.0.0.1 的 8000 端口，模型别名为 qwen36。slots、max-length、chunk 默认分别是 1、4,096、2,048，均应为正值。mtp 默认 0，关闭草稿。ssm 默认 fp32。正式测试显式选 bf16，max-length 设为 75,808，按 1 到槽位上限逐批捕获解码图。
 
 | 场景 | 槽位 | 预填充预算 | KV 总预算 | 草稿上限 | 策略差异 |
 |---|---|---|---|---|---|
@@ -189,7 +189,7 @@ I3 要求模型别名一致，输入非空，请求体有合法 Content-Length �
 | S4 | 8 | 20,480 | 196,608 | 7 | 分组排序，草稿窗口 16,384 |
 | S5 | 2 | 20,480 | 98,304 | 31 | 8、16、32 列验证，并发为 1 |
 
-预算单位为 token。QWEN_MTP_STEPS 控制递推步数。S2、S4 开启合并搬运与 QWEN_JOIN_DECODE。S2、S4、S5 绑定派发线程，仅 S4 在导入 PyTorch 前限制工作进程的 CPU 范围。见[完整启动设置](https://github.com/yudenggao001/infer-turbo/blob/f81ed7f06aaa325b424563866387d2fa86cbcdde/ITERATIONS.md#0127-启动设置)。回退时恢复上版整组配置与算子。
+预算单位为 token。QWEN_MTP_STEPS 控制递推步数。S2、S4 开启合并搬运与 QWEN_JOIN_DECODE。S2、S4、S5 绑定派发线程，仅 S4 在导入 PyTorch 前限制工作进程的 CPU 范围。在 0.1.27 配置上追加[本版参数](https://github.com/yudenggao001/infer-turbo/blob/a4c92ba94768f0744a25e6d19f5823fc0a157323/ITERATIONS.md#0128-启动设置)。实测源码 0b7294b 的包版本号沿用 0.1.27，发布结果时更新为 0.1.28。
 
 <a name="section16"></a>
 
@@ -211,7 +211,7 @@ I3 要求模型别名一致，输入非空，请求体有合法 Content-Length �
 
 ### 3.1 模块概述
 
-从[权重读取](https://github.com/yudenggao001/infer-turbo/blob/bd53f4781ab301b789ca593be6bfbb652e9c160d/qwen_engine/weights.py)到[模型执行](https://github.com/yudenggao001/infer-turbo/blob/bd53f4781ab301b789ca593be6bfbb652e9c160d/qwen_engine/model.py)，模型对象持有参数和运行布局，Runner 持有单个服务内不断变化的位置和候选。调度器负责决定谁执行，模型层只处理本轮张量。校验首选时可以绕过 HTTP，直接构造相同行与前缀。
+从[权重读取](https://github.com/yudenggao001/infer-turbo/blob/0b7294b2a2ff088744c2cbd30b4711bf54846663/qwen_engine/weights.py)到[模型执行](https://github.com/yudenggao001/infer-turbo/blob/0b7294b2a2ff088744c2cbd30b4711bf54846663/qwen_engine/model.py)，模型对象持有参数和运行布局，Runner 持有单个服务内不断变化的位置和候选。调度器负责决定谁执行，模型层只处理本轮张量。校验首选时可以绕过 HTTP，直接构造相同行与前缀。
 
 <a name="section19"></a>
 
@@ -239,7 +239,7 @@ GQA 每卡拥有 6 个查询头和 1 个 KV 头，头维为 256。Q、K 归一�
 
 辅助流将一部分数据的集合通信和另一部分可独立执行的计算重叠。消费端必须等对应事件完成。递归层仍按时间先后传递状态。S2、S5 使用独立通信组执行收集。
 
-[调度器](https://github.com/yudenggao001/infer-turbo/blob/bd53f4781ab301b789ca593be6bfbb652e9c160d/qwen_engine/scheduler.py#L349-L423)先分配整批 20,480 个 token 的预算。0.1.21 的 S2 可让四行各处理 5,120 个位置。自 0.1.22 起，S2 保留四路并发，每次只预填充一整行。只有单条非打包输入整段进入[模型分片逻辑](https://github.com/yudenggao001/infer-turbo/blob/bd53f4781ab301b789ca593be6bfbb652e9c160d/qwen_engine/rs_prefill.py#L340-L505)时，才适用图 3 的 6,912、6,912、6,656 切法。S5 每次只有一条请求。S4 的三段切分只适用于总长 12,288～29,952 的单条或变长打包输入，切点优先靠近请求边界，否则相对请求开头按 128 对齐。
+[调度器](https://github.com/yudenggao001/infer-turbo/blob/0b7294b2a2ff088744c2cbd30b4711bf54846663/qwen_engine/scheduler.py#L434-L484)先分配整批 20,480 个 token 的预算。0.1.21 的 S2 可让四行各处理 5,120 个位置。自 0.1.22 起，S2 保留四路并发，每次只预填充一整行。只有单条非打包输入整段进入[模型分片逻辑](https://github.com/yudenggao001/infer-turbo/blob/0b7294b2a2ff088744c2cbd30b4711bf54846663/qwen_engine/rs_prefill.py#L450-L565)时，才适用图 3 的 6,912、6,912、6,656 切法。S5 每次只有一条请求。S4 的三段切分只适用于总长 12,288～29,952 的单条或变长打包输入，切点优先靠近请求边界，否则相对请求开头按 128 对齐。
 
 <a name="section22"></a>
 
@@ -271,7 +271,7 @@ S4 遇到只差 1～3 行的尾块，在较大的输出区直接写 BF16 结果�
 
 #### BF16 舍入为什么影响后续预测
 
-旧多步核在验证包内部一直传递 FP32 累加值，普通单步每次从 BF16 状态重新读取。即使候选相同，改变包宽也可能改变后续首选。[修正核](https://github.com/yudenggao001/infer-turbo/blob/bd53f4781ab301b789ca593be6bfbb652e9c160d/tools/patch_gdn_rounding.py)先用本步 FP32 更新结果算输出，再从 BF16 检查点恢复下一步输入。跨卡还要固定归约顺序、A/B 投影分块、FIA 查询分组及词表头对齐。第 4 节区分同前缀校验和完整生成对照。
+旧多步核在验证包内部一直传递 FP32 累加值，普通单步每次从 BF16 状态重新读取。即使候选相同，改变包宽也可能改变后续首选。[修正核](https://github.com/yudenggao001/infer-turbo/blob/0b7294b2a2ff088744c2cbd30b4711bf54846663/tools/patch_gdn_rounding.py)先用本步 FP32 更新结果算输出，再从 BF16 检查点恢复下一步输入。跨卡还要固定归约顺序、A/B 投影分块、FIA 查询分组及词表头对齐。第 4 节区分同前缀校验和完整生成对照。
 
 <a name="section26"></a>
 
@@ -279,7 +279,7 @@ S4 遇到只差 1～3 行的尾块，在较大的输出区直接写 BF16 结果�
 
 S1 输出长，重复片段多。先执行两步 MTP，用已提交历史和预测开头查找同一请求中曾出现的后缀，再补最多 13 位。这样验证包可容纳 16 列，却不需要串行跑 15 步预测层。查找失败时只按真实候选长度提交，额外空列仍有计算成本。
 
-S2、S5 的 31 位草稿是上限。通常用 7 步 MTP 加锚点做 8 列验证。S2 四路混合批按[连续命中](https://github.com/yudenggao001/infer-turbo/blob/f81ed7f06aaa325b424563866387d2fa86cbcdde/ROW24.md)投票，达到两票才扩到 32 列。刚匹配的行计半票，连续完整确认 7 个草稿才计整票，接近输出上限还会折减。S5 按已确认的历史匹配、草稿尾匹配和上轮接受数在 8、16、32 列间选择。整批直接复制时可跳过下一轮预测，仍要刷新草稿 KV 并完整验证。
+S2、S5 的 31 位草稿是上限。通常用 7 步 MTP 加锚点做 8 列验证。S2 四路混合批按[连续命中](https://github.com/yudenggao001/infer-turbo/blob/a4c92ba94768f0744a25e6d19f5823fc0a157323/ROW24.md)投票，达到两票才扩到 32 列。刚匹配的行计半票，连续完整确认 7 个草稿才计整票，接近输出上限还会折减。S5 按已确认的历史匹配、草稿尾匹配和上轮接受数在 8、16、32 列间选择。整批直接复制时可跳过下一轮预测，仍要刷新草稿 KV 并完整验证。
 
 0.1.21 的 S5 回放中，374 次解码有 313 次使用 8 列、61 次使用 32 列，跳过 43 次预测链。直接查找的 36 个验证包共提议 1,116 位，接受 925 位。跳过下一轮预测和实际执行验证的时点不同，两数之差不代表拒绝次数。0.1.23 加入 16 列，见 4.5。
 
@@ -289,11 +289,11 @@ S2～S5 只将草稿词表限制到前 98,304 个 ID，并限制预测层读取�
 
 #### 3.2.5 图回放和跨卡归约
 
-[图管理器](https://github.com/yudenggao001/infer-turbo/blob/bd53f4781ab301b789ca593be6bfbb652e9c160d/qwen_engine/graphs.py)按计算类型、活跃批量和宽度分别捕获。重放前更新位置、槽位、页索引和 FIA 的实际长度。主机负责根据连续命中数推进状态。仅把位置等输入构造移进图，S5 首批每轮派发从[原组合的 27.90 ms](https://github.com/yudenggao001/infer-turbo/blob/ccbc6f596dc5d1b2509e4a6cc1cfdddb7a7a7067/results/0.1.10-profile.json)降至[25.82 ms](https://github.com/yudenggao001/infer-turbo/blob/ccbc6f596dc5d1b2509e4a6cc1cfdddb7a7a7067/results/0.1.12-graph.json)。S3 还为长度 48～159 的首次单条输入准备短图，代价是额外显存和捕图时间。
+[图管理器](https://github.com/yudenggao001/infer-turbo/blob/0b7294b2a2ff088744c2cbd30b4711bf54846663/qwen_engine/graphs.py)按计算类型、活跃批量和宽度分别捕获。重放前更新位置、槽位、页索引和 FIA 的实际长度。主机负责根据连续命中数推进状态。仅把位置等输入构造移进图，S5 首批每轮派发从[原组合的 27.90 ms](https://github.com/yudenggao001/infer-turbo/blob/ccbc6f596dc5d1b2509e4a6cc1cfdddb7a7a7067/results/0.1.10-profile.json)降至[25.82 ms](https://github.com/yudenggao001/infer-turbo/blob/ccbc6f596dc5d1b2509e4a6cc1cfdddb7a7a7067/results/0.1.12-graph.json)。S3 还为长度 48～159 的首次单条输入准备短图，代价是额外显存和捕图时间。
 
 这一区别在 S3 尤其明显。原生模式只捕获解码图，本版还覆盖部分首轮预填充。录制后可复用已经组织好的任务，减少主机逐层下发。批量不合适或长度超出区间时仍需常规预填充，因此不能把短图微测的倍率套到所有请求。
 
-小批量解码每层都要跨卡合并结果。符合条件的 MLP 门控和全注意力 QKV 输入，第一次仍发送 BF16 分片，第二次只传 INT8 码和 FP32 尺度。残差保留在本卡。每对 rank 每个归属行两次传输的[有效负载](https://github.com/yudenggao001/infer-turbo/tree/bd53f4781ab301b789ca593be6bfbb652e9c160d/kernels/p2p20)从 20,480 降至 15,392 字节，减少 24.84%。GDN 的 A/B 仍走 BF16 路径。[0.1.20 通信微测](https://github.com/yudenggao001/infer-turbo/blob/ccbc6f596dc5d1b2509e4a6cc1cfdddb7a7a7067/results/0.1.20-packed.json)中，32 行的慢卡归约中位数从 18.98 降至 14.83 微秒，128 行从 49.53 降至 39.39 微秒。微测没有覆盖整个请求，也不能假定每层都命中这一路径。
+小批量解码每层都要跨卡合并结果。符合条件的 MLP 门控和全注意力 QKV 输入，第一次仍发送 BF16 分片，第二次只传 INT8 码和 FP32 尺度。残差保留在本卡。每对 rank 每个归属行两次传输的[有效负载](https://github.com/yudenggao001/infer-turbo/tree/0b7294b2a2ff088744c2cbd30b4711bf54846663/kernels/p2p20)从 20,480 降至 15,392 字节，减少 24.84%。GDN 的 A/B 仍走 BF16 路径。[0.1.20 通信微测](https://github.com/yudenggao001/infer-turbo/blob/ccbc6f596dc5d1b2509e4a6cc1cfdddb7a7a7067/results/0.1.20-packed.json)中，32 行的慢卡归约中位数从 18.98 降至 14.83 微秒，128 行从 49.53 降至 39.39 微秒。微测没有覆盖整个请求，也不能假定每层都命中这一路径。
 
 <a name="section28"></a>
 
@@ -301,7 +301,7 @@ S2～S5 只将草稿词表限制到前 98,304 个 ID，并限制预测层读取�
 
 在一次独立的 [24 条请求诊断](https://github.com/yudenggao001/infer-turbo/blob/ccbc6f596dc5d1b2509e4a6cc1cfdddb7a7a7067/results/0.1.21-stalls.json) 中，15 条在首个 token 发出后等待过其他请求的预填充。服务端平均 TPOT 为 71.84 ms，其中 54.98 ms 在等其他预填充，占 76.5%。这是旧参数的诊断轮次，说明应优先缩短排队和连续阻塞时间。
 
-S4 优先合批预算内的短输入。补位时队首至多让行一次。输出上限不超过 64 的新就绪行可触发一轮优先解码，首两轮也可在大预填充之前执行。0.1.27 的 S2、S4 让新就绪行[加入已排定的解码](https://github.com/yudenggao001/infer-turbo/blob/f81ed7f06aaa325b424563866387d2fa86cbcdde/JOIN27.md)。仅在预填充先执行且尚有一次待执行的解码时重选活跃行。已取消、已结束和没有首个 token 的请求均排除。
+S4 优先合批短输入。新就绪行可[加入已有解码](https://github.com/yudenggao001/infer-turbo/blob/a4c92ba94768f0744a25e6d19f5823fc0a157323/JOIN27.md)。满槽且仅一条完整输入等待时，若活跃行中既有即将触及输出上限的短请求，又有尚需继续解码的长请求，可[先推进解码](https://github.com/yudenggao001/infer-turbo/blob/a4c92ba94768f0744a25e6d19f5823fc0a157323/REFILL28.md)，最多十次。新搭档到达即处理队首，已开始的分块不延后。
 
 <a name="section29"></a>
 
@@ -318,7 +318,7 @@ S4 优先合批预算内的短输入。补位时队首至多让行一次。输�
 
 ### 3.4 代码设计
 
-以下为简化伪代码，描述[目标确认](https://github.com/yudenggao001/infer-turbo/blob/bd53f4781ab301b789ca593be6bfbb652e9c160d/qwen_engine/model.py#L962-L1070)的逻辑语义。真实实现批量执行，并在 32 列模式重映射物理状态。停止条件由[调度器](https://github.com/yudenggao001/infer-turbo/blob/bd53f4781ab301b789ca593be6bfbb652e9c160d/qwen_engine/scheduler.py#L330-L360)处理。
+以下为简化伪代码，描述[目标确认](https://github.com/yudenggao001/infer-turbo/blob/0b7294b2a2ff088744c2cbd30b4711bf54846663/qwen_engine/model.py#L1002-L1111)的逻辑语义。真实实现批量执行，并在 32 列模式重映射物理状态。停止条件由[调度器](https://github.com/yudenggao001/infer-turbo/blob/0b7294b2a2ff088744c2cbd30b4711bf54846663/qwen_engine/scheduler.py#L340-L370)处理。
 
 ```python
 top = target_top1(anchor, proposals)
@@ -329,7 +329,7 @@ next_anchor = committed[-1]
 checkpoint = len(committed) - 1
 ```
 
-查找核对点可从 [GDN 递归状态](https://github.com/yudenggao001/infer-turbo/blob/bd53f4781ab301b789ca593be6bfbb652e9c160d/qwen_engine/gdn.py#L199-L276)、[分页注意力](https://github.com/yudenggao001/infer-turbo/blob/bd53f4781ab301b789ca593be6bfbb652e9c160d/qwen_engine/attention.py)和[预测层](https://github.com/yudenggao001/infer-turbo/blob/bd53f4781ab301b789ca593be6bfbb652e9c160d/qwen_engine/model.py#L464-L557)分别进入。应先比较第一个出现差异的位置，再检查该位置读到的前缀、状态精度与归约次序。
+查找核对点可从 [GDN 递归状态](https://github.com/yudenggao001/infer-turbo/blob/0b7294b2a2ff088744c2cbd30b4711bf54846663/qwen_engine/gdn.py#L199-L276)、[分页注意力](https://github.com/yudenggao001/infer-turbo/blob/0b7294b2a2ff088744c2cbd30b4711bf54846663/qwen_engine/attention.py)和[预测层](https://github.com/yudenggao001/infer-turbo/blob/0b7294b2a2ff088744c2cbd30b4711bf54846663/qwen_engine/model.py#L505-L598)分别进入。应先比较第一个出现差异的位置，再检查该位置读到的前缀、状态精度与归约次序。
 
 <a name="section31"></a>
 
@@ -342,7 +342,7 @@ checkpoint = len(committed) - 1
 | I7　Runner.decode(rows, *, width=None) | 行已预填充，验证包首位是已发末项 | 返回每行确认列表，推进逻辑位置。未确认的预测不对外发送 |
 | I8　Scheduler.step(*, block=False) | 由主调度线程串行调用 | 回收、准入和派发。异常通知在途请求并使服务退出 |
 
-[HTTP 实现](https://github.com/yudenggao001/infer-turbo/blob/bd53f4781ab301b789ca593be6bfbb652e9c160d/qwen_engine/server.py)对参数错误返回 400，未知路径返回 404，入口队列满返回 429。非流式执行异常返回 500。已经开始的 SSE 流通过错误事件结束，客户端不能仅凭最初的成功状态码判定完成。seed、stream_options 和 return_token_ids 可传入，不影响生成。
+[HTTP 实现](https://github.com/yudenggao001/infer-turbo/blob/0b7294b2a2ff088744c2cbd30b4711bf54846663/qwen_engine/server.py)对参数错误返回 400，未知路径返回 404，入口队列满返回 429。非流式执行异常返回 500。已经开始的 SSE 流通过错误事件结束，客户端不能仅凭最初的成功状态码判定完成。seed、stream_options 和 return_token_ids 可传入，不影响生成。
 
 <a name="section32"></a>
 
@@ -350,7 +350,7 @@ checkpoint = len(committed) - 1
 
 <a name="section33"></a>
 
-### 4.1 测试场景（0.1.27）
+### 4.1 测试场景（0.1.28）
 
 | 编号 | 目标与操作 | 判断依据与当前范围 |
 |---|---|---|
@@ -362,7 +362,7 @@ checkpoint = len(committed) - 1
 | T6 | R4，队列满、断连、页不足、进程失败 | 检查回压及页归还。多卡故障注入覆盖待确认 |
 | T7 | R4，载入历史两轮及各版结果 | 检查指纹、总量和时延公式，不重启原生服务 |
 
-CPU 主套件 1,076 项通过、6 项跳过，Gate34 另有 67 项通过。见[逐位置报告](https://github.com/yudenggao001/infer-turbo/blob/f81ed7f06aaa325b424563866387d2fa86cbcdde/results/0.1.27-parity.json)和[短图检查](https://github.com/yudenggao001/infer-turbo/blob/f81ed7f06aaa325b424563866387d2fa86cbcdde/results/0.1.27-short-parity.json)。
+CPU 主套件 1,238 项通过、6 项跳过。见[逐位置报告](https://github.com/yudenggao001/infer-turbo/blob/a4c92ba94768f0744a25e6d19f5823fc0a157323/results/0.1.28-parity.json)和[短图检查](https://github.com/yudenggao001/infer-turbo/blob/a4c92ba94768f0744a25e6d19f5823fc0a157323/results/0.1.28-short-parity.json)。
 
 <a name="section34"></a>
 
@@ -821,121 +821,121 @@ S2 在确认前缀时[提前投影](https://github.com/yudenggao001/infer-turbo/
 
 <a name="section78"></a>
 
-### 4.12 0.1.27 的端到端验证
+### 4.12 0.1.28 的端到端验证
 
 原生沿用两轮历史数据。每个场景单独启动 QwenInfer，关闭跟踪，计时一轮。192 条请求均完成，无异常重复告警。差距按本轮有效输出总量和未舍入的原生吞吐计算。
 
-| 场景 | 原生 token/s | 0.1.27 token/s | 吞吐倍率 | 任务得分 | 距 2 倍差距 |
+| 场景 | 原生 token/s | 0.1.28 token/s | 吞吐倍率 | 任务得分 | 距 2 倍差距 |
 |---|---|---|---|---|---|
-| S1 | 775.98 | 1,758.21 | 2.266× | — | 已达到 |
-| S2 | 88.28 | 174.84 | 1.980× | — | 0.537 s |
-| S3 | 423.17 | 1,013.57 | 2.395× | 95.31 | 已达到 |
-| S4 | 69.90 | 139.64 | 1.998× | 63.19 | 0.022 s |
-| S5 | 59.16 | 120.74 | 2.041× | — | 已达到 |
+| S1 | 775.98 | 1,757.95 | 2.265× | — | 已达到 |
+| S2 | 88.28 | 178.81 | 2.025× | — | 已达到 |
+| S3 | 423.17 | 1,027.92 | 2.429× | 95.31 | 已达到 |
+| S4 | 69.90 | 139.80 | 1.999953× | 63.13 | 0.44 ms |
+| S5 | 59.16 | 121.32 | 2.051× | — | 已达到 |
 
 <a name="section79"></a>
 
-#### 0.1.27 与原生的平均时延
+#### 0.1.28 与原生的平均时延
 
 | 场景 | 原生 TTFT | 新 TTFT | 降低 | 原生 TPOT | 新 TPOT | 降低 |
 |---|---|---|---|---|---|---|
-| S1 | 1,713.28 | 898.25 | 47.6% | 9.97 | 4.20 | 57.9% |
-| S2 | 3,392.59 | 1,508.42 | 55.5% | 33.89 | 17.87 | 47.3% |
-| S3 | 546.41 | 169.22 | 69.0% | 14.55 | 7.14 | 50.9% |
-| S4 | 5,337.48 | 2,360.37 | 55.8% | 158.24 | 38.71 | 75.5% |
-| S5 | 2,410.17 | 1,182.73 | 50.9% | 8.90 | 4.35 | 51.1% |
+| S1 | 1,713.28 | 911.61 | 46.8% | 9.97 | 4.19 | 57.9% |
+| S2 | 3,392.59 | 1,476.58 | 56.5% | 33.89 | 17.46 | 48.5% |
+| S3 | 546.41 | 156.75 | 71.3% | 14.55 | 7.11 | 51.1% |
+| S4 | 5,337.48 | 2,402.89 | 55.0% | 158.24 | 37.51 | 76.3% |
+| S5 | 2,410.17 | 1,181.57 | 51.0% | 8.90 | 4.32 | 51.5% |
 
 <a name="section80"></a>
 
-#### 0.1.27 与原生的 P95 时延
+#### 0.1.28 与原生的 P95 时延
 
 | 场景 | 原生 TTFT | 新 TTFT | 降低 | 原生 TPOT | 新 TPOT | 降低 |
 |---|---|---|---|---|---|---|
-| S1 | 5,690.81 | 3,015.30 | 47.0% | 10.97 | 6.36 | 42.0% |
-| S2 | 8,846.12 | 3,540.62 | 60.0% | 55.43 | 28.23 | 49.1% |
-| S3 | 1,028.44 | 458.22 | 55.4% | 17.37 | 8.39 | 51.7% |
-| S4 | 11,839.22 | 6,812.07 | 42.5% | 391.80 | 105.99 | 72.9% |
-| S5 | 2,420.52 | 1,186.31 | 51.0% | 11.16 | 5.98 | 46.4% |
+| S1 | 5,690.81 | 3,038.53 | 46.6% | 10.97 | 6.35 | 42.2% |
+| S2 | 8,846.12 | 3,543.34 | 59.9% | 55.43 | 29.92 | 46.0% |
+| S3 | 1,028.44 | 253.71 | 75.3% | 17.37 | 8.32 | 52.1% |
+| S4 | 11,839.22 | 6,819.47 | 42.4% | 391.80 | 105.98 | 73.0% |
+| S5 | 2,420.52 | 1,183.81 | 51.1% | 11.16 | 5.90 | 47.2% |
 
-TTFT 为 ms，TPOT 为 ms/token。降幅以原生为分母。见[正式测量](https://github.com/yudenggao001/infer-turbo/blob/f81ed7f06aaa325b424563866387d2fa86cbcdde/results/0.1.27.json)、[各版时延](https://github.com/yudenggao001/infer-turbo/blob/f81ed7f06aaa325b424563866387d2fa86cbcdde/LATENCY.md)和[逐条配对](https://github.com/yudenggao001/infer-turbo/blob/f81ed7f06aaa325b424563866387d2fa86cbcdde/results/0.1.27-paired.json)。
+TTFT 为 ms，TPOT 为 ms/token。降幅以原生为分母。见[正式测量](https://github.com/yudenggao001/infer-turbo/blob/a4c92ba94768f0744a25e6d19f5823fc0a157323/results/0.1.28.json)、[各版时延](https://github.com/yudenggao001/infer-turbo/blob/a4c92ba94768f0744a25e6d19f5823fc0a157323/LATENCY.md)和[逐条配对](https://github.com/yudenggao001/infer-turbo/blob/a4c92ba94768f0744a25e6d19f5823fc0a157323/results/0.1.28-paired.json)。
 
 <a name="section81"></a>
 
 #### 本轮输出与推测精度
 
-S3 答对 61/64，S4 得分 63.19，原生 S4 为 52.95。对比 0.1.26，S2 和 S4 全部输出相同。S3 有 45/64 条输出相同，64/64 题判分不变。S1、S2 和 S5 定长生成，不评任务分。本版 S1 和 S3 的逐位置核验只覆盖样本。
+S3 答对 61/64，S4 得分 63.13，原生 S4 为 52.95。对比 0.1.27，S2 的 32 条输出全部相同。S4 有 22/24 条输出相同，23/24 题判分不变。S3 有 47/64 条输出相同，64/64 题判分不变。S1、S2 和 S5 定长生成，不评任务分。本版 S1 和 S3 的逐位置核验只覆盖样本。
 
-[S2 与 S5 固定分组](https://github.com/yudenggao001/infer-turbo/blob/f81ed7f06aaa325b424563866387d2fa86cbcdde/results/0.1.27-teacher.json)复现正式输出，按相同前缀与主模型普通贪心逐步核对，9,600 及 2,400 个位置全部匹配，8 条输入重合。[S4 独立回放](https://github.com/yudenggao001/infer-turbo/blob/f81ed7f06aaa325b424563866387d2fa86cbcdde/results/0.1.27-s4teacher.json)的 2,599 个位置全部匹配。回放的补位时序另行控制，得分 63.12，不能代替 HTTP 得分。
+[S2 与 S5 固定分组](https://github.com/yudenggao001/infer-turbo/blob/a4c92ba94768f0744a25e6d19f5823fc0a157323/results/0.1.28-teacher.json)复现正式输出，按相同前缀与主模型普通贪心逐步核对，9,600 及 2,400 个位置全部匹配，8 条输入重合。[S4 独立回放](https://github.com/yudenggao001/infer-turbo/blob/a4c92ba94768f0744a25e6d19f5823fc0a157323/results/0.1.28-s4teacher.json)的 2,599 个位置全部匹配。回放的补位时序另行控制，得分 63.13，不能代替 HTTP 得分。
 
 <a name="section82"></a>
 
-### 4.13 0.1.27 相比 vLLM Ascend 的收益从哪里来
+### 4.13 0.1.28 相比 vLLM Ascend 的收益从哪里来
 
-按[客户端时间分解](https://github.com/yudenggao001/infer-turbo/blob/f81ed7f06aaa325b424563866387d2fa86cbcdde/results/0.1.27-inflight.json)，每条请求的平均节省时间为原生均值减本版均值，单位是秒。首位前含排队与预填充，首位后含生成和被其他请求阻塞的时间。并发时请求互相重叠，不能把各条之和当作墙钟差。
+按[客户端时间分解](https://github.com/yudenggao001/infer-turbo/blob/a4c92ba94768f0744a25e6d19f5823fc0a157323/results/0.1.28-inflight.json)，每条请求的平均节省时间为原生均值减本版均值，单位是秒。首位前含排队与预填充，首位后含生成和被其他请求阻塞的时间。并发时请求互相重叠，不能把各条之和当作墙钟差。
 
 | 场景 | 首位前节省 | 首位后节省 | 合计节省 | 首位后占比 |
 |---|---|---|---|---|
-| S1 | 0.815 | 47.334 | 48.149 | 98.3% |
-| S2 | 1.884 | 4.790 | 6.675 | 71.8% |
-| S3 | 0.377 | 3.221 | 3.598 | 89.5% |
-| S4 | 2.977 | 2.734 | 5.711 | 47.9% |
-| S5 | 1.227 | 1.358 | 2.586 | 52.5% |
+| S1 | 0.802 | 47.340 | 48.142 | 98.3% |
+| S2 | 1.916 | 4.915 | 6.831 | 71.9% |
+| S3 | 0.390 | 3.228 | 3.617 | 89.2% |
+| S4 | 2.935 | 2.828 | 5.762 | 49.1% |
+| S5 | 1.229 | 1.369 | 2.598 | 52.7% |
 
 <a name="section83"></a>
 
 #### S1　一次验证更贵，为什么每个输出反而更便宜
 
-S1 每条少用 48.15 秒，首个 token 后省 47.33 秒，占 98.3%。原生一次最多提议 5 个候选，历史计数中平均接受 4.79 个。QwenInfer 用两步 MTP 定位后续片段，再从本请求历史中补到最多 15 个候选。用[同一框架内的对照](https://github.com/yudenggao001/infer-turbo/blob/ccbc6f596dc5d1b2509e4a6cc1cfdddb7a7a7067/results/0.1.9-proposals.json)检验，纯查找改为先预测再查找，每轮派发由 52.98 增至 57.41 ms，每路确认由 10.55 增至 12.70 个。两者相除，每路摊到一个有效 token 的开销由 5.02 降至 4.52 ms。
+S1 每条少用 48.14 秒，首个 token 后省 47.34 秒，占 98.3%。原生一次最多提议 5 个候选，历史计数中平均接受 4.79 个。QwenInfer 用两步 MTP 定位后续片段，再从本请求历史中补到最多 15 个候选。用[同一框架内的对照](https://github.com/yudenggao001/infer-turbo/blob/ccbc6f596dc5d1b2509e4a6cc1cfdddb7a7a7067/results/0.1.9-proposals.json)检验，纯查找改为先预测再查找，每轮派发由 52.98 增至 57.41 ms，每路确认由 10.55 增至 12.70 个。两者相除，每路摊到一个有效 token 的开销由 5.02 降至 4.52 ms。
 
 <a name="section84"></a>
 
 #### S2、S5　读完长输入与连续生成分别省多少
 
-分片归约后各卡只处理本地行，量化后再收集。通信期间另一段继续计算。S5 单路输出 2,400 个 token，首个 token 前合计省 9.82 秒，之后省 10.87 秒。S5 串行用时从 40.57 降至 19.88 秒。历史查找命中时扩大验证包，更多输出可共用一次主模型调用。
+分片归约后各卡只处理本地行，量化后再收集。通信期间另一段继续计算。S5 单路输出 2,400 个 token，首个 token 前合计省 9.83 秒，之后省 10.95 秒。S5 串行用时从 40.57 降至 19.78 秒。历史查找命中时扩大验证包，更多输出可共用一次主模型调用。
 
-S2 四路并发，每条首位前后分别省 1.88 和 4.79 秒。仅 S2 在末层跳过未消费的输出，并在主机确认前缀时提前投影。[新请求加入解码的回放](https://github.com/yudenggao001/infer-turbo/blob/f81ed7f06aaa325b424563866387d2fa86cbcdde/JOIN27.md)将验证从 520 次降至 510 次，解码比末次关闭少约 58 ms。正式服务比上版少用 1.73 秒，回放只能解释其中一部分。
+S2 四路并发，每条首位前后分别省 1.92 和 4.91 秒。仅 S2 在末层跳过未消费的输出。[主机每四层记录事件](https://github.com/yudenggao001/infer-turbo/blob/a4c92ba94768f0744a25e6d19f5823fc0a157323/PACE28.md)，到第八层时只等第四层。六次预填充对照中的四次显存分配重试降至零，中位耗时从 1,209 降至 1,145 ms。[合并因果查询](https://github.com/yudenggao001/infer-turbo/blob/a4c92ba94768f0744a25e6d19f5823fc0a157323/GROUP28.md)减少同一前缀对应的查询组数。32 列和 8 列单独改组时整轮解码各省 160 和 113 ms。正式服务比上版少用 1.22 秒，不能将各对照的差值直接相加。
 
 <a name="section85"></a>
 
 #### S3　区分图回放和答案变短的影响
 
-启用短输入图的服务中，首个 token 提前 0.377 秒，首位后还省 3.22 秒。本版[短图核验](https://github.com/yudenggao001/infer-turbo/blob/f81ed7f06aaa325b424563866387d2fa86cbcdde/results/0.1.27-short-parity.json)中，一条 104 个 token 的实际输入预填充由 145.47 降至 38.42 ms。两次检查各录制 112 张图，用 33.54 和 35.46 秒，额外分配约 279 MiB。正式计时不含录图。
+启用短输入图的服务中，首个 token 提前 0.390 秒，首位后还省 3.23 秒。本版[短图核验](https://github.com/yudenggao001/infer-turbo/blob/a4c92ba94768f0744a25e6d19f5823fc0a157323/results/0.1.28-short-parity.json)中，一条 104 个 token 的实际输入预填充由 154.78 降至 36.63 ms。两次核验各录制 112 张图，用 34.58 和 35.78 秒，各多用约 279 MiB。正式计时不含录图。
 
-[图输入对照](https://github.com/yudenggao001/infer-turbo/blob/ccbc6f596dc5d1b2509e4a6cc1cfdddb7a7a7067/results/0.1.12-graph.json)中，位置和页表等准备工作移入解码图，每路仍确认 4.57 个 token，派发由 38.16 降至 35.74 ms。平均输出从 400.7 变为 352.2 个。按实际后续 token 数加权，TPOT 仍从 14.26 降至 7.06 ms/token，说明答案长度只能解释部分差距。
+[图输入对照](https://github.com/yudenggao001/infer-turbo/blob/ccbc6f596dc5d1b2509e4a6cc1cfdddb7a7a7067/results/0.1.12-graph.json)中，位置和页表等准备工作移入解码图，每路仍确认 4.57 个 token，派发由 38.16 降至 35.74 ms。平均输出从 400.7 变为 353.0 个。按实际后续 token 数加权，TPOT 仍从 14.26 降至 7.02 ms/token，说明答案长度只能解释部分差距。
 
 <a name="section86"></a>
 
-### 4.14 S4 的平均 TPOT 降低 75.5%，吞吐为什么还差一点
+### 4.14 S4 的平均 TPOT 和整轮吞吐为何变化不同
 
 <a name="section87"></a>
 
 #### 调度改变了哪些请求的等待时间
 
-新就绪行随旧行一起验证，减少短答案等待下一次调度的时间。同配置[两轮 HTTP 跟踪](https://github.com/yudenggao001/infer-turbo/blob/f81ed7f06aaa325b424563866387d2fa86cbcdde/JOIN27.md)中，仅开启加入策略，验证次数由 169、168 降至 164、166，平均 TPOT 从约 43 降至 39 ms/token。正式版还提前绑定了进程，不能把变化全归给加入策略。
+满槽时先推进解码，可以让新到请求和排队输入共用一次预填充。[两轮跟踪](https://github.com/yudenggao001/infer-turbo/blob/a4c92ba94768f0744a25e6d19f5823fc0a157323/REFILL28.md)中，末两次预填充分开时共用 930、917 ms，合并后只用 777、774 ms。计入更多解码时间后，两轮合并吞吐从 139.40 升至 139.98 token/s，平均 TTFT 增加 45 ms，平均 TPOT 降低 1.32 ms/token。
 
-[逐条配对](https://github.com/yudenggao001/infer-turbo/blob/f81ed7f06aaa325b424563866387d2fa86cbcdde/results/0.1.27-s4-limits.json)显示，0.1.27 与 0.1.26 的 24 条完整输出、逐题得分相同。按既定输出上限分组，下面的变化为新版本减上一版，单位 ms。负数表示变快。
+[逐条配对](https://github.com/yudenggao001/infer-turbo/blob/a4c92ba94768f0744a25e6d19f5823fc0a157323/results/0.1.28-s4-limits.json)按请求给定上限分组。下表为正式轮 0.1.28 减 0.1.27，单位 ms。负数表示变快。输出变化和到达顺序也会影响时延。
 
 | 上限 | 请求 | 首位变化 | 首位后变化 | 到末位变化 | 更早完成 |
 |---|---|---|---|---|---|
-| 512 | 4 | −14.12 | −129.14 | −143.26 | 4/4 |
-| 低于 512 | 20 | −11.06 | −25.09 | −36.15 | 19/20 |
-| 全部 | 24 | −11.57 | −42.43 | −54.00 | 23/24 |
+| 512 | 4 | +1.20 | -71.59 | -70.38 | 4/4 |
+| 低于 512 | 20 | +50.78 | -98.81 | -48.03 | 10/20 |
+| 全部 | 24 | +42.52 | -94.28 | -51.76 | 14/24 |
 
 <a name="section88"></a>
 
-#### 为什么看起来最显著的降幅没有反映到吞吐上
+#### 为什么平均 TPOT 的降幅不能直接换算成吞吐
 
 计算平均 TPOT 时，一条只有两个 token 的回答与一条 512 个 token 的回答各占 1/24。短答只要少等一次其他请求的预填充，单条 TPOT 就会显著降低。长答可以把同一次等待分摊到 511 个后续 token 上。
 
-四条长答占 2,048/2,599 个输出。按后续 token 加权，原生与本版 TPOT 为 54.94 和 29.42 ms。按[客户端记录](https://github.com/yudenggao001/infer-turbo/blob/f81ed7f06aaa325b424563866387d2fa86cbcdde/results/0.1.27-inflight.json)，平均发起至末位用时从 11.228 降至 5.517 秒。平均在途数从 7.253 降至 7.114，抵消了一部分收益。
+四条长答占 2,048/2,599 个输出。按后续 token 加权，原生与本版 TPOT 为 54.94 和 28.54 ms。按[客户端记录](https://github.com/yudenggao001/infer-turbo/blob/a4c92ba94768f0744a25e6d19f5823fc0a157323/results/0.1.28-inflight.json)，平均发起至末位用时从 11.228 变为 5.465 秒。平均在途数从 7.253 降至 7.055。
 
-平均到末位时间比 2.035 × 平均在途数比 0.981 × 平均长度比 1.001，用原值还原到 1.998 倍。具体公式和计时边界见第 4.8 节。
+平均到末位时间比 2.054 × 平均在途数比 0.973 × 平均长度比 1.001，用原值还原到 1.999953 倍。具体公式和计时边界见第 4.8 节。
 
 <a name="section89"></a>
 
 #### 正式结果与两倍目标的差距
 
-按 139.806 token/s 的门槛，2,599 个输出要在 18.590 秒内交付。实测 18.612 秒，比目标多 22.43 ms。提前绑定进程后的两次诊断分别为 138.73 和 140.08 token/s，分处门槛两侧。正式结果使用关闭跟踪的那一轮，不能选取其中较快的一次替代。
+本轮有 2,599 个输出。以 139.806 token/s 为门槛，须在 18.590054 秒内完成。正式服务用时 18.590492 秒，相对门槛多用 0.44 ms。单轮结果受请求到达顺序和设备波动影响。
 
 原生已开启前缀缓存，五组历史计数的实际命中均为零。两套运行的主机和客户端不同，缺少相同条件的原生逐算子跟踪。上述开关验证的是 QwenInfer 内部改动，不能将这些百分比相加推算跨框架总收益。
 
@@ -953,7 +953,7 @@ S2 四路并发，每条首位前后分别省 1.88 和 4.79 秒。仅 S2 在末�
 | K2 | 命中率偏低或图形状过多，宽验证增加无效计算及显存压力 | 记录逐宽度成本和有效提交，必要时收窄窗口和候选，重测 T4、T5 |
 | K3 | 长输入挤占解码，或优先解码推高新请求 TTFT | 联合观察首位、末位与 TPOT，按 T4 配对，分开评估短答案 |
 | K4 | 服务过载、慢客户端或某一 rank 失败，可能阻塞或中断整批 | 按 T6 验证限流、超时与回收，故障时整体重启 |
-| K5 | 两套环境和单轮波动影响归因，尤其是接近门槛的 S5 | 保留冻结历史与 T7 校验，候选多轮复验后再下稳定性结论 |
+| K5 | 两套环境和单轮波动影响归因，尤其是接近门槛的 S4、S2 和 S5 | 保留冻结历史与 T7 校验，候选多轮复验后再下稳定性结论 |
 
 风险责任人和发生概率待评审确认。K1、K4 涉及结果正确性或可用性，应优先处理。当前没有生产服务等级承诺。
 
@@ -963,13 +963,13 @@ S2 四路并发，每条首位前后分别省 1.88 和 4.79 秒。仅 S2 在末�
 
 已测环境为 Linux aarch64、Python 3.12、匹配的 PyTorch 与 torch_npu、CANN 9.2.1、HCCL、safetensors 和 tokenizers。动态 W8A8 需要对应权重、配置及 tokenizer.json。不同驱动、编译器及量化格式需要重新验证。HCCL_DETERMINISTIC 应在进程组创建前设为 strict。
 
-[安装与编译说明](https://github.com/yudenggao001/infer-turbo/blob/f81ed7f06aaa325b424563866387d2fa86cbcdde/README.md)要求在单独目录构建修正的 infer_ops 内核。预填充融合、双输出与残差分片另需匹配的[算子扩展](https://github.com/yudenggao001/infer-turbo/tree/bd53f4781ab301b789ca593be6bfbb652e9c160d/kernels)。如果缺少修正核，可用 FP32 递归状态重新建立功能对照，显存、数值与性能均需重新确认，不能直接套用本版成绩。
+[安装与编译说明](https://github.com/yudenggao001/infer-turbo/blob/a4c92ba94768f0744a25e6d19f5823fc0a157323/README.md)要求在单独目录构建修正的 infer_ops 内核。预填充融合、双输出与残差分片另需匹配的[算子扩展](https://github.com/yudenggao001/infer-turbo/tree/bd53f4781ab301b789ca593be6bfbb652e9c160d/kernels)。如果缺少修正核，可用 FP32 递归状态重新建立功能对照，显存、数值与性能均需重新确认，不能直接套用本版成绩。
 
 <a name="section93"></a>
 
 #### 后续验证顺序
 
-本版 S2 还需缩短 0.537 秒，S4 还需缩短 0.022 秒。优先核查长输入的前馈计算与通信重叠，再检查混合请求是否能少做一次预填充。保持原生存档不变。
+本版 S4 还需缩短 0.44 毫秒。继续用固定输入定位未达标场景的剩余开销。原生沿用同一份存档。
 
 <a name="section94"></a>
 
@@ -977,7 +977,7 @@ S2 四路并发，每条首位前后分别省 1.88 和 4.79 秒。仅 S2 在末�
 
 可测试性依靠单步、推测、图回放三条执行路径交叉校验。变更预测层时保留目标全词表，变更预填充时核对隐藏值、接续首选与完整输出。性能诊断只改变一项，首尾运行同一对照。算子时间存在重叠，不能把跟踪中各项相加作为墙钟。
 
-可观测性以[压测客户端](https://github.com/yudenggao001/infer-turbo/blob/bd53f4781ab301b789ca593be6bfbb652e9c160d/qwen_engine/bench.py)和[版本记录](https://github.com/yudenggao001/infer-turbo/blob/f81ed7f06aaa325b424563866387d2fa86cbcdde/ITERATIONS.md)为准。先保存模型与输入摘要、场景参数、轮次、输出量与用时，再报告吞吐、均值、P95、任务得分和异常。生成时延表只需离线读取结果，正式轮次关闭 profiler。
+可观测性以[压测客户端](https://github.com/yudenggao001/infer-turbo/blob/0b7294b2a2ff088744c2cbd30b4711bf54846663/qwen_engine/bench.py)和[版本记录](https://github.com/yudenggao001/infer-turbo/blob/a4c92ba94768f0744a25e6d19f5823fc0a157323/ITERATIONS.md)为准。先保存模型与输入摘要、场景参数、轮次、输出量与用时，再报告吞吐、均值、P95、任务得分和异常。生成时延表只需离线读取结果，正式轮次关闭 profiler。
 
 <a name="section95"></a>
 
