@@ -51,6 +51,72 @@
       },
       "speedup_vs_history": 1.9150856879923235
     },
+    "S3": {
+      "baseline": {
+        "output_tokens": 51284,
+        "requests": 128,
+        "wall_s": 121.18935340084136,
+        "tok_s": 423.1724863682948,
+        "requests_s": 1.0561983904364272,
+        "ttft_ms": 546.414243086474,
+        "p95_ttft_ms": 1028.4392684698105,
+        "tpot_ms": 14.552752410337394,
+        "p95_tpot_ms": 17.37470163559345,
+        "repetitive": 0,
+        "capped": 3,
+        "quality_pct": 94.53125
+      },
+      "target_2x_tok_s": 846.3449727365896,
+      "data_sha256": "5367fad1090709b234c5d6f306915d832f7fa311ce446e00614610db90f4dd71",
+      "candidate": {
+        "output_tokens": 22596,
+        "requests": 64,
+        "wall_s": 22.185260133817792,
+        "tok_s": 1018.5140883498635,
+        "requests_s": 2.884798267586797,
+        "ttft_ms": 169.56394308363087,
+        "p95_ttft_ms": 446.15298928692937,
+        "tpot_ms": 7.121667267896141,
+        "p95_tpot_ms": 8.27204171796074,
+        "repetitive": 0,
+        "capped": 0,
+        "quality_pct": 95.3125
+      },
+      "speedup_vs_history": 2.4068532836121865
+    },
+    "S4": {
+      "baseline": {
+        "output_tokens": 5194,
+        "requests": 48,
+        "wall_s": 74.30299490317702,
+        "tok_s": 69.90296968201906,
+        "requests_s": 0.6460035704152705,
+        "ttft_ms": 5337.479209372153,
+        "p95_ttft_ms": 11839.224385097623,
+        "tpot_ms": 158.2355349417062,
+        "p95_tpot_ms": 391.8004115629527,
+        "repetitive": 0,
+        "capped": 24,
+        "quality_pct": 52.94568298210248
+      },
+      "target_2x_tok_s": 139.80593936403812,
+      "data_sha256": "7b38044a821e384587d07899e212ecfb27864a7c657375f42d74da42706bf162",
+      "candidate": {
+        "output_tokens": 2601,
+        "requests": 24,
+        "wall_s": 20.40884080901742,
+        "tok_s": 127.4447688793171,
+        "requests_s": 1.1759609585173434,
+        "ttft_ms": 2672.3672362277284,
+        "p95_ttft_ms": 4985.167969018221,
+        "tpot_ms": 45.21226216150147,
+        "p95_tpot_ms": 120.74434815625114,
+        "repetitive": 0,
+        "capped": 12,
+        "quality_pct": 52.57590703181083
+      },
+      "speedup_vs_history": 1.8231667332453738
+    },
     "S5": {
       "baseline": {
         "output_tokens": 4800,
