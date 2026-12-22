@@ -25,7 +25,7 @@
 | [0.1.13](results/0.1.13.json) | — | 132.76 | 758.20 | 101.46 | 95.12 | 93.75 | 57.00 |
 | [0.1.14](results/0.1.14.json) | — | 135.05 | 910.94 | 102.95 | 89.65 | 95.31 | 59.53 |
 | [0.1.15](results/0.1.15.json) | 1664.11 | 134.83 | 928.13 | 105.94 | 102.87 | 95.31 | 55.39 |
-| [0.1.16](results/0.1.16.json) | 1772.62 | — | — | — | — | — | — |
+| [0.1.16](results/0.1.16.json) | 1772.62 | 149.42 | 939.35 | 119.37 | 91.51 | 95.31 | 54.69 |
 
 ## 0.1.1 · 统一 MTP 递归状态的舍入时机
 
@@ -891,6 +891,75 @@ S2 的解码 613 次中有 497 次为 4 路。S4 的 2,552 个输出 token 里�
 ### 短输入图的元数据修复
 
 代码 `ec746d3` 初次对 S2～S4 共用配置做[短图压力测试](results/0.1.16-short-failure.json)，在清空预填充缓存后，宽度 104 和 159 的隐藏状态分别有 532,480 和 814,080 个元素不同。该组 HTTP 测量没有启动。引入可调 GDN 分组上限后，捕获图保留元数据的函数仍传三个参数，内核启动时传四个参数。即使上限取默认值，LRU 也将这两次调用视为不同项。现已对齐两处调用，加入 8,192 和 10,240 两种上限的指针生命周期测试。S1 和 S5 未启用这个短输入图开关。
+
+### 正式 HTTP 测量
+
+[逐场景吞吐及质量](results/0.1.16.json)和[时延对照](LATENCY.md)约定相同。表中 TTFT、TPOT 仅列本版按请求平均时延，单位为 ms 和 ms/token，P95 及相对原生降幅另见时延对照。
+
+[设备检查](results/0.1.16-parity.json)中，S1、S2～S4、S5 分别通过 639、758、770 个位置的逐步校验。S1 在五档长前缀上另对照 400 个位置，没有隐藏层或首选差异。S5 宽度 32 和 8 强制切换时另有 100 个位置一致，跳过 MTP 后重新接续的验证包和已提交 KV 也一致。修正后的[短图测试](results/0.1.16-short.json)在 48、104、159、48 四个宽度上全量缓存及隐藏层无差异，58 个逐步位置一致，回放中位 33.39 ms。以上不包含 S1 的长序列检查，长序列有 79 处首选差异。
+
+| 场景 | 请求 | 原生 token/s | 本版 token/s | 倍率 | TTFT ms | TPOT ms | 得分 |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| S1 | 64 | 775.98 | 1,772.62 | 2.284× | 961.44 | 4.30 | — |
+| S2 | 32 | 88.28 | 149.42 | 1.692× | 2,092.31 | 19.48 | — |
+| S3 | 64 | 423.17 | 939.35 | 2.220× | 164.55 | 7.78 | 95.31 |
+| S4 | 24 | 69.90 | 119.37 | 1.708× | 2,189.40 | 158.42 | 54.69 |
+| S5 | 8 | 59.16 | 91.51 | 1.547× | 1,569.10 | 5.71 | — |
+
+S3 为 61/64，达到 2 倍且通过该场景的得分检查。S1 正式测量没有重复告警，但长序列对照未通过，不计达标。S2 和 S4 吞吐相对 0.1.15 分别提升 10.8% 和 12.7%。S4 得分 54.69，高于原生历史均值，平均 TPOT 仍从原生 158.24 增至 158.42 ms，2～8 个 token 的回复尤其容易受阻。
+
+S5 由 0.1.15 的 102.87 降至 91.51 token/s，平均首词等待从 1,615.53 降至 1,569.10 ms，平均 TPOT 从 4.35 升至 5.71 ms。8 条中 7 条 TPOT 上升。分片归约与动态扩宽同时变化，单条快照不足以解释整组表现。
+
+### S4 不同输出长度的时延（ms）
+
+[时延明细](results/0.1.16-s4-latency.json)按实际输出长度分组，组内请求等权。分组随输出变化，不能据此假定每组都是完全相同的请求。除 TPOT 为 ms/token 外，时间单位均为 ms。
+
+| 版本 | 输出 token | 请求数 | 平均 TTFT | 平均 TPOT | 平均收到末 token 时间 |
+|---|---|---:|---:|---:|---:|
+| 原生存档 | 2～8 | 20 | 5,624.93 | 195.35 | 6,275.26 |
+| 原生存档 | ≥9 | 28 | 5,132.16 | 131.73 | 14,764.94 |
+| 0.1.15 | 2～8 | 10 | 2,530.85 | 304.56 | 3,291.95 |
+| 0.1.15 | ≥9 | 14 | 2,772.12 | 98.95 | 10,312.98 |
+| 0.1.16 | 2～8 | 10 | 2,108.03 | 268.14 | 2,758.38 |
+| 0.1.16 | ≥9 | 14 | 2,247.52 | 80.06 | 9,124.62 |
+
+### 0.1.16 启动设置
+
+S1 和 S5 使用 `ec746d3`，S2～S4 使用修复短图的 `693f3b5`。这两次提交的运行时代码差异仅为短图对 GDN 元数据的引用，S1 和 S5 均关闭短图。三个服务配置分别在干净的 shell 中加载[修正算子](README.md)。设置 `MODEL`、`PROFILE`，后者取 `S1`、`S2-S4` 或 `S5`。S3、S4、S2 为同一服务依此顺序测量，S1、S5 分别单独启动。切换配置后重新进行一次预热，按[压测说明](BENCHMARK.md)运行当组请求。服务间不共享 KV。
+
+```bash
+export HCCL_DETERMINISTIC=strict QWEN_PACKED_PREFILL=1 QWEN_OVERLAP_MIN_TOKENS=4096
+export QWEN_MTP_PREFILL_KV=1 QWEN_MTP_INT8=1 QWEN_MTP_P2P=1 QWEN_MTP_TAIL=1
+export QWEN_P2P_DECODE=1 QWEN_W8A8_PACKED=1 QWEN_PREFILL_QUANT=1
+export QWEN_GRAPH_INPUTS=1 QWEN_GRAPH_CHAIN=1 QWEN_LOCAL_CONTROL=1 QWEN_AB_DIRECT=1
+if [[ "$PROFILE" != S1 ]]; then
+  export QWEN_MTP_VOCAB=98304 QWEN_P2P_PREFILL=1 QWEN_FLAT_TOP1=1
+  export QWEN_BF16_NZ=1 QWEN_DRAFT_INDEX=1 QWEN_GDN_FRESH=1
+  export QWEN_MTP_WINDOW=2048 QWEN_MTP_TRIM=1
+fi
+slots=8
+case "$PROFILE" in
+  S1)
+    export QWEN_MTP_STEPS=2 QWEN_P2P_QUANT=0 QWEN_LOOKUP_WINDOW=96
+    export QWEN_PREFILL_FIXED_TILE=8192 QWEN_BF16_NZ=1 QWEN_FLAT_TOP1=1
+    export QWEN_DRAFT_INDEX=1 QWEN_GDN_FRESH=1 QWEN_QK_ROPE=decode
+    chunk=8192 kv=147456 width=15 ;;
+  S2-S4)
+    export QWEN_PREFILL_BALANCE=1 QWEN_QK_ROPE=decode QWEN_SHORT_RANGE=48-159
+    export QWEN_OVERLAP_TILE=1 QWEN_GDN_GROUP_TOKENS=10240 QWEN_RS_PREFILL=1
+    chunk=16384 kv=196608 width=7 ;;
+  S5)
+    export QWEN_MTP_STEPS=7 QWEN_LOOKUP_EXPAND=1 QWEN_LOOKUP_WINDOW=96
+    export QWEN_LOOKUP_DIRECT=12 QWEN_LOOKUP_EXPAND_BATCH=2 QWEN_LOOKUP_EXPAND_PERCENT=25
+    export QWEN_RS_PREFILL=1
+    slots=2 chunk=16384 kv=98304 width=31 ;;
+  *) exit 2 ;;
+esac
+torchrun --standalone --nproc-per-node=4 -m qwen_engine serve \
+  --model "$MODEL" --name qwen36 --port 8031 --slots "$slots" --max-length 75808 \
+  --chunk "$chunk" --kv-tokens "$kv" --mtp "$width" --ssm bf16 \
+  --gdn infer_ops --graph-batches $(seq "$slots")
+```
 
 ## 复现
 
