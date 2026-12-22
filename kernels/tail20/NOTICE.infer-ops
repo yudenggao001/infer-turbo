@@ -1,0 +1,9 @@
+infer-ops (https://github.com/NAIE-lab/infer-ops)
+Copyright 2026 NAIE-lab Authors.
+
+This product includes software adapted from:
+- flashserve/flash-linear-attention-npu (packaging & wheel architecture reference)
+- CANN Ascend C operator build infrastructure (CANN Open Software License Agreement Version 2.0)
+- xLLM Ascend C inference operators (Apache License 2.0)
+- Huawei CANN catlass, catccos, shmem, and pto-isa headers (third_party submodules)
+- DeepGEMM-Ascend-insight W8A8 kernel and scheduling (MIT, see ops/quant/xllm_w8a8_quant_matmul/LICENSE.DeepGEMM)

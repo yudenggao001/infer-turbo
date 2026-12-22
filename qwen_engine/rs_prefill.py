@@ -29,6 +29,9 @@ def prepare(model):
             "QWEN_RS_PREFILL=1 or serial needs TP4, QWEN_PREFILL_QUANT=1 and QWEN_OVERLAP_SERIAL=0"
         )
     model.rs_window = int(os.getenv("QWEN_RS_WINDOW", "0"))
+    model.rs_slice = int(os.getenv("QWEN_RS_SLICE", "0"))
+    if model.rs_slice and (model.rs_slice % 128 or not 4096 <= model.rs_slice <= 10240):
+        raise ValueError("QWEN_RS_SLICE requires 4096..10240 in multiples of 128 or zero")
     model.rs_order = os.getenv("QWEN_RS_ORDER", "wave")
     if model.rs_window and (model.rs_window < 256 or model.rs_window % 256):
         raise ValueError("QWEN_RS_WINDOW must be zero or a positive multiple of 256")
@@ -43,6 +46,10 @@ def prepare(model):
     if pad not in ("0", "1") or (pad == "1" and model.rs_gate16 is None):
         raise ValueError("QWEN_RS_GATE_PAD=1 requires a fused gate projection")
     model.rs_gate_pad = pad == "1"
+    down = os.getenv("QWEN_RS_DOWN_PAD", "0")
+    if down not in ("0", "1") or (down == "1" and not model.rs_gate_pad):
+        raise ValueError("QWEN_RS_DOWN_PAD=1 requires QWEN_RS_GATE_PAD=1")
+    model.rs_down_pad = down == "1"
     for layer in model.layers[1:]:
         attn = layer.attn
         if isinstance(attn, Delta):
@@ -112,6 +119,7 @@ class _Half:
         self.group = model.rs_gather if side is not None and model.rs_parallel else None
         self.done = torch.npu.Event() if side is not None else None
         self.pad = -batch.ids.numel() % model.tp
+        self.down_pad = bool(self.pad and getattr(model, "rs_down_pad", False))
         self.initial = self._padded(x)
         self.x = self.initial[: batch.ids.numel()].view_as(x)
         self.local = self.initial.chunk(model.tp)[model.rank]
@@ -173,7 +181,12 @@ class _Half:
 
     def submit(self, data, norm, following=None):
         # Keep the main-stream partial alive through the consumer wait.
-        self.partial = self._padded(data)
+        # Only an aligned FFN partial is already in RS format. Attention
+        # and fallback FFNs still supply precisely the original real rows.
+        if self.down_pad and data.shape == self.initial.shape:
+            self.partial = data.contiguous()
+        else:
+            self.partial = self._padded(data)
         if self.side is None:
             self.pending = self._normalize(norm, following)
             return
@@ -217,6 +230,15 @@ class _Half:
                     q, step = self.pending
             if hook[0].eligible(q.size(0), proj):
                 y = hook[0].run(q, proj.weight, proj.scale, step, hook[1])
+                if self.down_pad:
+                    aligned = self.initial.size(0)
+                    if y.size(0) >= aligned:
+                        # Use 1..3 extra row-local outputs as storage for the
+                        # existing RS tail, never the whole Gate16 tile. Keep
+                        # the original last-row replica even in dummy lanes.
+                        partial = layer.mlp.out(y[:aligned])
+                        partial[rows:].copy_(partial[rows - 1 : rows])
+                        return partial
                 return layer.mlp.out(y[:rows])
             q, step = q[:rows], step[:rows]
         gate = proj.from_quant(q, step, self.x.dtype)
@@ -224,6 +246,31 @@ class _Half:
 
 
 def _parts(model, x, batch, main, side, alternate):
+    # Dense singletons can use one lane per slice. Keep a complete tile
+    # at every interior boundary and retain the existing path for short tails.
+    stride = getattr(model, "rs_slice", 0)
+    length = batch.ids.size(1)
+    if (
+        stride
+        and batch.sizes is None
+        and len(batch.rows) == 1
+        and length > 2 * stride
+        and (not length % stride or length % stride >= 2560)
+    ):
+        segments = []
+        for i, begin in enumerate(range(0, length, stride)):
+            end = min(length, begin + stride)
+            current = Batch(
+                model.layout,
+                batch.ids[:, begin:end].contiguous(),
+                batch.rows,
+                [batch.starts[0] + begin],
+                prefill=True,
+            )
+            segments.append(
+                _Half(model, x[:, begin:end], current, main, alternate if i % 2 else side)
+            )
+        return 1, segments
     spans = _windows(batch, model.rs_window)
     halves = []
     for begin, end in spans:

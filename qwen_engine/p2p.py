@@ -195,7 +195,7 @@ class DecodeRings:
             and batch.ids.numel() <= _MAX_TOKENS
         )
 
-    def check_shards(self, ring, norm, sizes):
+    def check_shards(self, ring, norm, sizes, packet=None, packed_rows=()):
         """Exercise both collectives on the same ring before capturing a graph."""
         mismatch = norm.weight.new_zeros((1,), dtype=torch.int32)
         common = torch.Generator().manual_seed(154)
@@ -206,9 +206,22 @@ class DecodeRings:
             local = ring.local(res)
             for _ in range(2):
                 expected, full = self.reduce(x[None], res[None], norm)
-                h, local = ring.call(x, local, norm.weight, norm.eps)
+                if n in packed_rows:
+                    import torch_npu
+
+                    q, step, local, h = packet.call(x, local, norm.weight, norm.eps, audit=True)
+                    codes, factor = torch_npu.npu_dynamic_quant(expected[0], dst_type=torch.int8)
+                    mismatch += (q != codes).any().int()
+                    mismatch += (
+                        (step.flatten().view(torch.int32) != factor.flatten().view(torch.int32))
+                        .any()
+                        .int()
+                    )
+                    mismatch += (ring.local(expected[0]) != h).any().int()
+                else:
+                    h, local = ring.call(x, local, norm.weight, norm.eps)
+                    mismatch += (expected[0] != h).any().int()
                 res = full[0]
-                mismatch += (expected[0] != h).any().int()
                 mismatch += (ring.local(res) != local).any().int()
         dist.all_reduce(mismatch)
         if mismatch.item():
@@ -224,15 +237,37 @@ class DecodeRings:
             h, state = ring.call(delta.flatten(0, 1), local, norm.weight, norm.eps)
             return h.view_as(delta), state
 
+        n = x.size(0) * x.size(1)
+        packed = n in getattr(model, "packed_residual_rows", ())
         delta = None
         for layer in model.layers:
-            if delta is None:
-                h = layer.pre(x)
+            attn = layer.attn
+            if packed and delta is not None and not isinstance(attn, Delta):
+                q, step, residual = model.packed_residual_ring.call(
+                    delta.flatten(0, 1), residual, layer.pre.weight, layer.pre.eps
+                )
+                qkv = attn.qkv.from_quant(q, step, x.dtype).view(*x.shape[:2], -1)
+                delta = attn.projected(qkv, batch)
             else:
-                h, residual = reduce(delta, layer.pre, residual)
-            delta = layer.attn(h, batch)
-            h, residual = reduce(delta, layer.post, residual)
-            delta = layer.mlp(h)
+                if delta is None:
+                    h = layer.pre(x)
+                else:
+                    h, residual = reduce(delta, layer.pre, residual)
+                delta = attn(h, batch)
+
+            if packed:
+                q, step, residual = model.packed_residual_ring.call(
+                    delta.flatten(0, 1), residual, layer.post.weight, layer.post.eps
+                )
+                gate = layer.mlp.gate_up
+                if layer.mlp.decode_gate is not None and n <= 32:
+                    y = layer.mlp.decode_gate(q, gate.weight, gate.scale, step.reshape(-1), 0, 17)
+                else:
+                    y = swiglu(gate.from_quant(q, step, x.dtype))
+                delta = layer.mlp.out(y.view(*x.shape[:2], -1))
+            else:
+                h, residual = reduce(delta, layer.post, residual)
+                delta = layer.mlp(h)
         return reduce(delta, model.norm, residual)[0]
 
     def forward(self, model, x, batch):
@@ -346,6 +381,9 @@ def prepare(model):
     model.p2p_quant = quant
     model.p2p_attn = mode
     sizes = os.getenv("QWEN_RESIDUAL_ROWS", "0")
+    packed = os.getenv("QWEN_PACKED_RESIDUAL_ROWS", "0")
+    if sizes == "0" and packed != "0":
+        raise ValueError("QWEN_PACKED_RESIDUAL_ROWS needs QWEN_RESIDUAL_ROWS")
     if sizes != "0":
         selected = frozenset(int(key) for key in sizes.split(","))
         if any(n < 4 or n > 128 or n % 4 for n in selected) or quant:
@@ -356,5 +394,20 @@ def prepare(model):
 
         model.residual_rows = selected
         model.residual_ring = Bound(rings)
-        rings.check_shards(model.residual_ring, model.norm, selected)
+        packet, packed_rows = None, frozenset()
+        if packed != "0":
+            packed_rows = frozenset(int(key) for key in packed.split(","))
+            if min(packed_rows) < 8 or not packed_rows <= selected:
+                raise ValueError("Packed residual rows must be selected shards of at least 8 rows")
+            if any(
+                layer.mlp.gate_up.scale is None
+                or (not isinstance(layer.attn, Delta) and layer.attn.qkv.scale is None)
+                for layer in model.layers
+            ):
+                raise ValueError("Packed residuals need W8A8 feed-forward and attention inputs")
+            import p2p20
+
+            packet = p2p20.Bound(model.residual_ring, os.getenv("QWEN_P2P20_MODE"))
+            model.packed_residual_rows, model.packed_residual_ring = packed_rows, packet
+        rings.check_shards(model.residual_ring, model.norm, selected, packet, packed_rows)
     return rings

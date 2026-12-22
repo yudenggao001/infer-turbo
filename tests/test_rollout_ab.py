@@ -55,3 +55,42 @@ def test_interleaved_observer(monkeypatch):
     assert out == [[1, 2, 3], [4, 5, 6], [7, 8, 9]]
     assert stats == {"elapsed": 2}
     assert sweep.StreamStats._emit is advance
+
+
+@pytest.mark.parametrize("raw", ["0/512", "7/512", "32/128", "64/300", "64", "4096/512/9"])
+def test_invalid_draft(raw):
+    with pytest.raises(ValueError):
+        sweep.parse_draft(raw)
+
+
+def test_draft_sweep_keeps_target(monkeypatch):
+    model = NS(
+        cfg=NS(vocab_size=131072),
+        rank=0,
+        tp=4,
+        device="cpu",
+        layout=object(),
+        mtp_steps=7,
+        max_length=5000,
+        head="target",
+        draft_head=("lm_head", 98304),
+        draft_vocab=98304,
+        draft_window=NS(tokens=2048),
+        graphs={"old": 1},
+    )
+    monkeypatch.setattr(sweep.torch, "npu", NS(synchronize=lambda: None), raising=False)
+    monkeypatch.setattr(sweep.dist, "barrier", lambda: None)
+    monkeypatch.setattr(sweep, "Weights", lambda *args: NS(proposal_prefix=lambda *args: args))
+    monkeypatch.setattr(sweep, "DraftWindow", lambda layout, n: NS(tokens=n))
+    args = [sweep.parse_draft(p) for p in ["32768/512", "98304/2048"]]
+    plans = sweep.draft_configs(model, None, args)
+    for vocab, window in [(98304, 2048), *args]:
+        assert next(plans) == (7, None, True)
+        assert model.draft_vocab == vocab and model.draft_window.tokens == window
+        assert model.draft_head == ("lm_head", vocab) and model.head == "target"
+        assert not model.graphs
+        model.graphs["old"] = 1
+    with pytest.raises(StopIteration):
+        next(plans)
+    with pytest.raises(ValueError):
+        list(sweep.draft_configs(model, None, [(200000, 4096)]))

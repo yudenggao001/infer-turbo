@@ -1,0 +1,7 @@
+*.so
+build/
+__pycache__/
+*_kernel.h
+*.tar.gz
+.pytest_cache/
+.ruff_cache/

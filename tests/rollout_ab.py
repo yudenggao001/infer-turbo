@@ -12,9 +12,11 @@ import torch
 import torch.distributed as dist
 
 from qwen_engine.bench import CASES, read_inputs
+from qwen_engine.draft_window import DraftWindow
 from qwen_engine.graphs import capture
 from qwen_engine.model import Model, Runner
 from qwen_engine.scheduler import Dispatch
+from qwen_engine.weights import Weights
 from tests.stream_profile import StreamStats, continuous
 
 
@@ -36,8 +38,13 @@ def observed(runner, rows, chunk, n):
 
     with patch.object(StreamStats, "_emit", record):
         stats = continuous(runner, rows, chunk, n)
-    if any(len(y) != r["max_tokens"] for y, r in zip(outputs, rows, strict=True)):
-        raise ValueError("Incomplete fixed-length run")
+    for y, r in zip(outputs, rows, strict=True):
+        if not y or len(y) > r["max_tokens"]:
+            raise ValueError("Invalid output length")
+        if len(y) != r["max_tokens"] and (
+            r.get("ignore_eos", True) or y[-1] not in runner.model.cfg.stop_ids
+        ):
+            raise ValueError("Incomplete output")
     return outputs, stats
 
 
@@ -64,6 +71,32 @@ def capture_plan(configs):
     for steps, window in configs:
         yield steps, window, steps != previous
         previous = steps
+
+
+def parse_draft(text):
+    vocab, window = map(int, text.split("/"))
+    if vocab < 4 or vocab % 4 or window < 256 or window % 128:
+        raise ValueError("Use TP4 vocabulary / paged MTP context")
+    return vocab, window
+
+
+def draft_configs(model, path, proposals):
+    # All ranks clear old graphs before replacing either captured tensor.
+    source = Weights(path, model.device, torch.bfloat16, model.rank, model.tp)
+    name = "embed_tokens" if getattr(model.cfg, "tie_word_embeddings", False) else "lm_head"
+    original = (model.draft_vocab, model.draft_window.tokens)
+    for vocab, window in [original, *proposals]:
+        if vocab > model.cfg.vocab_size or window > model.max_length:
+            raise ValueError("Draft projection or context out of bounds")
+        torch.npu.synchronize()
+        dist.barrier()
+        model.graphs.clear()
+        gc.collect()
+        if model.draft_vocab != vocab:
+            model.draft_head = source.proposal_prefix(name, vocab)
+            model.draft_vocab = vocab
+        model.draft_window = DraftWindow(model.layout, window)
+        yield model.mtp_steps, None, True
 
 
 @torch.inference_mode()
@@ -93,7 +126,12 @@ def run(args, device):
         configs = [(7, w) for w in args.windows]
     else:
         configs = [(k, None) for k in dict.fromkeys([7, *args.steps])]
-    for steps, window, recapture in capture_plan(configs):
+    plans = capture_plan(configs)
+    if args.drafts:
+        if m.draft_window is None or os.getenv("QWEN_MTP_INT8") != "1":
+            raise ValueError("Use a windowed INT8 draft")
+        plans = draft_configs(m, args.model, args.drafts)
+    for steps, window, recapture in plans:
         torch.npu.synchronize()
         dist.barrier()
         if window is not None:
@@ -129,6 +167,8 @@ def run(args, device):
                             "chunk": args.chunk,
                             "narrow_steps": steps,
                             "rs_window": window,
+                            "draft_vocab": m.draft_vocab,
+                            "draft_context": m.draft_window.tokens if m.draft_window else None,
                             "vs_mtp7": compare(outputs, reference),
                             "summary": stats,
                         }
@@ -153,6 +193,9 @@ def main():
     sweep = p.add_mutually_exclusive_group()
     sweep.add_argument(
         "--windows", type=int, nargs="+", help="Compare RS windows to the first one at fixed MTP7"
+    )
+    sweep.add_argument(
+        "--drafts", nargs="+", type=parse_draft, help="Compare draft vocab/window to the original"
     )
     sweep.add_argument("--steps", type=int, choices=range(1, 16), nargs="+", default=[5, 9, 11, 15])
     p.add_argument("--kv-tokens", type=int, default=98304)

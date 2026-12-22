@@ -36,6 +36,31 @@ def cases(args):
     return by_alert[offset : offset + args.batch]
 
 
+def run_prefill(runner, inputs, budget):
+    """Exercise the scheduler's rectangular equal-length prompt splits."""
+    if not budget:
+        return [runner.prefill([i], ids, [0])[0] for i, ids in enumerate(inputs)]
+    rows = list(range(len(inputs)))
+    width, rem = divmod(budget, len(rows))
+    length = inputs[0].size(1)
+    if (
+        rem
+        or width <= 0
+        or width % 128
+        or length % width
+        or any(ids.shape != (1, length) for ids in inputs)
+    ):
+        raise ValueError("Use equal prompts and complete 128-token tiles dividing their length")
+    ids = torch.cat(inputs)
+    for start in range(0, length, width):
+        stop = start + width
+        tail = ids[:, stop : stop + 1].contiguous() if stop < length else None
+        result = runner.prefill(rows, ids[:, start:stop].contiguous(), [start] * len(rows), tail)
+        if (result is None) != (tail is not None):
+            raise ValueError("Expected output only at the prompt boundary")
+    return result
+
+
 def single(model, n):
     # Use the real non-MTP decode branch. Keep the model's existing
     # physical cache assignments; each ordinary step reads and replaces
@@ -59,10 +84,8 @@ def repeat(ids):
 
 @torch.inference_mode()
 def run(args, device):
-    selected = cases(args)
-    n = len(selected)
-    inputs = [torch.tensor([x["prompt"]], device=device) for x, _ in selected]
-    length = inputs[0].size(1)
+    groups = slices(args)
+    n = len(groups[0])
     model = Model(
         args.model,
         device=device,
@@ -76,6 +99,27 @@ def run(args, device):
     )
     capture(model, list(range(1, n + 1)))
     g = single(model, n)
+    for selected in groups:
+        compare_group(args, device, model, g, selected)
+
+
+def slices(args):
+    from copy import copy
+
+    if args.groups < 1 or args.groups * args.batch > 64:
+        raise ValueError("Expected between 1 and 64 audit requests")
+    part = copy(args)
+    groups = []
+    for i in range(args.groups):
+        part.offset = args.offset + i * args.batch
+        groups.append(cases(part))
+    return groups
+
+
+def compare_group(args, device, model, g, selected):
+    n = len(selected)
+    inputs = [torch.tensor([x["prompt"]], device=device) for x, _ in selected]
+    length = inputs[0].size(1)
     stride = (length + args.tokens + 127 + 2 * model.draft) // 128
     assert stride * n <= model.layout.num_blocks
     model.layout.blocks.zero_()
@@ -84,7 +128,7 @@ def run(args, device):
     rows = list(range(n))
 
     def prefill(runner):
-        return [runner.prefill([i], ids, [0])[0] for i, ids in enumerate(inputs)]
+        return run_prefill(runner, inputs, args.prefill_budget)
 
     r = Runner(model)
     sequences = prefill(r)
@@ -104,6 +148,7 @@ def run(args, device):
             json.dumps(
                 {
                     "spec_steps": steps,
+                    "prefill_budget": args.prefill_budget,
                     "old_alerts": [x["repetitive"] for _, x in selected],
                     "full_sequence_matches": [
                         h == x["output_sha256"] for h, (_, x) in zip(digest, selected, strict=True)
@@ -161,9 +206,11 @@ def main():
     parser.add_argument("--inputs", type=Path, required=True)
     parser.add_argument("--batch", type=int, choices=range(1, 9), default=4)
     parser.add_argument("--offset", type=int, default=0)
+    parser.add_argument("--groups", type=int, default=1, help="Consecutive batches on one model")
     parser.add_argument("--case", choices=["S1", "S2", "S5"], default="S1")
     parser.add_argument("--mtp", type=int, choices=[7, 15, 31], default=15)
     parser.add_argument("--tokens", type=int)
+    parser.add_argument("--prefill-budget", type=int, default=0)
     args = parser.parse_args()
     limit = 8192 if args.case == "S1" else 300
     if args.tokens is None:

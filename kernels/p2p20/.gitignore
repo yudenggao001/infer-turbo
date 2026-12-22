@@ -1,0 +1,9 @@
+*.so
+*.o
+*.tar.gz
+p2p20_kernel.h
+build/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+selection.json
