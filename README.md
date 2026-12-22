@@ -65,6 +65,8 @@ curl -N http://127.0.0.1:8000/v1/completions \
 - `QWEN_MTP_VOCAB=N` 仅将草稿词表限制为全局 ID 区间 `[0,N)`。正数需能被 TP 整除且不超过词表大小，默认 0 使用完整词表。目标模型仍检查全部词表，高 ID 占比较大时草稿接受率可能下降。
 - `QWEN_PREFILL_QUANT=1` 在重叠预填充时融合残差、RMSNorm 和量化，需要 `QWEN_OVERLAP_MIN_TOKENS` 为正。`mlp` 仅处理前馈输入。解码的 `QWEN_P2P_QUANT=attn` 将通信量化从 MLP 扩至全注意力层，`dual` 还覆盖 GDN，同时保留 A/B 所需的 BF16 输入。后者与 `QWEN_GDN_FULL` 互斥。`QWEN_AB_DIRECT=1` 将 A/B 各分块写入同一输出张量。
 - `QWEN_SHORT_RANGE=64-127` 在解码图捕获后逐个捕获 64 至 127 token 的单请求预填充图。只用于首次完整预填充。需要分页 KV 与图回放，且区间不得与并行预填充阈值重叠。启用会增加启动时间和显存。用 `tests.short_parity --all` 检查指定长度的隐藏状态、缓存及解码结果。
+- `QWEN_GRAPH_INPUTS=1` 将解码图每路的物理槽位、起点和确认数一起传入，在图内生成位置、RoPE、GDN 状态页及 KV 偏移。每轮仍按实际前缀长度更新 FIA。
+- `QWEN_LOOKUP_ANCHOR=12` 用于混合草稿。当临时 MTP 后缀没有匹配时，逐步去掉最末的猜测并尝试匹配 12 个 token。保留至少一个 MTP 候选，找不到则恢复原草稿。任何替换都需目标模型确认。默认为 0，关闭回退查找。
 - 无融合算子时去掉 `--graph-batches`，使用 `--gdn torch` 验证功能。CPU 小模型可以直接用 `python -m qwen_engine generate --device cpu --model "$MODEL"`。缺少 MTP 权重时去掉 `--mtp 5`。
 - 回放仅适用于显式使用 infer_ops 的 Qwen3.x 稠密模型。未捕获的 batch 走即时执行。Qwen4 请去掉 `--mtp`、`--kv-tokens` 和 `--graph-batches`，根据显存选择并发和上下文。PLE 默认通过 CPU 映射权重查表，`QWEN_PLE_DEVICE=tp` 可将表按行切到各 rank，需提前核算容量。
 - 关闭页池时为每个槽位分配完整上限，增加并发和上下文会线性提高显存占用。默认 SSM 状态为 FP32，实测 3.6 命令使用 BF16 对齐存档。TP 需整除查询头、GDN 头、词表和前馈中间维度，KV 头不足时按组复制。

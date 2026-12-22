@@ -55,6 +55,7 @@ def test_replay_rebinds_each_query_window(monkeypatch):
     monkeypatch.setitem(sys.modules, "torch_npu", npu)
     monkeypatch.setattr(torch, "npu", MagicMock(), raising=False)
     g = DecodeGraph.__new__(DecodeGraph)
+    g.inputs = None
     g.b = MagicMock()
     g.update = MagicMock()
     g.graph = MagicMock()

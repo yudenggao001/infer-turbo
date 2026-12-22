@@ -5,12 +5,51 @@ and the number of sequences are stable. Each captured FIA waits for its
 own update event. Other ops, including HCCL, stay in the same graph.
 """
 
+import os
 from copy import copy
 
 import torch
 
 from .attention import Batch
 from .short_prefill import capture_short
+
+
+class DecodeInputs:
+    """Static graph inputs for one exact batch size and verification width."""
+
+    def __init__(self, layout, batch, width, target):
+        self.target = target
+        self.width = width
+        self.meta = torch.ones((3, batch), dtype=torch.long, device=layout.device)
+        self.meta[0].copy_(torch.arange(batch, device=layout.device))
+        if not target:
+            self.meta[2].zero_()
+        # The pending table belongs to the Runner. Copying its few IDs keeps
+        # independent runners and partially captured batch sizes interchangeable.
+        shape = (layout.slots if target else batch, width)
+        self.tokens = torch.zeros(shape, dtype=torch.long, device=layout.device)
+
+    def build(self, layout):
+        """Capture the dynamic gathers with the static model dispatch."""
+        batch = self.meta.size(1)
+        ids = self.tokens.index_select(0, self.meta[0]) if self.target else self.tokens
+        accepted = self.meta[2].int() if self.target and layout.draft else None
+        self.batch = Batch(
+            layout, ids, list(range(batch)), [1] * batch, accepted, metadata=self.meta
+        )
+        return self.batch
+
+    def stage(self, ids, rows, starts, counts):
+        # A single ordered H2D copy supplies rows, absolute starts, and either
+        # the *previous* GDN acceptance or the *current* final MTP query index.
+        indices = counts if self.target else [n - 1 for n in counts]
+        self.meta.copy_(torch.tensor([rows, starts, indices], dtype=torch.long, device="cpu"))
+        self.tokens.copy_(ids)
+        b = self.batch
+        b.rows, b.starts = rows, starts
+        # FIA's host-side lengths still have to be updated on each replay.
+        b.lengths = [s + self.width for s in starts]
+        return b
 
 
 class DecodeGraph:
@@ -21,6 +60,11 @@ class DecodeGraph:
         rows = list(range(batch))
         ids = torch.zeros(batch, width, device=model.device, dtype=torch.long)
         target = kind == "target"
+        self.inputs = (
+            DecodeInputs(model.layout, batch, width, target)
+            if os.getenv("QWEN_GRAPH_INPUTS") == "1"
+            else None
+        )
         self.tail = not target and model.mtp_tail and width > 1
         accepted = (
             torch.ones(batch, device=model.device, dtype=torch.int32)
@@ -31,14 +75,20 @@ class DecodeGraph:
         if target:
 
             def run():
+                if self.inputs is not None:
+                    self.b = self.inputs.build(model.layout)
                 x = model.forward(self.b)
                 return x, model.top1(x)
         else:
             self.hidden = model.embed.new_zeros((batch, width, model.cfg.hidden_size))
             self.last = torch.zeros(batch, device=model.device, dtype=torch.long)
             self.positions = torch.ones(batch, device=model.device, dtype=torch.long)
+            if self.inputs is not None:
+                self.positions, self.last = self.inputs.meta[1], self.inputs.meta[2]
 
             def run():
+                if self.inputs is not None:
+                    self.b = self.inputs.build(model.layout)
                 # Capture the entire autoregressive draft chain. Each step's KV
                 # position is the verified prefix end plus the step number.
                 h, token = model.predict_step(
@@ -97,19 +147,26 @@ class DecodeGraph:
     def replay(self, b, h=None, last=None, counts=None):
         import torch_npu
 
-        for field in ("ids", "offsets", "block_table", "cos", "sin"):
-            getattr(self.b, field).copy_(getattr(b, field))
+        if self.inputs is not None:
+            if h is not None:
+                self.inputs.stage(b.ids, b.rows, b.starts, counts)
+            elif b is not self.b:
+                raise ValueError("Target graph requires staged inputs")
+        else:
+            for field in ("ids", "offsets", "block_table", "cos", "sin"):
+                getattr(self.b, field).copy_(getattr(b, field))
+            if h is not None:
+                self.last.copy_(last)
+                self.positions.copy_(torch.tensor(b.starts, device=h.device))
+            else:
+                self.b.pages.copy_(b.pages)
+                if b.accepted is not None:
+                    self.b.accepted.copy_(b.accepted)
         if h is not None:
             self.hidden.copy_(h)
-            self.last.copy_(last)
-            self.positions.copy_(torch.tensor(b.starts, device=h.device))
             # An identical-size prompt tail may follow this decode without a
             # host read in between. Never re-signal events for a live replay.
             self.update.wait_stream(torch.npu.current_stream())
-        else:
-            self.b.pages.copy_(b.pages)
-            if b.accepted is not None:
-                self.b.accepted.copy_(b.accepted)
         self.graph.replay()
         with torch.npu.stream(self.update):
             for step, (handle, event, kwargs, trim) in enumerate(self.tasks):

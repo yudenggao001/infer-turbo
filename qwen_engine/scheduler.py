@@ -28,11 +28,26 @@ class Dispatch:
         self.model = m = runner.model
         # Packed prefill adds a query length per slot to the usual row and start.
         self.size = 4 + 3 * m.layout.slots
+        self.command = (
+            torch.empty(self.size, dtype=torch.int32, device=m.device)
+            if m.tp > 1 and os.getenv("QWEN_GRAPH_INPUTS") == "1"
+            else None
+        )
 
     def _header(self, values=None):
-        data = torch.zeros(self.size, dtype=torch.int32, device=self.model.device)
-        if values is not None:
-            data[: len(values)] = torch.tensor(values, dtype=torch.int32, device=self.model.device)
+        if self.command is not None:
+            # The owner serializes commands. Followers consume each command
+            # with tolist() before issuing another broadcast on this buffer.
+            data = self.command
+            if values is not None:
+                payload = values + [0] * (self.size - len(values))
+                data.copy_(torch.tensor(payload, dtype=data.dtype, device="cpu"))
+        else:
+            data = torch.zeros(self.size, dtype=torch.int32, device=self.model.device)
+            if values is not None:
+                data[: len(values)] = torch.tensor(
+                    values, dtype=torch.int32, device=self.model.device
+                )
         dist.broadcast(data, 0)
         return data
 

@@ -35,6 +35,22 @@ def test_long_probe_and_fallback(monkeypatch):
     assert lookup.lengths == [0]
 
 
+def test_anchor_backoff(monkeypatch):
+    monkeypatch.setenv("QWEN_LOOKUP_ANCHOR", "5")
+    lookup = Lookup(3, 6)
+    prefix = list(range(13)) + [20, 21, 0, 1, 2]
+    lookup.prefill([0, 1, 2], [0, 0, 0], [prefix] * 3)
+    lead = [[4, 5, 19], [4, 5, 6], [28, 5, 6]]
+    out = lookup.propose([0, 1, 2], [[3], [3], [3]], [1, 1, 1], lead)
+    assert lookup.leads == [2, 3, 3]
+    assert out[0] == out[1] == list(range(3, 10))
+    assert out[2][:4] == [3, 28, 5, 6]
+    assert lead[0] == [4, 5, 19]
+    assert all(list(map(ord, p)) == prefix + [3] for p in lookup.prefix)
+    lookup.prefill([1], [0], [[45]])
+    assert lookup.leads == [2, 0, 3]
+
+
 def test_longest_then_recent():
     assert continuation("123", 16) == []
     assert continuation("AAAA", 16) == [ord("A")] * 16

@@ -70,7 +70,18 @@ class Layout:
 class Batch:
     """Build indices once per launch and share them across all layers."""
 
-    def __init__(self, layout, ids, rows, starts, accepted=None, *, prefill=False, lengths=None):
+    def __init__(
+        self,
+        layout,
+        ids,
+        rows,
+        starts,
+        accepted=None,
+        *,
+        prefill=False,
+        lengths=None,
+        metadata=None,
+    ):
         self.prefill = prefill
         self.ids, self.rows, self.starts = ids, rows, starts
         self.sizes = None if lengths is None else list(lengths)
@@ -78,7 +89,9 @@ class Batch:
             length = ids.size(1)
             self.lengths = [s + length for s in starts]
             self.cumulative = list(range(length, length * (len(rows) + 1), length))
-            data = torch.tensor([rows, starts], device=layout.device, dtype=torch.long)
+            data = metadata
+            if data is None:
+                data = torch.tensor([rows, starts], device=layout.device, dtype=torch.long)
             self.slots = data[0]
             pos = data[1, :, None] + layout.steps[:length]
             self.block_table = layout.blocks.index_select(0, self.slots)

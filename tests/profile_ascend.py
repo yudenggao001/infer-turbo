@@ -83,6 +83,7 @@ class TimedDispatch(Dispatch):
         if self.runner.lookup:
             # Capture the previous proposals before the next call overwrites them.
             call["proposed_lengths"] = [self.runner.lookup.lengths[row] for row in rows]
+            call["lead_lengths"] = [self.runner.lookup.leads[row] for row in rows]
         self.calls.append(call)
         with measure(call, "dispatch_ms"):
             out = super().decode(rows)
@@ -126,8 +127,16 @@ def summarize(calls, draft, mtp_steps=None):
                 for r in rows
             )
             data["padded_drafts"] = len(lengths) * draft - data["proposed_drafts"]
-            data["proposed_mtp"] = len(lengths) * mtp_steps
-            data["accepted_mtp"] = sum(min(n - 1, mtp_steps) for n in lengths)
+            leads = [
+                n
+                for r in rows
+                for n in r.get("lead_lengths", [mtp_steps] * len(r["verified_lengths"]))
+            ]
+            data["computed_mtp"] = len(lengths) * mtp_steps
+            data["proposed_mtp"] = sum(leads)
+            data["accepted_mtp"] = sum(
+                min(n - 1, lead) for n, lead in zip(lengths, leads, strict=True)
+            )
             data["proposed_lookup"] = data["proposed_drafts"] - data["proposed_mtp"]
             data["accepted_lookup"] = data["accepted_drafts"] - data["accepted_mtp"]
             data["accepted_fraction"] = (
@@ -240,8 +249,10 @@ def run(args, device):
             k: os.environ[k]
             for k in (
                 "HCCL_DETERMINISTIC",
+                "QWEN_GRAPH_INPUTS",
                 "QWEN_LOOKUP",
                 "QWEN_LOOKUP_WINDOW",
+                "QWEN_LOOKUP_ANCHOR",
                 "QWEN_SHORT_RANGE",
                 "QWEN_MTP_STEPS",
                 "QWEN_MTP_TAIL",

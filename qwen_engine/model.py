@@ -355,10 +355,13 @@ class Model:
             b = copy(verified_batch)
             b.ids = shifted
             b.accepted = None
-        last = None if prime_only else torch.tensor(counts, device=self.device) - 1
         graph = self.graphs.get(("draft", *shifted.shape))
         kv_prefill = prefill and self.mtp_kv is not None
-        if graph is not None and not prime_only and not kv_prefill:
+        use_graph = graph is not None and not prime_only and not kv_prefill
+        if use_graph and getattr(graph, "inputs", None) is not None:
+            return graph.replay(b, hidden, counts=counts)
+        last = None if prime_only else torch.tensor(counts, device=self.device) - 1
+        if use_graph:
             return graph.replay(b, hidden, last, counts)
         tail = self.mtp_tail and not prefill and shifted.size(1) > 1 and not prime_only
         h, ids = self.predict_step(
@@ -469,16 +472,21 @@ class Runner:
     @torch.inference_mode()
     def decode(self, rows):
         m = self.model
-        idx = torch.tensor(rows, device=m.device)
-        ids = self.pending.index_select(0, idx)
         starts = [self.positions[i] for i in rows]
-        accepted = (
-            torch.tensor([self.counts[i] for i in rows], device=m.device, dtype=torch.int32)
-            if m.draft
-            else None
-        )
-        b = Batch(m.layout, ids, rows, starts, accepted)
-        graph = m.graphs.get(("target", *ids.shape))
+        graph = m.graphs.get(("target", len(rows), self.pending.size(1)))
+        inputs = getattr(graph, "inputs", None)
+        if inputs is not None:
+            b = inputs.stage(self.pending, rows, starts, [self.counts[i] for i in rows])
+            idx, ids = b.slots, b.ids
+        else:
+            idx = torch.tensor(rows, device=m.device)
+            ids = self.pending.index_select(0, idx)
+            accepted = (
+                torch.tensor([self.counts[i] for i in rows], device=m.device, dtype=torch.int32)
+                if m.draft
+                else None
+            )
+            b = Batch(m.layout, ids, rows, starts, accepted)
         if graph is None:
             hidden = m.forward(b)
             predicted = m.top1(hidden)
@@ -500,7 +508,13 @@ class Runner:
             if self.lookup:
                 pending = self._lookup_packet(rows, output, counts, drafts)
             else:
-                last = predicted.gather(1, torch.tensor(counts, device=m.device)[:, None] - 1)
+                draft_graph = m.graphs.get(("draft", *ids.shape))
+                end = (
+                    draft_graph.last
+                    if getattr(draft_graph, "inputs", None) is not None
+                    else torch.tensor(counts, device=m.device) - 1
+                )
+                last = predicted.gather(1, end[:, None])
                 pending = torch.cat((last, drafts), 1)
         else:
             counts = [1] * len(rows)

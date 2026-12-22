@@ -33,6 +33,10 @@ class Lookup:
     def __init__(self, slots, width):
         self.prefix = [""] * slots
         self.lengths = [0] * slots
+        self.leads = [0] * slots
+        self.anchor = int(os.getenv("QWEN_LOOKUP_ANCHOR", "0"))
+        if self.anchor < 0:
+            raise ValueError("QWEN_LOOKUP_ANCHOR must be nonnegative")
         self.width = width
         self.window = int(os.getenv("QWEN_LOOKUP_WINDOW", "0"))
         if self.window and self.window <= 16:
@@ -44,6 +48,7 @@ class Lookup:
             if start == 0:
                 self.prefix[row] = ""
                 self.lengths[row] = 0
+                self.leads[row] = 0
             if start != len(self.prefix[row]):
                 raise ValueError("Non-contiguous lookup prompt")
             self.prefix[row] += "".join(map(chr, chunk))
@@ -58,6 +63,19 @@ class Lookup:
             # Tentative MTP IDs influence this search only. Their values may
             # enter prefix on the next iteration strictly via accepted tokens.
             query = self.prefix[row] + "".join(map(chr, mtp))
+            # Keep at least one MTP token. A long repeated suffix can replace
+            # trailing guesses, always subject to full target verification.
+            if self.anchor and len(mtp) > 1:
+                for drop in range(len(mtp)):
+                    end = len(query) - drop
+                    if end <= self.anchor:
+                        break
+                    if query.rfind(query[end - self.anchor : end], 0, end - 1) >= 0:
+                        if drop:
+                            query = query[:end]
+                            mtp = mtp[:-drop]
+                        break
+            self.leads[row] = len(mtp)
             draft = mtp + continuation(query, self.width - len(mtp), self.window)
             self.lengths[row] = len(draft)
             # Preserve the fixed target graph width. Padding is never accepted.
