@@ -4,6 +4,8 @@
 
 [TTFT 和 TPOT 的均值、P95 与原生时延降幅](LATENCY.md) · [下载逐版本 CSV](results/latency.csv)
 
+0.1.17 新增目标验证选项 `QWEN_FIA_ROWS=20 QWEN_FIA_STEP=1 QWEN_HEAD_ALIGN=1`。在 910B4 TP4 的四条长请求上，与普通单步图的[32,768 个首选 token 全部一致](results/0.1.17-fia.json)。此检查只覆盖该组输入，独立于吞吐测试。可选的[门控融合](kernels/gate16/README.md)和[双输出投影](kernels/qkv17/README.md)各自编译、分别启用。
+
 ## 适配范围
 
 | 检查点 | 解码路径 | 已验证范围 |
