@@ -111,6 +111,11 @@ class Dispatch:
 
     def decode(self, rows):
         if self.model.tp > 1:
+            if getattr(self.model, "expand", False):
+                # All ranks enter the same graph, even on the local control path.
+                width = self.runner.decode_width(rows)
+                self._header([2, len(rows), width, 0, *rows])
+                return self.runner.decode(rows, width=width)
             self._header([2, len(rows), 0, 0, *rows])
         return self.runner.decode(rows)
 
@@ -142,6 +147,8 @@ class Dispatch:
                     self.runner.prefill(rows, data, starts, lengths=lengths)
                 else:
                     self._run(rows, starts, data, more)
+            elif width:
+                self.runner.decode(rows, width=width)
             else:
                 self.runner.decode(rows)
 
@@ -170,6 +177,68 @@ class PagePool:
         self.table[row].zero_()
 
 
+def _prompt_rows(waiting, remaining, budget, threshold):
+    """Pack whole prompts around the FIFO head; prefer balanced overlap cuts."""
+    total = sum(remaining.values())
+    all_fit = total <= budget
+    if all_fit and (len(waiting) > 8 or not threshold or total < threshold):
+        return waiting
+    rows = [r for r in waiting if remaining[r] <= budget][:8]
+    if len(rows) < 2:
+        return rows
+    sizes = [remaining[r] for r in rows]
+
+    # Bounded subset search. Each optional row is on the left, right or
+    # skipped. Keep the FIFO head on the left, so at most 3**7 assignments.
+    totals = [0] * (1 << len(rows))
+    for mask in range(1, len(totals)):
+        bit = mask & -mask
+        totals[mask] = totals[mask ^ bit] + sizes[bit.bit_length() - 1]
+    best, split = (-1, 0), (1, 0)
+    # Do not strand a short tail just to get a more symmetric split.
+    masks = [len(totals) - 1] if all_fit else range(1, len(totals), 2)
+    for mask in masks:
+        total = totals[mask]
+        if total > budget:
+            continue
+        left, gap = mask, 0
+        if threshold and total >= threshold:
+            if mask == 1:
+                gap = total % 256 if total >= 256 else 0
+            else:
+                gap = total
+                right = mask ^ 1
+                while right:
+                    delta = abs(total - 2 * totals[right])
+                    if delta < gap:
+                        left, gap = mask ^ right, delta
+                    right = (right - 1) & (mask ^ 1)
+        # Reward work that both halves can overlap, then minimize skew.
+        score = total - gap, -gap
+        if score > best:
+            best, split = score, (left, mask ^ left)
+    return [r for half in split for i, r in enumerate(rows) if half & (1 << i)]
+
+
+def _prompt_width(length, budget, neighbor=0):
+    """Balance an oversized prompt, keeping the minimum number of chunks."""
+    parts = (length + budget - 1) // budget
+    low = length - (parts - 1) * budget
+    even = (length + parts // 2) // parts
+    width = max((low + 127) // 128, (even + 64) // 128) * 128
+    if width > budget:
+        width = budget // 128 * 128
+    if width < low:
+        width = max(low, even)
+    # Leave space for the next whole prompt if this removes a separate
+    # dispatch without making either cut more skewed than 2:1.
+    if parts == 2 and neighbor and length - width + neighbor > budget:
+        first = ((length + neighbor - budget + 127) // 128) * 128
+        if first <= budget and 2 * (length - first) >= max(first, neighbor):
+            width = first
+    return width
+
+
 class Scheduler:
     def __init__(self, dispatch, chunk):
         self.dispatch = dispatch
@@ -193,6 +262,10 @@ class Scheduler:
             and (not m.draft or m.mtp_kv is not None or not m.mtp_steps)
         )
         self.bypassed = False
+        self.balance = os.getenv("QWEN_PREFILL_BALANCE") == "1"
+        if self.balance and not self.packed:
+            raise ValueError("QWEN_PREFILL_BALANCE needs a model supporting QWEN_PACKED_PREFILL=1")
+        self.overlap_threshold = getattr(m, "overlap_threshold", 0)
 
     def _release(self, row):
         self.recent.discard(row)
@@ -222,20 +295,47 @@ class Scheduler:
                 self._release(row)
 
     def _pack(self, waiting, remaining):
-        # Keep a single launch inside MegaGDN's multi-sequence workspace.
-        # A long head request may be bypassed once before it must make progress.
-        if not self.packed or len(waiting) < 2:
-            return False
-        budget = min(self.chunk, 8192)
-        rows = []
-        for row in waiting:
-            if remaining[row] <= budget:
-                rows.append(row)
-                budget -= remaining[row]
-        if len({remaining[r] for r in rows}) < 2 or (self.bypassed and rows[0] != waiting[0]):
-            self.bypassed = False
-            return False
-        self.bypassed = rows[0] != waiting[0]
+        if self.balance:
+            head = waiting[0]
+            length = remaining[head]
+            width = self.chunk // len(waiting)
+            # Keep rectangular full-budget chunks for equal, tile-aligned
+            # prompts with no tail. Other batches always advance the FIFO head.
+            if (
+                width
+                and width % 128 == 0
+                and length % width == 0
+                and len(set(remaining.values())) == 1
+            ):
+                return False
+            if length > self.chunk:
+                neighbor = remaining[waiting[1]] if len(waiting) > 1 else 0
+                width = _prompt_width(length, self.chunk, neighbor)
+                job = self.live[head]
+                start = job.offset
+                # The final input is the MTP lookahead, not a consumed token.
+                self.dispatch.prefill(
+                    [head], [start], [job.prompt[start : start + width + 1]], True
+                )
+                job.offset += width
+                return True
+            # MegaGDN bounds its own workspace on sequence boundaries, so
+            # the dispatch can use the entire configured token budget.
+            rows = _prompt_rows(waiting, remaining, self.chunk, self.overlap_threshold)
+        else:
+            # A long head request may be bypassed once before it must make progress.
+            if not self.packed or len(waiting) < 2:
+                return False
+            budget = min(self.chunk, 8192)
+            rows = []
+            for row in waiting:
+                if remaining[row] <= budget:
+                    rows.append(row)
+                    budget -= remaining[row]
+            if len({remaining[r] for r in rows}) < 2 or (self.bypassed and rows[0] != waiting[0]):
+                self.bypassed = False
+                return False
+            self.bypassed = rows[0] != waiting[0]
         jobs = [self.live[r] for r in rows]
         starts = [j.offset for j in jobs]
         data = [j.prompt[j.offset :] for j in jobs]

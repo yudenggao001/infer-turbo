@@ -43,13 +43,15 @@ class DecodeInputs:
             self.meta[2].zero_()
         # The pending table belongs to the Runner. Copying its few IDs keeps
         # independent runners and partially captured batch sizes interchangeable.
-        shape = (layout.slots if target else batch, width)
+        shape = (layout.slots, layout.draft + 1) if target else (batch, width)
         self.tokens = torch.zeros(shape, dtype=torch.long, device=layout.device)
 
     def build(self, layout):
         """Capture the dynamic gathers with the static model dispatch."""
         batch = self.meta.size(1)
-        ids = self.tokens.index_select(0, self.meta[0]) if self.target else self.tokens
+        ids = self.tokens
+        if self.target:
+            ids = self.tokens.index_select(0, self.meta[0])[:, : self.width].contiguous()
         accepted = self.meta[2].int() if self.target and layout.draft else None
         self.batch = Batch(
             layout, ids, list(range(batch)), [1] * batch, accepted, metadata=self.meta
@@ -114,6 +116,8 @@ class DecodeGraph:
                 return x, token
         else:
             self.hidden = model.embed.new_zeros((batch, width, model.cfg.hidden_size))
+            if chain and model.expand:
+                self.padding = ids.new_zeros((batch, model.draft - model.mtp_steps))
             self.last = torch.zeros(batch, device=model.device, dtype=torch.long)
             self.positions = torch.ones(batch, device=model.device, dtype=torch.long)
             if self.inputs is not None:
@@ -165,11 +169,14 @@ class DecodeGraph:
                         h, b, self.last, draft_table=read[step] if read is not None else None
                     )
                     drafts.append(token)
-                if chain and not model.lookup:
+                if chain and (not model.lookup or model.expand):
                     # self.last is set only after the target verification read.
                     first = self.b.ids.gather(1, self.last[:, None])
-                    self.next_packet = torch.cat((first, *drafts), 1)
-                    return self.next_packet[:, 1:]
+                    parts = (first, *drafts)
+                    if model.expand:
+                        parts += (self.padding,)
+                    self.next_packet = torch.cat(parts, 1)
+                    return self.next_packet[:, 1 : model.mtp_steps + 1]
                 return torch.cat(drafts, 1)
 
         # The only state active during warmup is scratch state from capture().
@@ -250,6 +257,30 @@ class DecodeGraph:
         return self.result
 
 
+class RefreshGraph:
+    """Replay only the shifted KV write using the just-replayed target buffers."""
+
+    def __init__(self, model, target, stream):
+        self.target = target
+        # Capture does not necessarily materialize the target outputs. Prime
+        # its fixed buffers on scratch slots before the first embedding read.
+        hidden, shifted = target.replay(target.b)
+        b = copy(target.b)
+        b.ids, b.accepted = shifted, None
+
+        def run():
+            model.predict_step(hidden, b, None, kv_prefill=True)
+
+        run()
+        torch.npu.synchronize()
+        self.graph = torch.npu.NPUGraph()
+        with torch.npu.graph(self.graph, stream=stream):
+            run()
+
+    def replay(self):
+        self.graph.replay()
+
+
 def capture(model, batches):
     if (
         model.device.type != "npu"
@@ -272,13 +303,16 @@ def capture(model, batches):
         if model.mtp_steps:
             model.predict_step(h, b, None)
         for n in sorted(set(batches), reverse=True):
-            keys = [("target", n, model.draft + 1)]
-            if model.mtp_steps:
-                # Input remains the full target verification window. The
-                # output contains only the autoregressive MTP lead positions.
-                keys.append(("draft", n, model.draft + 1))
-            for key in keys:
-                model.graphs[key] = DecodeGraph(model, *key, stream, update)
+            for width in model.decode_widths(n):
+                # The first MTP call refreshes exactly the target's width,
+                # even when its accepted count exceeds the next graph width.
+                kinds = ("target", "draft") if model.mtp_steps else ("target",)
+                for kind in kinds:
+                    key = (kind, n, width)
+                    model.graphs[key] = DecodeGraph(model, *key, stream, update)
+                if model.direct:
+                    target = model.graphs["target", n, width]
+                    model.graphs["refresh", n, width] = RefreshGraph(model, target, stream)
             if not model.rank:
                 print(f"Captured decode batch {n}", flush=True)
         capture_short(model, stream)

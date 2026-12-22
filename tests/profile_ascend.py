@@ -57,8 +57,13 @@ class TimedDispatch(Dispatch):
 
             watch(self.model, "forward", "target_ms")
             watch(self.model, "propose", "mtp_ms")
+            if self.model.direct:
+                watch(self.model, "refresh", "refresh_ms")
+                watch(self.runner.lookup, "direct", "direct_ms")
             if self.runner.lookup:
-                watch(self.runner, "_lookup_packet", "lookup_ms")
+                watch(
+                    self.runner, "_extend" if self.model.expand else "_lookup_packet", "lookup_ms"
+                )
             watch(engine, "verify", "verify_ms")
             for (kind, _, _), graph in self.model.graphs.items():
                 if kind in ("target", "short"):
@@ -80,13 +85,22 @@ class TimedDispatch(Dispatch):
 
     def decode(self, rows):
         call = {"phase": "decode", "batch": len(rows)}
-        if self.runner.lookup:
+        if self.runner.lookup and not self.model.expand:
             # Capture the previous proposals before the next call overwrites them.
             call["proposed_lengths"] = [self.runner.lookup.lengths[row] for row in rows]
             call["lead_lengths"] = [self.runner.lookup.leads[row] for row in rows]
         self.calls.append(call)
         with measure(call, "dispatch_ms"):
             out = super().decode(rows)
+        call["width"] = self.runner.last_width
+        if self.model.direct:
+            # Skips generate the NEXT packet. Current accepts may include
+            # direct and MTP rows together after cancellations or admissions.
+            call["skipped_chain"] = self.runner.last_skipped
+        if self.model.expand:
+            # Dynamic tails are selected only once the active rows are known.
+            call["proposed_lengths"] = [self.runner.lookup.lengths[row] for row in rows]
+            call["lead_lengths"] = [self.runner.lookup.leads[row] for row in rows]
         # Count the mandatory target separately from matched draft positions.
         # The scheduler can truncate the packet on EOS or the output limit.
         call["verified_lengths"] = list(map(len, out))
@@ -98,7 +112,9 @@ class TimedDispatch(Dispatch):
                 if key.endswith("_ms"):
                     start, end = value
                     call[key] = start.elapsed_time(end)
-            call["draft_ms"] = call.get("mtp_ms", 0) + call.get("lookup_ms", 0)
+            call["draft_ms"] = sum(
+                call.get(key, 0) for key in ("mtp_ms", "lookup_ms", "refresh_ms", "direct_ms")
+            )
 
 
 def summarize(calls, draft, mtp_steps=None):
@@ -126,13 +142,37 @@ def summarize(calls, draft, mtp_steps=None):
                 else len(r["verified_lengths"]) * draft
                 for r in rows
             )
-            data["padded_drafts"] = len(lengths) * draft - data["proposed_drafts"]
+            data["width_calls"] = {
+                w: sum(r.get("width", draft + 1) == w for r in rows)
+                for w in sorted({r.get("width", draft + 1) for r in rows})
+            }
+            data["padded_drafts"] = (
+                sum(len(r["verified_lengths"]) * (r.get("width", draft + 1) - 1) for r in rows)
+                - data["proposed_drafts"]
+            )
             leads = [
                 n
                 for r in rows
                 for n in r.get("lead_lengths", [mtp_steps] * len(r["verified_lengths"]))
             ]
             data["computed_mtp"] = len(lengths) * mtp_steps
+            if "skipped_chain" in rows[0]:
+                direct = [
+                    (proposed, n - 1)
+                    for r in rows
+                    for lead, proposed, n in zip(
+                        r["lead_lengths"], r["proposed_lengths"], r["verified_lengths"], strict=True
+                    )
+                    if not lead
+                ]
+                data["direct_packets"] = len(direct)
+                data["proposed_direct"] = sum(p for p, _ in direct)
+                data["accepted_direct"] = sum(n for _, n in direct)
+                data["computed_mtp"] -= len(direct) * mtp_steps
+                data["skipped_chains"] = sum(r["skipped_chain"] for r in rows)
+                data["skipped_rows"] = sum(r["batch"] for r in rows if r["skipped_chain"])
+                for key in ("refresh_ms", "direct_ms"):
+                    data[key] = sum(r.get(key, 0) for r in rows)
             data["proposed_mtp"] = sum(leads)
             data["accepted_mtp"] = sum(
                 min(n - 1, lead) for n, lead in zip(lengths, leads, strict=True)
@@ -253,15 +293,20 @@ def run(args, device):
                 "QWEN_BF16_NZ",
                 "QWEN_DRAFT_INDEX",
                 "QWEN_FLAT_TOP1",
-                "QWEN_HEAD_TILE",
-                "QWEN_MTP_WINDOW",
                 "QWEN_GDN_FRESH",
                 "QWEN_GDN_SPLIT",
+                "QWEN_HEAD_TILE",
+                "QWEN_LOOKUP_EXPAND_BATCH",
+                "QWEN_LOOKUP_EXPAND_PERCENT",
+                "QWEN_MTP_TRIM",
+                "QWEN_MTP_WINDOW",
                 "QWEN_QK_ROPE",
                 "QWEN_GRAPH_INPUTS",
                 "QWEN_GRAPH_CHAIN",
                 "QWEN_LOCAL_CONTROL",
                 "QWEN_LOOKUP",
+                "QWEN_LOOKUP_EXPAND",
+                "QWEN_LOOKUP_DIRECT",
                 "QWEN_LOOKUP_WINDOW",
                 "QWEN_LOOKUP_ANCHOR",
                 "QWEN_SHORT_RANGE",
@@ -273,6 +318,7 @@ def run(args, device):
                 "QWEN_MTP_P2P",
                 "QWEN_MTP_PREFILL_KV",
                 "QWEN_PACKED_PREFILL",
+                "QWEN_PREFILL_BALANCE",
                 "QWEN_GDN_FULL",
                 "QWEN_SEQUENCE_MIN_TOKENS",
                 "QWEN_OVERLAP_MIN_TOKENS",

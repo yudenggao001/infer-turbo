@@ -61,9 +61,21 @@ class SyncDispatch(Dispatch):
         out = super().decode(rows)
         torch.npu.synchronize()
         stats = self.stats.by_batch[len(rows)]
-        stats["ms"] += (perf_counter() - start) * 1000
+        ms = (perf_counter() - start) * 1000
+        stats["ms"] += ms
         stats["calls"] += 1
         stats["verified"] += sum(map(len, out))
+        if self.model.expand:
+            stats[f"width_{self.runner.last_width}_calls"] += 1
+            stats[f"width_{self.runner.last_width}_ms"] += ms
+        if self.model.direct:
+            stats["skipped_chains"] += int(self.runner.last_skipped)
+            stats["skipped_rows"] += len(rows) * int(self.runner.last_skipped)
+            for row, ids in zip(rows, out, strict=True):
+                if not self.runner.lookup.leads[row]:
+                    stats["direct_packets"] += 1
+                    stats["proposed_direct"] += self.runner.lookup.lengths[row]
+                    stats["accepted_direct"] += len(ids) - 1
         return out
 
 

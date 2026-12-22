@@ -15,6 +15,20 @@ class DraftWindow:
         self.width = min(tokens // self.block + 1, layout.blocks.size(1))
         self.cols = layout.steps[1 : self.width].view(1, -1)
 
+    def history_segments(self, starts, width):
+        """Keep all rows visible to any query at the chunk end or later.
+
+        The next query's suffix always starts strictly after end - window:
+        moving to the first query of another page can only move it forward.
+        Keep an extra partial page if needed. A chunk sharing the first
+        physical block with an earlier chunk must retain that block too.
+        """
+        prefix = max(0, self.block - min(starts))
+        cut = width - self.tokens
+        if cut <= prefix:
+            return [(0, width)]
+        return ([(0, prefix)] if prefix else []) + [(cut, width)]
+
     def lengths(self, lengths):
         return [n - max(0, (n - self.tokens) // self.block) * self.block for n in lengths]
 

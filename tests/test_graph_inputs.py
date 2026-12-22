@@ -53,14 +53,15 @@ def test_metadata_matches_eager(tmp_path, width, pooled, target):
 class CPUReplay(DecodeGraph):
     """Re-evaluate only the graph body, using the real transfer and replay methods."""
 
-    def __init__(self, model, target):
+    def __init__(self, model, target, width=None):
         self.model = model
-        self.inputs = DecodeInputs(model.layout, 2, 1 + model.draft, target)
+        width = width or 1 + model.draft
+        self.inputs = DecodeInputs(model.layout, 2, width, target)
         self.b = self.inputs.build(model.layout)
         self.graph = SimpleNamespace(replay=self.run)
         self.update, self.tasks = Mock(), []
         self.last = self.inputs.meta[2]
-        self.hidden = model.embed.new_empty((2, 1 + model.draft, model.cfg.hidden_size))
+        self.hidden = model.embed.new_empty((2, width, model.cfg.hidden_size))
 
     def run(self):
         b = self.inputs.build(self.model.layout)

@@ -4,7 +4,7 @@ import os
 from itertools import chain
 
 
-def continuation(prefix, limit, window=0):
+def continuation(prefix, limit, window=0, *, minimum=1):
     """Optionally probe one long suffix before falling back to lengths 16..1.
 
     One Unicode code point stores one token ID, without decoding or normalizing
@@ -15,7 +15,7 @@ def continuation(prefix, limit, window=0):
     ends fewer than limit tokens ago, the observed interval between these
     occurrences forms a candidate period. The target verifies every token.
     """
-    sizes = range(min(16, len(prefix) - 1), 0, -1)
+    sizes = range(min(16, len(prefix) - 1), minimum - 1, -1)
     if 16 < window < len(prefix):
         sizes = chain((window,), sizes)
     for n in sizes:
@@ -53,13 +53,38 @@ class Lookup:
                 raise ValueError("Non-contiguous lookup prompt")
             self.prefix[row] += "".join(map(chr, chunk))
 
+    def commit(self, rows, outputs, counts):
+        for row, tokens, count in zip(rows, outputs, counts, strict=True):
+            self.prefix[row] += "".join(map(chr, tokens[:count]))
+
+    def repeated(self, row):
+        # Decisions use committed tokens only, never the unverified MTP lead.
+        prefix = self.prefix[row]
+        return len(prefix) > 8 and prefix.rfind(prefix[-8:], 0, -1) >= 0
+
+    def tail(self, row, steps):
+        # Leave all MTP positions intact. Only a prediction at the same
+        # absolute offset in an earlier continuation may fill the extension.
+        return continuation(self.prefix[row], self.width, self.window, minimum=8)[steps:]
+
+    def direct(self, rows, minimum):
+        """All-or-nothing rollout from the just-committed, row-private history."""
+        packets = []
+        for row in rows:
+            prefix = self.prefix[row]
+            if len(prefix) <= minimum or prefix.rfind(prefix[-minimum:], 0, -1) < 0:
+                return None
+            draft = continuation(prefix, self.width, self.window, minimum=minimum)
+            packets.append([ord(prefix[-1]), *draft])
+        return packets
+
     def propose(self, rows, outputs, counts, lead=None):
         packets = []
+        self.commit(rows, outputs, counts)
         if lead is None:
             lead = [[]] * len(rows)
         for row, tokens, count, mtp in zip(rows, outputs, counts, lead, strict=True):
             # The remaining target predictions include rejected positions.
-            self.prefix[row] += "".join(map(chr, tokens[:count]))
             # Tentative MTP IDs influence this search only. Their values may
             # enter prefix on the next iteration strictly via accepted tokens.
             query = self.prefix[row] + "".join(map(chr, mtp))

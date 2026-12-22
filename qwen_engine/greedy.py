@@ -100,7 +100,8 @@ def prepare(model, nz):
             # Pack [N,K] in that order. Transposing before the cast can
             # change the reduction tree and rounded BF16 logits.
             parts = tuple(torch_npu.npu_format_cast(p.contiguous(), 29) for p in parts)
-        if not matches(proj.weight, parts, model.layout.slots, 1 + model.draft, model.tp):
+        widths = model.decode_widths(1) if getattr(model, "expand", False) else (1 + model.draft,)
+        if not all(matches(proj.weight, parts, model.layout.slots, w, model.tp) for w in widths):
             if not model.rank:
                 warnings.warn(f"BF16 {name} check failed, keeping the original projection")
             continue
