@@ -8,6 +8,16 @@ import torch.distributed as dist
 import torch.nn.functional as F
 
 
+def align_rows(h):
+    """Use the same BF16 reduction path for singleton and batched vocabulary logits."""
+    n = h.numel() // h.size(-1)
+    if not 1 <= n <= 128:
+        raise ValueError("Aligned target head requires 1..128 rows")
+    rows = max(32, (n + 15) // 16 * 16)
+    x = h.reshape(n, h.size(-1))
+    return (x if rows == n else F.pad(x, (0, 0, 0, rows - n))), n
+
+
 class FlatTop1:
     """Gather one score row and one local-ID row per TP rank."""
 

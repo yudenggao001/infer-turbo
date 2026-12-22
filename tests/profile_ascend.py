@@ -108,6 +108,10 @@ class TimedDispatch(Dispatch):
             # Skips generate the NEXT packet. Current accepts may include
             # direct and MTP rows together after cancellations or admissions.
             call["skipped_chain"] = self.runner.last_skipped
+        if self.model.row_lookup:
+            # Replaced packets already incurred MTP cost. These flags
+            # describe the current verification, not next-step skip votes.
+            call["row_replaced"] = [self.runner.row_replaced[row] for row in rows]
         if self.model.expand:
             # Dynamic tails are selected only once the active rows are known.
             call["proposed_lengths"] = [self.runner.lookup.lengths[row] for row in rows]
@@ -173,14 +177,33 @@ def summarize(calls, draft, mtp_steps=None):
                 for n in r.get("lead_lengths", [mtp_steps] * len(r["verified_lengths"]))
             ]
             data["computed_mtp"] = len(lengths) * mtp_steps
+            if "row_replaced" in rows[0]:
+                replaced = [
+                    (proposed, n - 1)
+                    for r in rows
+                    for copy, proposed, n in zip(
+                        r["row_replaced"], r["proposed_lengths"], r["verified_lengths"], strict=True
+                    )
+                    if copy
+                ]
+                data["row_packets"] = len(replaced)
+                data["row_wide_packets"] = sum(p > mtp_steps for p, _ in replaced)
+                data["row_narrow_packets"] = len(replaced) - data["row_wide_packets"]
+                data["discarded_mtp"] = len(replaced) * mtp_steps
+                data["proposed_row"] = sum(p for p, _ in replaced)
+                data["accepted_row"] = sum(n for _, n in replaced)
             if "skipped_chain" in rows[0]:
                 direct = [
                     (proposed, n - 1)
                     for r in rows
-                    for lead, proposed, n in zip(
-                        r["lead_lengths"], r["proposed_lengths"], r["verified_lengths"], strict=True
+                    for lead, proposed, n, replaced_row in zip(
+                        r["lead_lengths"],
+                        r["proposed_lengths"],
+                        r["verified_lengths"],
+                        r.get("row_replaced", [False] * len(r["verified_lengths"])),
+                        strict=True,
                     )
-                    if not lead
+                    if not lead and not replaced_row
                 ]
                 data["direct_packets"] = len(direct)
                 data["proposed_direct"] = sum(p for p, _ in direct)
@@ -213,6 +236,8 @@ class WaveScheduler(Scheduler):
             job = self.live[row]
             if not job.generated:
                 job.first_ready = now
+            elif job.generated == 1:
+                job.first_decode_gap_ms = (now - job.first_ready) * 1000
         super()._emit(rows, chunks)
 
 
@@ -247,6 +272,8 @@ def wave(runner, rows, chunk, steps):
     return {
         "prompt_lengths": [len(job.prompt) for job in jobs],
         "first_token_wall_ms": [(job.first_ready - begin) * 1000 for job in jobs],
+        "first_decode_gap_ms": [getattr(job, "first_decode_gap_ms", None) for job in jobs],
+        "first_decode_swaps": scheduler.first_decode_swaps,
         "emitted_tokens": [job.generated for job in jobs],
         "wave_wall_ms": wall,
         "summary": summarize(dispatch.calls, runner.model.draft, runner.model.mtp_steps),
@@ -313,11 +340,14 @@ def run(args, device):
                 "QWEN_GDN_FRESH",
                 "QWEN_GDN_GROUP_TOKENS",
                 "QWEN_GDN_SPLIT",
+                "QWEN_HEAD_ALIGN",
                 "QWEN_HEAD_TILE",
                 "QWEN_LOOKUP_EXPAND_BATCH",
                 "QWEN_LOOKUP_EXPAND_PERCENT",
                 "QWEN_MTP_TRIM",
                 "QWEN_MTP_WINDOW",
+                "QWEN_FIA_STEP",
+                "QWEN_FIA_ROWS",
                 "QWEN_QK_ROPE",
                 "QWEN_GRAPH_INPUTS",
                 "QWEN_GRAPH_CHAIN",
@@ -327,12 +357,14 @@ def run(args, device):
                 "QWEN_LOOKUP_DIRECT",
                 "QWEN_LOOKUP_DIRECT_FULL",
                 "QWEN_LOOKUP_POST_LEAD",
+                "QWEN_LOOKUP_ROW",
                 "QWEN_LOOKUP_WINDOW",
                 "QWEN_LOOKUP_ANCHOR",
                 "QWEN_SHORT_RANGE",
                 "QWEN_MTP_STEPS",
                 "QWEN_MTP_TAIL",
                 "QWEN_DECODE_BURST",
+                "QWEN_DECODE_FIRST_MIN_TOKENS",
                 "QWEN_MTP_INT8",
                 "QWEN_MTP_VOCAB",
                 "QWEN_MTP_P2P",
@@ -346,7 +378,12 @@ def run(args, device):
                 "QWEN_OVERLAP_SERIAL",
                 "QWEN_OVERLAP_TILE",
                 "QWEN_PREFILL_QUANT",
+                "QWEN_RS_WINDOW",
+                "QWEN_RS_PARALLEL",
+                "QWEN_RS_ORDER",
                 "QWEN_RS_PREFILL",
+                "QWEN_GATE16",
+                "QWEN_QKV17",
                 "QWEN_P2P_DECODE",
                 "QWEN_P2P_QUANT",
                 "QWEN_W8A8_PACKED",

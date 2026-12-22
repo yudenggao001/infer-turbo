@@ -8,7 +8,7 @@ import torch.distributed as dist
 import torch.nn.functional as F
 
 from .attention import RMS, Attention, Batch, Delta, Layout
-from .greedy import FlatTop1, TiledHead
+from .greedy import FlatTop1, TiledHead, align_rows
 from .greedy import prepare as prepare_greedy
 from .linear import swiglu
 from .lookup import Lookup
@@ -140,6 +140,9 @@ class Model:
         self.post_lead = int(os.getenv("QWEN_LOOKUP_POST_LEAD", "0"))
         if self.post_lead and not (self.expand and 1 <= self.post_lead <= 16):
             raise ValueError("QWEN_LOOKUP_POST_LEAD needs 1..16 and QWEN_LOOKUP_EXPAND=1")
+        self.row_lookup = int(os.getenv("QWEN_LOOKUP_ROW", "0"))
+        if self.row_lookup and not (self.expand and 8 <= self.row_lookup <= 16):
+            raise ValueError("QWEN_LOOKUP_ROW needs 8..16 and QWEN_LOOKUP_EXPAND=1")
         if self.expand:
             if not (2 <= self.expand_batch <= 8 and 0 <= self.expand_percent <= 100):
                 raise ValueError(
@@ -148,9 +151,7 @@ class Model:
             if not 0 < mtp_steps < draft or c.num_experts or c.q4:
                 raise ValueError("QWEN_LOOKUP_EXPAND needs dense Qwen3.x and 0 < MTP steps < draft")
             if int(os.getenv("QWEN_LOOKUP_ANCHOR", "0")):
-                raise ValueError(
-                    "QWEN_LOOKUP_EXPAND keeps all MTP positions, disable QWEN_LOOKUP_ANCHOR"
-                )
+                raise ValueError("QWEN_LOOKUP_EXPAND requires QWEN_LOOKUP_ANCHOR=0")
         if self.lookup and (c.q4 or c.vocab_size > 0x110000):
             raise ValueError("QWEN_LOOKUP needs Qwen3.x, vocab <= 0x110000")
         if draft == 31:
@@ -278,11 +279,38 @@ class Model:
             from .rs_prefill import prepare
 
             prepare(self)
+        self.fia_rows = int(os.getenv("QWEN_FIA_ROWS", "0"))
+        self.fia_step = int(os.getenv("QWEN_FIA_STEP", "0"))
+        if self.fia_step not in (0, 1, 2, 4, 8, 16) or (self.fia_step and not self.fia_rows):
+            raise ValueError("QWEN_FIA_STEP needs QWEN_FIA_ROWS=20 and a power of two up to 16")
+        if self.fia_rows not in (0, 20) or (
+            self.fia_rows
+            and (
+                self.tp != 4
+                or self.cfg.q4
+                or self.cfg.num_key_value_heads != 4
+                or self.cfg.head_dim != 256
+            )
+        ):
+            raise ValueError("QWEN_FIA_ROWS=20 requires the TP4 Qwen3 GQA layout")
         self.flat_top1 = None
         if self.tp > 1 and os.getenv("QWEN_FLAT_TOP1") == "1":
             self.flat_top1 = FlatTop1(self.tp, slots * (1 + draft), self.device)
         self.draft_index = os.getenv("QWEN_DRAFT_INDEX") == "1"
         prepare_greedy(self, nz)
+        self.align_head = os.getenv("QWEN_HEAD_ALIGN", "0") == "1"
+        if self.align_head and (
+            isinstance(self.head, TiledHead)
+            or self.head.weight.dtype != torch.bfloat16
+            or self.cfg.q4
+            or self.tp != 4
+            or self.cfg.hidden_size != 5120
+            or self.head.weight.size(0) != 62080
+            or max(n * max(self.decode_widths(n)) for n in range(1, slots + 1)) > 128
+        ):
+            raise ValueError(
+                "QWEN_HEAD_ALIGN requires an untiled TP4 BF16 27B target head with at most 128 rows"
+            )
 
     def decode_widths(self, batch):
         if not self.expand:
@@ -292,6 +320,8 @@ class Model:
 
     def forward(self, b):
         x = F.embedding(b.ids, self.embed)
+        if getattr(self, "fia_rows", 0) and not b.prefill and b.sizes is None:
+            b.prepare_fia(self.fia_rows, self.fia_step)
         if self.p2p is not None and (
             not b.prefill or (self.p2p_prefill and self.p2p.fits_prompt(b))
         ):
@@ -328,7 +358,11 @@ class Model:
     def top1(self, h, *, proposal=False):
         # Target prefill, verification and target graphs always use self.head.
         head = self.draft_head if proposal else self.head
-        values, ids = head.top1(h) if isinstance(head, TiledHead) else head(h).max(-1)
+        if not proposal and getattr(self, "align_head", False):
+            x, n = align_rows(h)
+            values, ids = head(x)[:n].view(*h.shape[:-1], -1).max(-1)
+        else:
+            values, ids = head.top1(h) if isinstance(head, TiledHead) else head(h).max(-1)
         if self.tp == 1:
             return ids
         vocab = self.draft_vocab if proposal else self.cfg.vocab_size
@@ -519,6 +553,7 @@ class Runner:
         self.positions = [0] * model.layout.slots
         self.lookup = Lookup(model.layout.slots, model.draft) if model.lookup else None
         self.direct_pending = [False] * model.layout.slots
+        self.row_replaced = [False] * model.layout.slots
         self.last_skipped = False
         self.padding = (
             self.pending.new_zeros((model.layout.slots, model.draft - model.mtp_steps))
@@ -532,7 +567,17 @@ class Runner:
             threshold = max(1, (len(rows) * self.model.expand_percent + 99) // 100)
             matches = 0
             for row in rows:
-                if self.lookup.repeated(row):
+                if self.model.row_lookup:
+                    # Use the stronger committed match for expansion. Explicit
+                    # direct packets and optional staged tails also get a vote.
+                    hit = (
+                        self.direct_pending[row]
+                        or self.lookup.matches(row, self.model.row_lookup)
+                        or bool(self.lookup.post[row])
+                    )
+                else:
+                    hit = self.lookup.repeated(row)
+                if hit:
                     matches += 1
                     if matches >= threshold:
                         return widths[1]
@@ -549,12 +594,24 @@ class Runner:
         # verification immediately after a prior full-width acceptance.
         steps = self.model.mtp_steps
         for row in rows:
+            self.row_replaced[row] = False
             if self.direct_pending[row]:
                 # A new admission can narrow a direct packet. Never treat a
                 # cached direct position as an MTP lead or replace its tail.
                 self.lookup.leads[row] = 0
                 self.lookup.lengths[row] = width - 1
                 continue
+            if self.model.row_lookup:
+                # A mixed batch already paid for MTP. Replace only this
+                # slot's guesses after staging the graph-owned packet into
+                # pending. Keep column zero and other slots unchanged.
+                proposal = self.lookup.row_proposal(row, self.model.row_lookup, width - 1)
+                if proposal:
+                    self.pending[row, 1:width].copy_(self.pending.new_tensor(proposal))
+                    self.row_replaced[row] = True
+                    self.lookup.leads[row] = 0
+                    self.lookup.lengths[row] = width - 1
+                    continue
             tail = self.lookup.tail(row, steps) if width > steps + 1 else []
             self.lookup.leads[row] = steps
             self.lookup.lengths[row] = steps + len(tail)
@@ -588,6 +645,7 @@ class Runner:
             self.positions[row] = b.lengths[i]
             self.counts[row] = 1
             self.direct_pending[row] = False
+            self.row_replaced[row] = False
         if lengths is not None:
             last = torch.tensor(
                 [end - 1 for end in b.cumulative], device=m.device, dtype=torch.long

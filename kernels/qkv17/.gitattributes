@@ -1,0 +1,4 @@
+* text eol=lf
+LICENSE.* -text whitespace=cr-at-eol
+NOTICE.* -text whitespace=cr-at-eol
+*_kernel.h -text

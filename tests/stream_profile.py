@@ -32,6 +32,8 @@ class StreamStats(Scheduler):
                 job.first = now
             else:
                 self.by_batch[len(rows)]["emitted"] += job.generated - n
+                if n == 1:
+                    job.first_decode_gap_ms = (now - job.first) * 1000
             job.last = now
             # The consumer is local and the profiler never reuses these tokens.
             job.events.get_nowait()
@@ -113,6 +115,7 @@ def continuous(runner, rows, chunk, concurrency):
             "requests": len(selected),
             "emitted": sum(j.generated for j in selected),
             "ttft_ms": 1000 * mean(j.first - j.arrival for j in selected),
+            "first_decode_gap_ms": mean(j.first_decode_gap_ms for j in multi) if multi else None,
             "tpot_ms": 1000 * mean((j.last - j.first) / (j.generated - 1) for j in multi)
             if multi
             else None,
@@ -122,6 +125,7 @@ def continuous(runner, rows, chunk, concurrency):
         }
     return {
         "synchronized_wall_ms": wall,
+        "first_decode_swaps": scheduler.first_decode_swaps,
         "prefill": dict(scheduler.prefill_stats),
         "decode_by_batch": dict(sorted(scheduler.by_batch.items())),
         "outputs": buckets,

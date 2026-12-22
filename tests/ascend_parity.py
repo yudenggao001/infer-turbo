@@ -141,6 +141,7 @@ def switch_parity(model, prompts):
             # production verifier still has to accept each position. Force
             # one row to reject early so the two cache offsets are distinct.
             tails = {}
+            copies = {}
             for j, row in enumerate(rows):
                 if runner.direct_pending[row]:
                     # Exercise the real next packet, including its mandatory
@@ -154,6 +155,11 @@ def switch_parity(model, prompts):
                     runner.pending.new_tensor(proposal[: narrow - 1])
                 )
                 tails[row] = proposal[narrow - 1 :]
+                if model.row_lookup and j == 0:
+                    # Force one replacement over a deliberately different
+                    # pending lead, including both rejection and acceptance.
+                    copies[row] = proposal
+                    runner.pending[row, 1] = (proposal[0] + 1) % model.cfg.vocab_size
 
             def direct(active, minimum, step=i):
                 if not skip or step >= 2:
@@ -169,6 +175,11 @@ def switch_parity(model, prompts):
 
             with (
                 patch.object(runner.lookup, "tail", lambda row, steps, data=tails: data[row]),
+                patch.object(
+                    runner.lookup,
+                    "row_proposal",
+                    lambda row, minimum, limit, data=copies: data.get(row, []),
+                ),
                 patch.object(runner.lookup, "direct", direct),
                 # The forced skip needs a mixed rejection to check each
                 # row's KV prefix. Exercise the full-hit gate separately.

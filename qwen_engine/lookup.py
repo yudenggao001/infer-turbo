@@ -78,8 +78,17 @@ class Lookup:
         # The direct MTP-skip decision still uses committed history alone.
         if self.post[row] is not None:
             return bool(self.post[row])
+        return self.matches(row, 8)
+
+    def matches(self, row, minimum):
+        """Long context votes and row copies require committed history."""
         prefix = self.prefix[row]
-        return len(prefix) > 8 and prefix.rfind(prefix[-8:], 0, -1) >= 0
+        return len(prefix) > minimum and prefix.rfind(prefix[-minimum:], 0, -1) >= 0
+
+    def row_proposal(self, row, minimum, limit):
+        if not self.matches(row, minimum):
+            return []
+        return continuation(self.prefix[row], limit, self.window, minimum=minimum)
 
     def tail(self, row, steps):
         if self.post[row] is not None:
@@ -92,11 +101,10 @@ class Lookup:
         """All-or-nothing rollout from the just-committed, row-private history."""
         packets = []
         for row in rows:
-            prefix = self.prefix[row]
-            if len(prefix) <= minimum or prefix.rfind(prefix[-minimum:], 0, -1) < 0:
+            draft = self.row_proposal(row, minimum, self.width)
+            if not draft:
                 return None
-            draft = continuation(prefix, self.width, self.window, minimum=minimum)
-            packets.append([ord(prefix[-1]), *draft])
+            packets.append([ord(self.prefix[row][-1]), *draft])
         return packets
 
     def propose(self, rows, outputs, counts, lead=None):

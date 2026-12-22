@@ -5,6 +5,7 @@ their activations, GDN updates and KV writes on the caller's stream in
 causal order. Only the reductions of distinct projection outputs overlap.
 """
 
+import os
 from bisect import bisect_left
 
 import torch
@@ -37,6 +38,14 @@ def prepare_quant(model):
     comm_norm.initialize_fused()
     if not comm_norm.provider_info().get("gamma_add_rms_quant"):
         raise RuntimeError("QWEN_PREFILL_QUANT needs XllmGammaAddRmsNormQuant")
+    if os.getenv("QWEN_GATE16", "0") != "0":
+        import gate16
+
+        mode = gate16.enabled()
+        for layer in model.layers:
+            proj = layer.mlp.gate_up
+            if gate16.eligible(8192, proj):
+                proj._gate16 = (gate16, mode)
     return comm_norm
 
 
@@ -115,7 +124,7 @@ class _Half:
             self.delta = None
         return self.x
 
-    def quantized(self, norm, projection, op):
+    def quantized(self, norm, projection, op, *, activate=False):
         """Consume a completed TP sum with GammaAddRmsNormQuant or its dual form."""
         self.wait()
         # RMS already holds 1 + checkpoint weight, so use gamma_offset = 0.
@@ -124,13 +133,20 @@ class _Half:
         )
         self.delta = None
         self.x = residual.view_as(self.x)
-        result = projection.from_quant(q, step, self.x.dtype)
+        hook = getattr(projection, "_gate16", None) if activate else None
+        fused = hook is not None and hook[0].eligible(q.size(0), projection)
+        if fused:
+            result = hook[0].run(q, projection.weight, projection.scale, step.reshape(-1), hook[1])
+        else:
+            result = projection.from_quant(q, step, self.x.dtype)
         shape = (*self.x.shape[:2], -1)
         y = (
             tuple(t.view(shape) for t in result)
             if isinstance(result, tuple)
             else result.view(shape)
         )
+        if activate and not fused:
+            y = swiglu(y)
         return y, hidden[0].view_as(self.x) if hidden else None
 
     def attention(self, layer, ops):
@@ -145,8 +161,10 @@ class _Half:
         return a.projected(y, self.batch)
 
     def mlp(self, layer, ops):
-        y, _ = self.quantized(layer.post, layer.mlp.gate_up, ops.gamma_add_rmsnorm_quant)
-        return layer.mlp.out(swiglu(y))
+        y, _ = self.quantized(
+            layer.post, layer.mlp.gate_up, ops.gamma_add_rmsnorm_quant, activate=True
+        )
+        return layer.mlp.out(y)
 
 
 def forward(model, x, batch):

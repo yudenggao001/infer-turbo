@@ -188,6 +188,43 @@ class Batch:
             self.offsets = owners * layout.capacity + pos
         return pos
 
+    def prepare_fia(self, rows, step):
+        width = self.ids.size(1)
+        self.fia_step = min(width, step) if step else 0
+        if self.fia_step and width % self.fia_step:
+            self.fia_step = 1
+        if not self.fia_step:
+            self.fia_table = self.decode_table(rows)
+            return
+        self.fia_repeat = width // self.fia_step
+        self.fia_table = self.decode_table(rows, self.fia_repeat)
+        self.fia_pad = self.fia_table.size(0) - len(self.rows) * self.fia_repeat
+        end = self.ids.numel()
+        self.fia_ends = list(range(self.fia_step, end + 1, self.fia_step)) + [end] * self.fia_pad
+        self.fia_lengths = self.visible_lengths()
+
+    def visible_lengths(self):
+        """The j-th group sees the prefix through its own last query only."""
+        step = self.fia_step
+        return [
+            start + offset
+            for start in self.starts
+            for offset in range(step, self.ids.size(1) + 1, step)
+        ] + [0] * self.fia_pad
+
+    def decode_table(self, rows, repeat=1):
+        # Empty TND sequences stabilize FIA's KV partition on the 20-core A2.
+        # They own no pages, carry no queries and never write KV or GDN state.
+        table = self.block_table
+        if repeat > 1:
+            # Only page indices repeat. Queries and physical KV stay in place.
+            table = (
+                table[:, None, :].expand(-1, repeat, -1).reshape(-1, table.size(-1)).contiguous()
+            )
+        if rows <= table.size(0):
+            return table
+        return torch.cat((table, table[:1].expand(rows - table.size(0), -1)))
+
     def rope(self, x):
         d = self.cos.size(-1)
         r = x[..., :d]
@@ -207,6 +244,7 @@ class Attention:
         )
         self.o = w.project((p + "o_proj", 1))
         self.qnorm, self.knorm = RMS(w, p + "q_norm"), RMS(w, p + "k_norm")
+        self.target_fia = not p.startswith("mtp.")
         self.fused_qk = None
         mode = os.getenv("QWEN_QK_ROPE", "0")
         if mode != "0" and not p.startswith("mtp."):
@@ -230,6 +268,8 @@ class Attention:
         # Keep verification on the short-query FIA path. A 17-query call
         # can select a different reduction at long contexts. K/V are already
         # written, so shorten the visible prefix by one for the first call.
+        if getattr(self, "target_fia", False) and getattr(b, "fia_step", 0):
+            return self._ascend(q, b)
         if b.accepted is not None and q.size(1) > 16:
             first = self._ascend(q[:, :16], b, trim=q.size(1) - 16)
             tail = self._ascend(q[:, 16:], b, trim=0)
@@ -247,6 +287,16 @@ class Attention:
             n = q.size(1)
             cumulative = list(range(n, n * (len(lengths) + 1), n))
             lengths = [length - trim for length in lengths]
+        table = b.block_table
+        if getattr(self, "target_fia", False) and not b.prefill and hasattr(b, "fia_table"):
+            table = b.fia_table
+            if getattr(b, "fia_step", 0):
+                single = b.fia_step == 1
+                cumulative, lengths = b.fia_ends, b.fia_lengths
+            else:
+                pad = table.size(0) - len(lengths)
+                cumulative = cumulative + [cumulative[-1]] * pad
+                lengths = lengths + [0] * pad
         if self.layout.capture is not None:
             from functools import partial
 
@@ -255,7 +305,7 @@ class Attention:
             query=q.flatten(0, 1).contiguous(),
             key=self.k.view(-1, block, self.kv * self.d),
             value=self.v.view(-1, block, self.kv * self.d),
-            block_table=b.block_table,
+            block_table=table,
             block_size=block,
             input_layout="TND",
             actual_seq_lengths=cumulative,
@@ -377,6 +427,13 @@ class Delta:
         )
         self.state = torch.empty((pages, heads, dk, dv), device=w.device, dtype=layout.ssm_dtype)
         self.full = prepare_full(self)
+        self.qkv17 = None
+        if os.getenv("QWEN_QKV17") == "1":
+            if self.full is not None or self.split_proj is not None:
+                raise ValueError("QWEN_QKV17 conflicts with QWEN_GDN_FULL and QWEN_GDN_SPLIT")
+            from qkv17 import Projection
+
+            self.qkv17 = Projection(self.proj, self.channels)
 
     def project_ab(self, x, batch):
         """Keep the narrow BF16 projection on the single-token reduction path."""
@@ -402,6 +459,8 @@ class Delta:
         return self.ab(x)
 
     def input_projection(self, b):
+        if b.prefill and self.qkv17 is not None and self.qkv17.eligible(b.ids.numel()):
+            return self.qkv17
         if self.split_proj is not None and b.prefill and b.ids.numel() >= 512:
             return self.split_proj
         return self.proj

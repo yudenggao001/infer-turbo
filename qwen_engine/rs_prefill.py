@@ -1,15 +1,18 @@
-"""Two causal prefill halves with a local residual shard on each TP4 rank.
+"""Causal prefill microbatches with a local residual shard on each TP4 rank.
 
 Queue the entire RS -> local norm/quant -> AG for A before the reduction
 for B. Only projections, GDN and attention run on the main stream. Each
 half waits only for its own ready event, never the other half's gather.
 """
 
+import os
+from functools import lru_cache
+
 import torch
 import torch.distributed as dist
 import torch.nn.functional as F
 
-from .attention import Delta
+from .attention import Batch, Delta
 from .linear import swiglu
 from .overlap import _split
 from .sequence import _gather
@@ -25,6 +28,17 @@ def prepare(model):
         raise ValueError(
             "QWEN_RS_PREFILL=1 or serial needs TP4, QWEN_PREFILL_QUANT=1 and QWEN_OVERLAP_SERIAL=0"
         )
+    model.rs_window = int(os.getenv("QWEN_RS_WINDOW", "0"))
+    model.rs_order = os.getenv("QWEN_RS_ORDER", "wave")
+    if model.rs_window and (model.rs_window < 256 or model.rs_window % 256):
+        raise ValueError("QWEN_RS_WINDOW must be zero or a positive multiple of 256")
+    if model.rs_order not in ("wave", "stagger"):
+        raise ValueError("QWEN_RS_ORDER must be wave or stagger")
+    model.rs_gate16 = None
+    if os.getenv("QWEN_GATE16", "0") != "0":
+        import gate16
+
+        model.rs_gate16 = gate16, gate16.enabled()
     for layer in model.layers[1:]:
         attn = layer.attn
         if isinstance(attn, Delta):
@@ -34,16 +48,62 @@ def prepare(model):
             # all ranks' narrow A/B features before gathering the INT8 rows.
             attn.rs_ab = _gather(attn.ab.weight, model.tp)
     model.rs_stream = torch.npu.Stream()
+    parallel = os.getenv("QWEN_RS_PARALLEL", "0")
+    if parallel not in ("0", "1"):
+        raise ValueError("QWEN_RS_PARALLEL must be 0 or 1")
+    model.rs_parallel = parallel == "1"
+    if model.rs_parallel:
+        # Keep the reduction group and its rank order fixed. Only gathers
+        # use the second group. Never create a group from a request path.
+        model.rs_gather = dist.new_group(ranks=list(range(model.tp)))
+        model.rs_alternate = torch.npu.Stream()
+
+
+def _windows(batch, budget):
+    """Keep each virtual chunk identical to a separate dense prefill call.
+
+    A packed prompt or incompatible cut goes through the established two-way
+    splitter. No new window splits a GDN tile, strands a short singleton or
+    changes the rectangular grouping between ranks.
+    """
+    length = batch.ids.size(1)
+    n = len(batch.rows)
+    width, rem = divmod(budget, n)
+    if (
+        batch.sizes is not None
+        or rem
+        or width < 256
+        or width % 128
+        or width >= length
+        or (n == 1 and 0 < length % width < 256)
+    ):
+        return [(0, length)]
+    return [(i, min(i + width, length)) for i in range(0, length, width)]
+
+
+@lru_cache(maxsize=64)
+def _schedule(n, layers, order):
+    """Pair (stage, lane), strictly increasing along each dependency axis.
+
+    Even stages are attention, odd stages MLP. Stagger lets a ready MLP
+    precede the next window's attention without reordering two writes to
+    the same GDN or KV state. All ranks derive this list from metadata.
+    """
+    jobs = [(i, j) for i in range(2 * layers) for j in range(n)]
+    if order == "stagger" and n > 2:
+        jobs.sort(key=lambda t: (t[0] * n + 2 * t[1], t[0]))
+    return tuple(jobs)
 
 
 class _Half:
     def __init__(self, model, x, batch, main, side):
         self.model, self.batch = model, batch
         self.main, self.side = main, side
+        self.group = model.rs_gather if side is not None and model.rs_parallel else None
         self.done = torch.npu.Event() if side is not None else None
         self.pad = -batch.ids.numel() % model.tp
-        self.x = x
         self.initial = self._padded(x)
+        self.x = self.initial[: batch.ids.numel()].view_as(x)
         self.local = self.initial.chunk(model.tp)[model.rank]
         self.pending = self.partial = None
 
@@ -59,7 +119,12 @@ class _Half:
         delta = torch.empty_like(self.local)
         dist.reduce_scatter_tensor(delta, self.partial, async_op=True).wait()
         if norm is model.norm:
-            return (_gather(norm(self.local + delta), model.tp),)
+            last = norm(self.local + delta)
+            if self.group is None:
+                return (_gather(last, model.tp),)
+            dst = torch.empty_like(self.initial)
+            dist.all_gather_into_tensor(dst, last, group=self.group, async_op=True).wait()
+            return (dst,)
         dual = isinstance(following, Delta)
         ops = model.prefill_ops
         op = ops.gamma_add_rmsnorm_quant_dual if dual else ops.gamma_add_rmsnorm_quant
@@ -68,7 +133,8 @@ class _Half:
 
         def gather(src):
             dst = src.new_empty((src.size(0) * model.tp, *src.shape[1:]))
-            jobs.append((dst, src, dist.all_gather_into_tensor(dst, src, async_op=True)))
+            work = dist.all_gather_into_tensor(dst, src, group=self.group, async_op=True)
+            jobs.append((dst, src, work))
 
         try:
             gather(q)
@@ -114,31 +180,78 @@ class _Half:
 
     def mlp(self, layer):
         q, step = self.take()
-        gate = layer.mlp.gate_up.from_quant(q, step, self.x.dtype)
+        proj = layer.mlp.gate_up
+        hook = self.model.rs_gate16
+        if hook is not None and hook[0].eligible(q.size(0), proj):
+            return layer.mlp.out(hook[0].run(q, proj.weight, proj.scale, step, hook[1]))
+        gate = proj.from_quant(q, step, self.x.dtype)
         return layer.mlp.out(swiglu(gate))
 
 
+def _parts(model, x, batch, main, side, alternate):
+    spans = _windows(batch, model.rs_window)
+    halves = []
+    for begin, end in spans:
+        current, data = batch, x
+        if len(spans) > 1:
+            current = Batch(
+                model.layout,
+                batch.ids[:, begin:end].contiguous(),
+                batch.rows,
+                [s + begin for s in batch.starts],
+                prefill=True,
+            )
+            data = x[:, begin:end]
+        dim, cut, first, second = _split(model.layout, current)
+        a, b = data.split((cut, data.size(dim) - cut), dim=dim)
+        halves.extend(
+            (_Half(model, a, first, main, side), _Half(model, b, second, main, alternate))
+        )
+    return dim, halves
+
+
+def _join(dim, halves):
+    if dim == 1:
+        # For a single sequence, all boundaries are chronological.
+        return torch.cat([h.take()[0].view_as(h.x) for h in halves], dim=1)
+    if len(halves) == 2:
+        return torch.cat([h.take()[0].view_as(h.x) for h in halves], dim=0)
+    # Consecutive pairs cover the same rows in each time window. Cat by
+    # sequence and then by time to restore the original [batch, time] order.
+    return torch.cat(
+        [
+            torch.cat([h.take()[0].view_as(h.x) for h in halves[i : i + 2]], dim=0)
+            for i in range(0, len(halves), 2)
+        ],
+        dim=1,
+    )
+
+
 def forward(model, x, batch):
-    dim, cut, first, second = _split(model.layout, batch)
-    a, b = x.split((cut, x.size(dim) - cut), dim=dim)
     side = model.rs_stream if model.rs_prefill == "1" else None
     main = torch.npu.current_stream() if side is not None else None
-    halves = (_Half(model, a, first, main, side), _Half(model, b, second, main, side))
+    alternate = model.rs_alternate if side is not None and model.rs_parallel else side
+    dim, halves = _parts(model, x, batch, main, side, alternate)
     try:
-        for i, layer in enumerate(model.layers):
-            following = model.layers[i + 1] if i + 1 < len(model.layers) else None
-            for h in halves:
+        for stage, index in _schedule(len(halves), len(model.layers), model.rs_order):
+            i = stage // 2
+            layer, h = model.layers[i], halves[index]
+            if stage % 2 == 0:
                 h.submit(h.attention(layer), layer.post)
-            for h in halves:
+            else:
+                following = model.layers[i + 1] if i + 1 < len(model.layers) else None
                 h.submit(
                     h.mlp(layer),
                     following.pre if following else model.norm,
                     following.attn if following else None,
                 )
-        return torch.cat([h.take()[0].view_as(h.x) for h in halves], dim=dim)
+        return _join(dim, halves)
     finally:
         if side is not None:
             # Join both directions before releasing final buffers, including
             # on an exception. No device-wide synchronization in the hot path.
             main.wait_stream(side)
+            if alternate is not side:
+                main.wait_stream(alternate)
+                alternate.wait_stream(main)
             side.wait_stream(main)

@@ -254,6 +254,10 @@ class Scheduler:
             raise ValueError("QWEN_DECODE_BURST must be nonnegative")
         self.recent = set()
         self.burst_left = 0
+        self.first_decode_min = int(os.getenv("QWEN_DECODE_FIRST_MIN_TOKENS", "0"))
+        if self.first_decode_min < 0:
+            raise ValueError("QWEN_DECODE_FIRST_MIN_TOKENS must be nonnegative")
+        self.first_decode_swaps = 0
         m = dispatch.model
         self.packed = (
             os.getenv("QWEN_PACKED_PREFILL", "0") == "1"
@@ -417,6 +421,20 @@ class Scheduler:
             waiting = []
             if not self.burst_left:
                 self.recent.clear()
+        if (
+            self.first_decode_min
+            and waiting
+            and decoding
+            and min(self.chunk, sum(remaining.values())) >= self.first_decode_min
+            and any(self.live[r].generated == 1 and not self.live[r].ignore_eos for r in decoding)
+        ):
+            # A long prefill can delay the first decode by a whole prompt
+            # dispatch. Reverse just these two already planned operations.
+            # The row sets are disjoint. Newly freed slots are not reused
+            # until the next admission pass, even if a short job finishes.
+            self.first_decode_swaps += 1
+            self._emit(decoding, self.dispatch.decode(decoding))
+            decoding = []
         if waiting:
             self._prefill(waiting, remaining)
         if decoding:

@@ -2,9 +2,11 @@
 
 import copy
 import json
+import os
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import nullcontext
 from datetime import timedelta
+from itertools import pairwise
 from types import SimpleNamespace
 from unittest.mock import patch
 
@@ -16,9 +18,10 @@ import torch.multiprocessing as mp
 from qwen_engine.attention import Batch
 from qwen_engine.model import Model
 from qwen_engine.overlap import _split
-from qwen_engine.rs_prefill import prepare
+from qwen_engine.rs_prefill import _schedule, _windows, prepare
 from qwen_engine.sequence import _gather
 from qwen_engine.weights import Projection
+from tests.rs_window_ab import DEFAULT, Plan
 from tests.test_prefill_quant import _from_quant, _quant
 from tests.tiny import tiny
 
@@ -27,6 +30,47 @@ def test_requirements(tmp_path, monkeypatch):
     monkeypatch.setenv("QWEN_RS_PREFILL", "1")
     with pytest.raises(ValueError, match="QWEN_RS_PREFILL"):
         Model(tiny(tmp_path))
+
+
+def test_ordering_and_partition_guards():
+    for count in range(2, 15, 2):
+        for order in ("wave", "stagger"):
+            jobs = _schedule(count, 9, order)
+            assert len(jobs) == 18 * count
+            for lane in range(count):
+                assert [s for s, j in jobs if j == lane] == list(range(18))
+            for stage in range(18):
+                assert [j for s, j in jobs if s == stage] == list(range(count))
+    assert _schedule(4, 4, "wave") != _schedule(4, 4, "stagger")
+    for n in (1, 4):
+        batch = SimpleNamespace(ids=torch.empty(n, 20480), rows=list(range(n)), sizes=None)
+        parts = _windows(batch, 16384)
+        assert parts[0] == (0, 16384 // n)
+        assert parts[-1][1] == 20480
+        assert sum(b - a for a, b in parts) == 20480
+        batch.sizes = [20480] * n
+        assert _windows(batch, 16384) == [(0, 20480)]
+    batch = SimpleNamespace(ids=torch.empty(1, 16393), rows=[3], sizes=None)
+    assert _windows(batch, 16384) == [(0, 16393)]
+
+
+@pytest.mark.parametrize("n", [1, 4])
+def test_screen_plans(n):
+    ids = torch.empty((n, 20480))
+    modes = [Plan.parse(text, ids, 4096) for text in DEFAULT[n]]
+    for p in modes:
+        for spans in (p.calls, p.reference):
+            assert spans[0][0] == 0 and spans[-1][1] == 20480
+            assert all(a[1] == b[0] for a, b in pairwise(spans))
+    assert modes[1].reference == modes[2].reference == modes[0].reference
+    assert modes[1].calls == modes[2].calls != modes[0].calls
+    assert modes[1].order == "wave" and modes[2].order == "stagger"
+    assert Plan.parse(DEFAULT[n][1] + ":g", ids, 4096).gate
+    assert Plan.parse(DEFAULT[n][1] + ":p", ids, 4096).parallel
+    assert Plan.parse(DEFAULT[n][1] + ":pg", ids, 4096).parallel
+    for bad in ("-1", "0", "4096/1000/s", "16384/8192/x"):
+        with pytest.raises(ValueError):
+            Plan.parse(bad, ids, 4096)
 
 
 class Stream:
@@ -93,6 +137,8 @@ def _worker(path):
         gamma_add_rmsnorm_quant_dual=_quant_bf16,
     )
     prepare(m)
+    assert m.rs_parallel and m.rs_gather is not None
+    m.rs_parallel = False
     # Single request split on 128-token boundary, dense rows and uneven
     # packed halves with padding on both sides of the TP partition.
     for sizes in ([1033], [129] * 4, [273, 253, 662, 89]):
@@ -111,6 +157,30 @@ def _worker(path):
             expected = 0 if mode == "serial" else 4 * len(m.layers) + 1
             assert m.rs_stream.waits - before == expected
             torch.testing.assert_close(y, reference, atol=0, rtol=0)
+
+    # Stagger the new chunks, check every token and then continue from the
+    # same GDN / KV state. The sequential reference calls each window alone.
+    for n, length, width in ((1, 1033, 512), (4, 773, 256), (1, 1280, 512)):
+        rows = [3, 0, 2, 1][:n]
+        ids = (torch.arange(n * length).view(n, length) * 7) % 123 + 3
+        whole = Batch(m.layout, ids, rows, [0] * n, prefill=True)
+        after = Batch(m.layout, ids[:, :1], rows, [length] * n)
+        windows = _windows(whole, n * width)
+        m.rs_prefill, m.rs_window, m.rs_order = "serial", 0, "wave"
+        ref = torch.cat(
+            [
+                m.forward(Batch(m.layout, ids[:, a:b].contiguous(), rows, [a] * n, prefill=True))
+                for a, b in windows
+            ],
+            dim=1,
+        )
+        nxt = m.forward(after)
+        for order, parallel in (("wave", False), ("stagger", False), ("stagger", True)):
+            m.rs_parallel = parallel
+            m.rs_prefill, m.rs_window, m.rs_order = "1", n * width, order
+            y = m.forward(whole)
+            torch.testing.assert_close(y, ref, atol=0, rtol=0)
+            torch.testing.assert_close(m.forward(after), nxt, atol=0, rtol=0)
 
 
 def _threaded(_, rendezvous, path):
@@ -142,6 +212,7 @@ def _threaded(_, rendezvous, path):
     )
     with (
         patch.object(torch, "npu", npu, create=True),
+        patch.dict(os.environ, {"QWEN_RS_PARALLEL": "1"}),
         patch.object(Projection, "from_quant", _from_quant),
         ThreadPoolExecutor(4) as pool,
     ):

@@ -237,6 +237,9 @@ class DecodeGraph:
             # host read in between. Never re-signal events for a live replay.
             self.update.wait_stream(torch.npu.current_stream())
         self.graph.replay()
+        grouped = None
+        if counts is None and isinstance(b, Batch) and getattr(b, "fia_step", 0):
+            grouped = b.visible_lengths()
         with torch.npu.stream(self.update):
             for step, (handle, event, kwargs, trim) in enumerate(self.tasks):
                 kwargs["actual_seq_lengths_kv"] = (
@@ -250,6 +253,16 @@ class DecodeGraph:
                     kwargs["actual_seq_lengths_kv"] = self.window.lengths(
                         kwargs["actual_seq_lengths_kv"]
                     )
+                if grouped is not None:
+                    kwargs["actual_seq_lengths_kv"] = grouped
+                elif counts is None and "actual_seq_lengths" in kwargs:
+                    # Keep captured zero-length target rows when rebinding a
+                    # ragged real batch, including each trimmed FIA window.
+                    pad = len(kwargs["actual_seq_lengths"]) - len(b.lengths)
+                    if pad > 0:
+                        kwargs["actual_seq_lengths_kv"] = (
+                            kwargs["actual_seq_lengths_kv"] + [0] * pad
+                        )
                 torch.npu.graph_task_update_begin(self.update, handle)
                 torch_npu.npu_fused_infer_attention_score.out(**kwargs)
                 torch.npu.graph_task_update_end(self.update)

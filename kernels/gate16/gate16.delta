@@ -1,0 +1,84 @@
+# SPDX-License-Identifier: Apache-2.0
+# Derived from infer-ops W8A8, Copyright (c) 2026 DeepSeek. See LICENSE.DeepGEMM and NOTICE.infer-ops.
+@@ 2 1 @@
+// Copyright (c) 2026 DeepSeek. MIT license in LICENSE.DeepGEMM.
+// Experimental Qwen TP4 paired gate/up + SwiGLU fork of infer-ops plan 20.
+@@ 7 1 @@
+namespace qwen_gate16 {
+@@ 41 1 @@
+    __gm__ float* token, __gm__ bfloat16_t* d, __gm__ int32_t* workspace, uint32_t m,
+    int32_t formula) {
+    static_assert(N == 8704 && K == 5120 && BM == 128 && TileK == 256 &&
+                  Buffers == 6 && Skew == 1 && Schedule == 3 && Stripe == 68);
+@@ 92 1 @@
+    // Split only at gate/up boundaries, including the terminal partial stripe.
+    // Logical even/odd columns are gate/up at the same output offset.
+@@ 95 3 @@
+    const uint32_t rest = (total - striped * cores) / 2;
+    const uint32_t base = striped * cores + 2 * (rest / cores * bid + min(bid, rest % cores));
+    const uint32_t count = striped + 2 * (rest / cores + (bid < rest % cores));
+@@ 177 2 @@
+                    const uint32_t logical = start + side;
+                    const uint32_t j = (logical / 2 + (logical % 2) * (Cols / 2)) * BN;
+@@ 301 1 @@
+            const uint32_t j = (col / 2 + (col % 2) * (Cols / 2)) * BN;
+@@ 344 0 @@
+                // Preserve both BF16 boundaries of the separate W8A8 and
+                // SwiGLU ops. Only full 128-row tiles enter this kernel.
+                // The in buffer is dead after int32 -> float. Its MTE2
+                // reuse still waits for V -> MTE3 -> MTE2 below.
+                if (formula >= 0) {
+                    static_assert(Cells == 8192);
+                    constexpr uint32_t reps = Cells / 64;
+                    auto tmp = reinterpret_cast<__ubuf__ float*>(in);
+                    asc_sync_pipe(PIPE_V);
+                    asc_bfloat162float(val, out, Cells);
+                    asc_set_mask_norm();
+                    asc_set_vector_mask(~0ULL, ~0ULL);
+                    asc_sync_pipe(PIPE_V);
+                    if (!(idx & 1)) {
+                        // Hold gate in the vector-only area of UB bank 0.
+                        // Mode 2 retains the denominator and BF16 gate.
+                        auto den = formula == 2 ? val : tmp;
+                        vmuls(den, val, -1.0f, reps, 1, 1, 8, 8);
+                        asc_sync_pipe(PIPE_V);
+                        vexp(den, den, reps, 1, 1, 8, 8);
+                        asc_sync_pipe(PIPE_V);
+                        vadds(den, den, 1.0f, reps, 1, 1, 8, 8);
+                        asc_sync_pipe(PIPE_V);
+                        if (formula == 1) {
+                            vector_dup(channel, 1.0f, 1, 1, 1, 8, 8);
+                            asc_sync_pipe(PIPE_V);
+                            vdiv(tmp, channel, tmp, reps, 1, 1, 1, 8, 0, 8);
+                            asc_sync_pipe(PIPE_V);
+                            vmul(val, val, tmp, reps, 1, 1, 1, 8, 8, 8);
+                        } else if (formula == 0) {
+                            vdiv(val, val, tmp, reps, 1, 1, 1, 8, 8, 8);
+                        }
+                    } else {
+                        auto gate = reinterpret_cast<__ubuf__ float*>(Cells * sizeof(int32_t));
+                        if (formula == 2) {
+                            auto raw_gate = reinterpret_cast<__ubuf__ bfloat16_t*>(gate + Cells);
+                            asc_bfloat162float(tmp, raw_gate, Cells);
+                            asc_set_mask_norm();
+                            asc_set_vector_mask(~0ULL, ~0ULL);
+                            asc_sync_pipe(PIPE_V);
+                            vmul(val, tmp, val, reps, 1, 1, 1, 8, 8, 8);
+                            asc_sync_pipe(PIPE_V);
+                            vdiv(val, val, gate, reps, 1, 1, 1, 8, 8, 8);
+                        } else {
+                            vmul(val, gate, val, reps, 1, 1, 1, 8, 8, 8);
+                        }
+                        asc_sync_pipe(PIPE_V);
+                        asc_float2bfloat16_rn(out, val, Cells);
+                    }
+                    asc_sync_pipe(PIPE_V);
+                }
+@@ 347 1 @@
+            if (nr && formula < 0)
+@@ 349 0 @@
+            else if (nr && (idx & 1))
+                asc_copy_ub2gm_align(d + uint64_t(i) * (N / 2) + (col / 2) * BN,
+                                     out, nr, nc * 2, 0, 0, 0, (N / 2 - nc) * 2);
+@@ 356 1 @@
+} // namespace qwen_gate16

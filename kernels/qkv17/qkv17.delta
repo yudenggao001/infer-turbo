@@ -1,0 +1,29 @@
+# SPDX-License-Identifier: Apache-2.0
+# Derived from infer-ops W8A8, Copyright (c) 2026 DeepSeek. See LICENSE.DeepGEMM and NOTICE.infer-ops.
+@@ 3 0 @@
+// Adaptation: TP4 plan 41 writes contiguous QKV and Z outputs directly.
+@@ 7 1 @@
+namespace qwen_qkv17 {
+@@ 41 1 @@
+    __gm__ float* token, __gm__ bfloat16_t* d, __gm__ bfloat16_t* z,
+    __gm__ int32_t* workspace, uint32_t m) {
+    static_assert(N == 4096 && K == 5120 && BM == 128 && TileK == 256 &&
+                  Buffers == 6 && Skew == 1 && Schedule == 3 && Stripe == 32);
+@@ 289 0 @@
+            AscendC::GlobalTensor<bfloat16_t> gate;
+            gate.SetGlobalBuffer(z);
+            gate.SetL2CacheHint(AscendC::CacheMode::CACHE_MODE_DISABLE);
+            z = gate.GetPhyAddr(0);
+@@ 347 2 @@
+            // QKV occupies columns 0..2559; Z starts at tile 20. Only
+            // the final store changes. Both layouts retain full 128-column tiles.
+            constexpr uint32_t QKV = 2560, Z = N - QKV;
+            static_assert(QKV % BN == 0 && Z % BN == 0 && !QuadRows);
+            if (nr) {
+                if (j < QKV)
+                    asc_copy_ub2gm_align(d + uint64_t(i) * QKV + j, out, nr, nc * 2, 0, 0, 0, (QKV - nc) * 2);
+                else
+                    asc_copy_ub2gm_align(z + uint64_t(i) * Z + (j - QKV), out, nr, nc * 2, 0, 0, 0, (Z - nc) * 2);
+            }
+@@ 356 1 @@
+} // namespace qwen_qkv17
