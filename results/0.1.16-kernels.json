@@ -1,0 +1,473 @@
+{
+  "note": "Each file is separate. Percentages use summed task duration, including overlapping streams. HCCL includes COMMUNICATION, hcom and hccl rows. These shares do not measure exposed communication latency or wall-clock speedup. Timeline values partition the observed span using task intervals. Fused P2P belongs to other. Gaps cover intervals without exported tasks, including possible profiler overhead.",
+  "reports": [
+    {
+      "source": "S2/decode/kernel_details.csv",
+      "case": "S2",
+      "phase": "decode",
+      "count": 1576,
+      "skipped_rows": 0,
+      "total_ms": 31.6366,
+      "hccl_ms": 0.20512,
+      "hccl_pct": 0.648,
+      "timeline": {
+        "gap_ms": 3.74234,
+        "other_only_ms": 31.43148,
+        "comm_only_ms": 0.20512,
+        "overlap_ms": 0.0
+      },
+      "top10": [
+        {
+          "type": "XllmW8a8QuantMatmul",
+          "count": 236,
+          "total_ms": 10.37696,
+          "pct": 32.8
+        },
+        {
+          "type": "aclnnFusedInferAttentionScoreV3_FusedInferAttentionScore_FusedInferAttentionScore",
+          "count": 23,
+          "total_ms": 4.54868,
+          "pct": 14.378
+        },
+        {
+          "type": "XllmP2pAllreduceAddRmsNorm",
+          "count": 142,
+          "total_ms": 3.85106,
+          "pct": 12.173
+        },
+        {
+          "type": "MegaGdnMtpDecode",
+          "count": 48,
+          "total_ms": 3.09496,
+          "pct": 9.783
+        },
+        {
+          "type": "aclnnMatmul_MatMulCommon_MatMulV2",
+          "count": 96,
+          "total_ms": 2.25706,
+          "pct": 7.134
+        },
+        {
+          "type": "aclnnMatmulWeightNz_MatMulCommon_MatMulV2",
+          "count": 8,
+          "total_ms": 1.60206,
+          "pct": 5.064
+        },
+        {
+          "type": "aclnnDynamicQuantV2_DynamicQuant_DynamicQuant",
+          "count": 244,
+          "total_ms": 1.25126,
+          "pct": 3.955
+        },
+        {
+          "type": "aclnnQuantMatmulWeightNz_QuantBatchMatmulV3_QuantBatchMatmulV3",
+          "count": 8,
+          "total_ms": 1.23776,
+          "pct": 3.912
+        },
+        {
+          "type": "SwiGlu",
+          "count": 71,
+          "total_ms": 0.7417,
+          "pct": 2.344
+        },
+        {
+          "type": "aclnnInplaceCopy_SliceAiCore_Slice",
+          "count": 216,
+          "total_ms": 0.58016,
+          "pct": 1.834
+        }
+      ]
+    },
+    {
+      "source": "S2/prefill/kernel_details.csv",
+      "case": "S2",
+      "phase": "prefill",
+      "count": 3598,
+      "skipped_rows": 0,
+      "total_ms": 1765.19826,
+      "hccl_ms": 677.83046,
+      "hccl_pct": 38.4,
+      "timeline": {
+        "gap_ms": 17.25516,
+        "other_only_ms": 230.33684,
+        "comm_only_ms": 26.64052,
+        "overlap_ms": 651.18994
+      },
+      "top10": [
+        {
+          "type": "XllmW8a8QuantMatmul",
+          "count": 416,
+          "total_ms": 468.39406,
+          "pct": 26.535
+        },
+        {
+          "type": "hcom_reduceScatter",
+          "count": 256,
+          "total_ms": 460.97212,
+          "pct": 26.114
+        },
+        {
+          "type": "hcom_allGather",
+          "count": 604,
+          "total_ms": 216.66112,
+          "pct": 12.274
+        },
+        {
+          "type": "XllmGammaAddRmsNormQuant",
+          "count": 254,
+          "total_ms": 171.34874,
+          "pct": 9.707
+        },
+        {
+          "type": "MegaGdnPrefillOp",
+          "count": 96,
+          "total_ms": 151.36996,
+          "pct": 8.575
+        },
+        {
+          "type": "aclnnMatmul_MatMulV3Common_MatMulV3",
+          "count": 96,
+          "total_ms": 69.22768,
+          "pct": 3.922
+        },
+        {
+          "type": "SwiGlu",
+          "count": 128,
+          "total_ms": 63.3404,
+          "pct": 3.588
+        },
+        {
+          "type": "aclnnFusedInferAttentionScoreV3_FusedInferAttentionScore_FusedInferAttentionScore",
+          "count": 32,
+          "total_ms": 39.0329,
+          "pct": 2.211
+        },
+        {
+          "type": "aclnnMatmul_MatMulCommon_MatMulV2",
+          "count": 96,
+          "total_ms": 36.7608,
+          "pct": 2.083
+        },
+        {
+          "type": "aclnnDynamicQuantV2_DynamicQuant_DynamicQuant",
+          "count": 164,
+          "total_ms": 29.62786,
+          "pct": 1.678
+        }
+      ]
+    },
+    {
+      "source": "S4/decode/kernel_details.csv",
+      "case": "S4",
+      "phase": "decode",
+      "count": 1577,
+      "skipped_rows": 0,
+      "total_ms": 30.5592,
+      "hccl_ms": 0.20498,
+      "hccl_pct": 0.671,
+      "timeline": {
+        "gap_ms": 4.06538,
+        "other_only_ms": 30.35422,
+        "comm_only_ms": 0.20498,
+        "overlap_ms": 0.0
+      },
+      "top10": [
+        {
+          "type": "XllmW8a8QuantMatmul",
+          "count": 236,
+          "total_ms": 10.37992,
+          "pct": 33.967
+        },
+        {
+          "type": "XllmP2pAllreduceAddRmsNorm",
+          "count": 142,
+          "total_ms": 3.83446,
+          "pct": 12.548
+        },
+        {
+          "type": "aclnnFusedInferAttentionScoreV3_FusedInferAttentionScore_FusedInferAttentionScore",
+          "count": 23,
+          "total_ms": 3.30122,
+          "pct": 10.803
+        },
+        {
+          "type": "MegaGdnMtpDecode",
+          "count": 48,
+          "total_ms": 3.09924,
+          "pct": 10.142
+        },
+        {
+          "type": "aclnnMatmul_MatMulCommon_MatMulV2",
+          "count": 96,
+          "total_ms": 2.4117,
+          "pct": 7.892
+        },
+        {
+          "type": "aclnnMatmulWeightNz_MatMulCommon_MatMulV2",
+          "count": 8,
+          "total_ms": 1.63598,
+          "pct": 5.353
+        },
+        {
+          "type": "aclnnDynamicQuantV2_DynamicQuant_DynamicQuant",
+          "count": 244,
+          "total_ms": 1.24662,
+          "pct": 4.079
+        },
+        {
+          "type": "aclnnQuantMatmulWeightNz_QuantBatchMatmulV3_QuantBatchMatmulV3",
+          "count": 8,
+          "total_ms": 1.23862,
+          "pct": 4.053
+        },
+        {
+          "type": "SwiGlu",
+          "count": 71,
+          "total_ms": 0.74356,
+          "pct": 2.433
+        },
+        {
+          "type": "aclnnInplaceCopy_SliceAiCore_Slice",
+          "count": 216,
+          "total_ms": 0.58268,
+          "pct": 1.907
+        }
+      ]
+    },
+    {
+      "source": "S4/prefill/kernel_details.csv",
+      "case": "S4",
+      "phase": "prefill",
+      "count": 4581,
+      "skipped_rows": 0,
+      "total_ms": 1807.97998,
+      "hccl_ms": 670.16812,
+      "hccl_pct": 37.067,
+      "timeline": {
+        "gap_ms": 51.09748,
+        "other_only_ms": 268.28896,
+        "comm_only_ms": 23.13906,
+        "overlap_ms": 647.02906
+      },
+      "top10": [
+        {
+          "type": "hcom_reduceScatter",
+          "count": 256,
+          "total_ms": 446.44642,
+          "pct": 24.693
+        },
+        {
+          "type": "XllmW8a8QuantMatmul",
+          "count": 444,
+          "total_ms": 429.39946,
+          "pct": 23.75
+        },
+        {
+          "type": "hcom_allGather",
+          "count": 612,
+          "total_ms": 223.4913,
+          "pct": 12.361
+        },
+        {
+          "type": "XllmGammaAddRmsNormQuant",
+          "count": 254,
+          "total_ms": 180.59906,
+          "pct": 9.989
+        },
+        {
+          "type": "MegaGdnPrefillOp",
+          "count": 96,
+          "total_ms": 152.6295,
+          "pct": 8.442
+        },
+        {
+          "type": "aclnnMatmul_MatMulV3Common_MatMulV3",
+          "count": 96,
+          "total_ms": 71.65264,
+          "pct": 3.963
+        },
+        {
+          "type": "aclnnCat_ConcatD_ConcatD",
+          "count": 442,
+          "total_ms": 65.23662,
+          "pct": 3.608
+        },
+        {
+          "type": "SwiGlu",
+          "count": 135,
+          "total_ms": 54.16822,
+          "pct": 2.996
+        },
+        {
+          "type": "aclnnFusedInferAttentionScoreV3_FusedInferAttentionScore_FusedInferAttentionScore",
+          "count": 39,
+          "total_ms": 49.75398,
+          "pct": 2.752
+        },
+        {
+          "type": "aclnnMatmul_MatMulCommon_MatMulV2",
+          "count": 96,
+          "total_ms": 42.09146,
+          "pct": 2.328
+        }
+      ]
+    },
+    {
+      "source": "S5/decode/kernel_details.csv",
+      "case": "S5",
+      "phase": "decode",
+      "count": 1531,
+      "skipped_rows": 0,
+      "total_ms": 23.14188,
+      "hccl_ms": 0.20668,
+      "hccl_pct": 0.893,
+      "timeline": {
+        "gap_ms": 6.41556,
+        "other_only_ms": 22.9352,
+        "comm_only_ms": 0.20668,
+        "overlap_ms": 0.0
+      },
+      "top10": [
+        {
+          "type": "XllmW8a8QuantMatmul",
+          "count": 236,
+          "total_ms": 9.83466,
+          "pct": 42.497
+        },
+        {
+          "type": "XllmP2pAllreduceAddRmsNorm",
+          "count": 142,
+          "total_ms": 2.56338,
+          "pct": 11.077
+        },
+        {
+          "type": "aclnnMatmul_MatMulCommon_MatMulV2",
+          "count": 96,
+          "total_ms": 2.23212,
+          "pct": 9.645
+        },
+        {
+          "type": "aclnnFusedInferAttentionScoreV3_FusedInferAttentionScore_FusedInferAttentionScore",
+          "count": 23,
+          "total_ms": 1.47168,
+          "pct": 6.359
+        },
+        {
+          "type": "MegaGdnMtpDecode",
+          "count": 48,
+          "total_ms": 1.40964,
+          "pct": 6.091
+        },
+        {
+          "type": "aclnnMatmulWeightNz_MatMulCommon_MatMulV2",
+          "count": 8,
+          "total_ms": 1.395,
+          "pct": 6.028
+        },
+        {
+          "type": "aclnnQuantMatmulWeightNz_QuantBatchMatmulV3_QuantBatchMatmulV3",
+          "count": 8,
+          "total_ms": 1.22556,
+          "pct": 5.296
+        },
+        {
+          "type": "aclnnDynamicQuantV2_DynamicQuant_DynamicQuant",
+          "count": 244,
+          "total_ms": 0.88624,
+          "pct": 3.83
+        },
+        {
+          "type": "aclnnInplaceCopy_SliceAiCore_Slice",
+          "count": 201,
+          "total_ms": 0.38392,
+          "pct": 1.659
+        },
+        {
+          "type": "SwiGlu",
+          "count": 71,
+          "total_ms": 0.31052,
+          "pct": 1.342
+        }
+      ]
+    },
+    {
+      "source": "S5/prefill/kernel_details.csv",
+      "case": "S5",
+      "phase": "prefill",
+      "count": 3585,
+      "skipped_rows": 0,
+      "total_ms": 1211.07794,
+      "hccl_ms": 468.04052,
+      "hccl_pct": 38.647,
+      "timeline": {
+        "gap_ms": 13.75794,
+        "other_only_ms": 218.191,
+        "comm_only_ms": 92.12374,
+        "overlap_ms": 375.91678
+      },
+      "top10": [
+        {
+          "type": "XllmW8a8QuantMatmul",
+          "count": 416,
+          "total_ms": 302.22626,
+          "pct": 24.955
+        },
+        {
+          "type": "hcom_reduceScatter",
+          "count": 256,
+          "total_ms": 296.0975,
+          "pct": 24.449
+        },
+        {
+          "type": "hcom_allGather",
+          "count": 604,
+          "total_ms": 171.1218,
+          "pct": 14.13
+        },
+        {
+          "type": "XllmGammaAddRmsNormQuant",
+          "count": 254,
+          "total_ms": 123.21124,
+          "pct": 10.174
+        },
+        {
+          "type": "MegaGdnPrefillOp",
+          "count": 96,
+          "total_ms": 104.29282,
+          "pct": 8.612
+        },
+        {
+          "type": "aclnnMatmul_MatMulV3Common_MatMulV3",
+          "count": 96,
+          "total_ms": 47.48176,
+          "pct": 3.921
+        },
+        {
+          "type": "aclnnFusedInferAttentionScoreV3_FusedInferAttentionScore_FusedInferAttentionScore",
+          "count": 32,
+          "total_ms": 43.55286,
+          "pct": 3.596
+        },
+        {
+          "type": "SwiGlu",
+          "count": 128,
+          "total_ms": 39.71856,
+          "pct": 3.28
+        },
+        {
+          "type": "aclnnMatmul_MatMulCommon_MatMulV2",
+          "count": 96,
+          "total_ms": 28.6665,
+          "pct": 2.367
+        },
+        {
+          "type": "aclnnInplaceCopy_SliceAiCore_Slice",
+          "count": 484,
+          "total_ms": 21.01134,
+          "pct": 1.735
+        }
+      ]
+    }
+  ]
+}
