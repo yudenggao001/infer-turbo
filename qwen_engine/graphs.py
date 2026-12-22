@@ -1,0 +1,153 @@
+"""Exact-size ACL graph replay for dense hybrid Qwen models.
+
+The host-side FIA lengths must be rebound even when the device pointers
+and the number of sequences are stable. Each captured FIA waits for its
+own update event. Other ops, including HCCL, stay in the same graph.
+"""
+
+from copy import copy
+
+import torch
+
+from .attention import Batch
+
+
+class DecodeGraph:
+    def __init__(self, model, kind, batch, width, stream, update):
+        self.tasks = []
+        self.update = update
+        self.workspace = {}
+        rows = list(range(batch))
+        ids = torch.zeros(batch, width, device=model.device, dtype=torch.long)
+        target = kind == "target"
+        accepted = (
+            torch.ones(batch, device=model.device, dtype=torch.int32)
+            if target and model.draft
+            else None
+        )
+        self.b = Batch(model.layout, ids, rows, [1] * batch, accepted)
+        if target:
+
+            def run():
+                x = model.forward(self.b)
+                return x, model.top1(x)
+        else:
+            self.hidden = model.embed.new_zeros((batch, width, model.cfg.hidden_size))
+            self.last = torch.zeros(batch, device=model.device, dtype=torch.long)
+            self.positions = torch.ones(batch, device=model.device, dtype=torch.long)
+
+            def run():
+                # Capture the entire autoregressive draft chain. Each step's KV
+                # position is the verified prefix end plus the step number.
+                h, token = model.predict_step(self.hidden, self.b, self.last)
+                drafts = [token]
+                for step in range(1, model.draft):
+                    pos = self.positions + self.last + step
+                    b = copy(self.b)
+                    b.ids = token
+                    b.offsets = (
+                        model.layout.physical(b.block_table, pos[:, None])
+                        if model.layout.pooled
+                        else self.b.offsets.view(batch, width)[:, 0] + self.last + step
+                    )
+                    b.cos = model.layout.cos.index_select(0, pos)[:, None, None, :]
+                    b.sin = model.layout.sin.index_select(0, pos)[:, None, None, :]
+                    b.cumulative = list(range(1, batch + 1))
+                    b.lengths = [2 + step] * batch
+                    h, token = model.predict_step(h, b, self.last)
+                    drafts.append(token)
+                return torch.cat(drafts, 1)
+
+        # The only state active during warmup is scratch state from capture().
+        run()
+        torch.npu.synchronize()
+        self.graph = torch.npu.NPUGraph()
+        model.layout.capture = self
+        try:
+            with torch.npu.graph(self.graph, stream=stream):
+                self.result = run()
+        finally:
+            model.layout.capture = None
+
+    def attention(self, **kwargs):
+        import torch_npu
+
+        query = kwargs["query"]
+        size = query.size(0)
+        if size not in self.workspace:
+            self.workspace[size] = torch_npu._npu_fused_infer_attention_score_get_max_workspace(
+                **kwargs
+            )
+        out = [torch.empty_like(query), query.new_empty(1)]
+        kwargs.update(workspace=self.workspace[size], out=out)
+        stream = torch.npu.current_stream()
+        ready = torch.npu.ExternalEvent()
+        ready.wait(stream)
+        ready.reset(stream)
+        torch.npu.graph_task_group_begin(stream)
+        torch_npu.npu_fused_infer_attention_score.out(**kwargs)
+        handle = torch.npu.graph_task_group_end(stream)
+        self.tasks.append((handle, ready, kwargs))
+        return out
+
+    def replay(self, b, h=None, last=None, counts=None):
+        import torch_npu
+
+        for field in ("ids", "offsets", "block_table", "cos", "sin"):
+            getattr(self.b, field).copy_(getattr(b, field))
+        if h is not None:
+            self.hidden.copy_(h)
+            self.last.copy_(last)
+            self.positions.copy_(torch.tensor(b.starts, device=h.device))
+            # An identical-size prompt tail may follow this decode without a
+            # host read in between. Never re-signal events for a live replay.
+            self.update.wait_stream(torch.npu.current_stream())
+        else:
+            self.b.pages.copy_(b.pages)
+            if b.accepted is not None:
+                self.b.accepted.copy_(b.accepted)
+        self.graph.replay()
+        with torch.npu.stream(self.update):
+            for step, (handle, event, kwargs) in enumerate(self.tasks):
+                kwargs["actual_seq_lengths_kv"] = (
+                    [s + n + step for s, n in zip(b.starts, counts)]
+                    if counts is not None and step
+                    else b.lengths
+                )
+                torch.npu.graph_task_update_begin(self.update, handle)
+                torch_npu.npu_fused_infer_attention_score.out(**kwargs)
+                torch.npu.graph_task_update_end(self.update)
+                event.record(self.update)
+        return self.result
+
+
+def capture(model, batches):
+    if (
+        model.device.type != "npu"
+        or model.cfg.q4
+        or model.cfg.num_experts
+        or model.layout.backend != "infer_ops"
+    ):
+        raise ValueError("Graph replay needs dense Qwen3.x on NPU and --gdn infer_ops")
+    if min(batches) < 1 or max(batches) > model.layout.slots:
+        raise ValueError("graph batch sizes must fit --slots")
+    stream, update = torch.npu.Stream(), torch.npu.Stream()
+    torch.npu.synchronize()
+    with torch.npu.stream(stream):
+        # Capture before admitting requests. Fresh assignments zero GDN and
+        # overwrite the entire visible KV prefix, including this scratch data.
+        rows = list(range(max(batches)))
+        ids = torch.zeros((len(rows), 1), device=model.device, dtype=torch.long)
+        b = Batch(model.layout, ids, rows, [0] * len(rows))
+        h = model.forward(b)
+        if model.draft:
+            model.predict_step(h, b, None)
+        for n in sorted(set(batches), reverse=True):
+            keys = [("target", n, model.draft + 1)]
+            if model.draft:
+                keys.append(("draft", n, model.draft + 1))
+            for key in keys:
+                model.graphs[key] = DecodeGraph(model, *key, stream, update)
+            if not model.rank:
+                print(f"Captured decode batch {n}", flush=True)
+    torch.npu.synchronize()

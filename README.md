@@ -1,0 +1,74 @@
+# QwenInfer
+
+面向 Ascend 910B4 的独立 Qwen 文本推理框架。目标是在相同模型、精度、卡数和冻结输入下，S1～S5 各自的输出吞吐达到原生 vLLM Ascend 的 2 倍。**当前未达标。** 场景、质量指标和历史数据复算见 [BENCHMARK.md](BENCHMARK.md)。
+
+## 适配范围
+
+| 检查点 | 解码路径 | 已验证范围 |
+|---|---|---|
+| Qwen3.6-27B、Qwen3.8-27B 等 `qwen3_5` | GDN 和门控 GQA，SwiGLU，单层共享词表 MTP 可选 | 3.6-27B 动态 W8A8 在 910B4 上跑通 TP4。3.8 按相同架构适配 |
+| `qwen3_5_moe` | 相同注意力，路由专家、共享专家与门控 | 小模型 CPU 对照 |
+| `qwen4`、`qwen4_moe`、兼容的 `qwen4_exp` | GDN、QSA、多路门控残差，按配置启用专家及 PLE | Qwen4 Dense、MoE 小模型 CPU 对照。Qwen4-Exp 及真实大权重待验证 |
+
+根据 `config.json` 的 `text_config`、层类型和权重名识别模型，目录名不参与选择。需要 safetensors、tokenizer.json，可选 generation_config.json。支持浮点权重及对称逐输出通道 ModelSlim W8A8_DYNAMIC，遇到不支持的静态量化、非零偏移或其他精度格式会报错。当前只做文本贪心生成，支持单机 TP，不处理图像、视频、采样、工具调用或聊天模板。需要对话格式时请传入已套模板的文本或 token ID。
+
+## 运行
+
+Python 3.10+。在匹配的 PyTorch、torch_npu、CANN 环境安装。独立运行时不需要 vLLM、vllm-ascend 或 infer-turbo。已验证的 NPU 环境使用 Linux aarch64、Python 3.12。安装项目时用 `--no-deps` 保持环境中的 NPU 版 PyTorch，确保 safetensors、tokenizers 已安装。
+
+```bash
+python -m pip install --no-deps --no-build-isolation .
+export MODEL=/path/to/Qwen3.6-27B-W8A8
+export ASCEND_RT_VISIBLE_DEVICES=0,1,2,3
+export OMP_NUM_THREADS=1 HCCL_DETERMINISTIC=true
+```
+
+快速路径依赖与 CANN 和 torch_npu 匹配的独立 infer-ops 算子包。以下命令使用配套 0.1.0 wheel，请先加载 CANN 环境并保留其 PYTHONPATH。
+
+```bash
+python -m pip install --no-deps /path/to/infer_ops-0.1.0-cp312-cp312-linux_aarch64.whl
+OPS=$(python -c 'import infer_ops, pathlib; print(pathlib.Path(infer_ops.__file__).parent)')
+export LD_LIBRARY_PATH="$OPS/lib:${LD_LIBRARY_PATH:-}"
+export ASCEND_CUSTOM_OPP_PATH="$OPS/opp/vendors/infer_ops_math${ASCEND_CUSTOM_OPP_PATH:+:$ASCEND_CUSTOM_OPP_PATH}"
+
+torchrun --standalone --nproc-per-node=4 -m qwen_engine generate \
+  --model "$MODEL" --prompt 'The capital of France is' --max-tokens 32 \
+  --gdn infer_ops --mtp 5 --ssm bf16
+```
+
+服务默认仅监听本机，支持 `/health`、`/v1/models`、`/v1/completions` 的文本或 ID 输入和 SSE。以下配置允许 8 个活跃请求，保留 75,808 的单请求长度上限，限制全部活跃请求占用的 KV 页数。最大请求长度包含输入和输出。页池还需留出 MTP 前瞻空间。
+
+```bash
+torchrun --standalone --nproc-per-node=4 -m qwen_engine serve \
+  --model "$MODEL" --name qwen36 --port 8000 \
+  --slots 8 --max-length 75808 --chunk 16384 --kv-tokens 196608 \
+  --mtp 5 --ssm bf16 --gdn infer_ops --graph-batches 1 2 3 4 5 6 7 8
+```
+
+```bash
+curl -N http://127.0.0.1:8000/v1/completions \
+  -H 'Content-Type: application/json' \
+  -d '{"model":"qwen36","prompt":"The capital of France is","temperature":0,"stream":true,"max_tokens":24}'
+```
+
+- 无融合算子时去掉 `--graph-batches`，使用 `--gdn torch` 验证功能。CPU 小模型可以直接用 `python -m qwen_engine generate --device cpu --model "$MODEL"`。缺少 MTP 权重时去掉 `--mtp 5`。
+- 回放仅适用于显式使用 infer_ops 的 Qwen3.x 稠密模型。未捕获的 batch 走即时执行。Qwen4 请去掉 `--mtp`、`--kv-tokens` 和 `--graph-batches`，根据显存选择并发和上下文。PLE 默认通过 CPU 映射权重查表，`QWEN_PLE_DEVICE=tp` 可将表按行切到各 rank，需提前核算容量。
+- 关闭页池时为每个槽位分配完整上限，增加并发和上下文会线性提高显存占用。默认 SSM 状态为 FP32，实测 3.6 命令使用 BF16 对齐存档。TP 需整除查询头、GDN 头、词表和前馈中间维度，KV 头不足时按组复制。
+
+## 一次生成如何执行
+
+1. [权重加载](qwen_engine/weights.py) 在 CPU 侧映射分片，每个 rank 只将本地权重传至设备。按逻辑段分别切分 Q/K/V，合并 QKV、GDN 的 QKV/Z 和 A/B、MLP 的 gate/up 投影。动态量化在线计算逐 token 激活尺度，INT8 权重在加载时转换 NZ 布局，可用 `--nd` 关闭。
+2. [调度](qwen_engine/scheduler.py) 由 rank 0 管理队列和请求槽位，工作进程通过 HCCL 接收执行指令。每一轮交替处理一批等宽的预填充分块和已有请求的解码。页池按 128 token 分块，准入时预留最大输出，结束或取消即回收。没有跨请求前缀缓存。`/reset_prefix_cache` 返回实际的关闭状态。
+3. [混合注意力](qwen_engine/attention.py) 对文本应用部分 RoPE。GQA 把 KV 写入物理页并调用 TND 分页 FIA。[GDN](qwen_engine/gdn.py) 按请求保存卷积历史和递归状态，支持分块预填充与多候选状态。Qwen4 的 [QSA](qwen_engine/qsa.py) 对完整块打分，限制所取 token 数并保留尾块。分数同为零时优先较早的块，可能与其他 top-k 实现的并列结果不同。
+4. [模型执行](qwen_engine/model.py) 每个子层合并本地 TP 结果。[MoE](qwen_engine/moe.py) 使用本地路由、分组矩阵乘和反置换，合并共享专家后再进行 TP 归约。词表头只交换各 rank 的最大分值及 token ID。预填充只取最后一行目标 logits。
+5. MTP 逐步提议，目标模型一次验证。只提交从第一位开始连续命中的草稿和一个目标 token。下一轮逐请求选择对应的 GDN 状态，覆盖被拒绝位置的 KV。预填充切块时，MTP 以后一块首 token 衔接当前块。
+6. [ACL Graph](qwen_engine/graphs.py) 按真实 batch 大小分别捕获目标验证和整条草稿链。回放时更新输入、块表、状态页和接受长度，通过独立流和外部事件逐层更新 FIA 的有效 KV 长度。捕获在请求准入之前完成。
+
+## 校验
+
+```bash
+python -m pip install -e '.[test,reference]'
+OMP_NUM_THREADS=1 python -m pytest -q
+```
+
+建议用独立 CPU 环境安装 reference 依赖。测试使用固定种子生成微型 checkpoint，对照 Transformers 的四种文本模型，不下载权重。另有 TP、动态量化、跨页回收、MTP 拒绝、SSE 及性能报告校验。NPU 算子测试在可用设备上执行，未安装相应后端时跳过。参照的实现包括 [vLLM Qwen MTP](https://docs.vllm.ai/en/latest/api/vllm/model_executor/models/qwen3_5_mtp/)、[vLLM Ascend](https://github.com/vllm-project/vllm-ascend) 及 [Transformers Qwen4 MoE](https://github.com/huggingface/transformers/blob/e5f7ee364564d7ab48ae13507bbbb7bd4326fbda/src/transformers/models/qwen4_moe/modeling_qwen4_moe.py)。

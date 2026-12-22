@@ -1,0 +1,256 @@
+"""Single text position axis, per-request KV block tables and hybrid recurrent state."""
+
+import math
+
+import torch
+import torch.nn.functional as F
+
+from .gdn import gdn
+
+
+class RMS:
+    def __init__(self, w, name):
+        self.eps = w.cfg.rms_norm_eps
+        self.weight = (1 + w.tensor(name + ".weight", torch.float32)).to(w.dtype)
+
+    def __call__(self, x):
+        if x.device.type == "npu":
+            import torch_npu
+
+            return torch_npu.npu_rms_norm(x.contiguous(), self.weight, epsilon=self.eps)[0]
+        return F.rms_norm(x, (x.size(-1),), self.weight, self.eps)
+
+
+class Layout:
+    block = 128
+    capture = None
+
+    def __init__(self, w, slots, max_length, draft, backend, ssm_dtype, kv_tokens):
+        c = w.cfg
+        self.slots, self.draft, self.backend, self.ssm_dtype = slots, draft, backend, ssm_dtype
+        self.device = w.device
+        self.capacity = math.ceil((max_length + draft * 2) / self.block) * self.block
+        self.pooled = kv_tokens is not None
+        self.num_blocks = slots * self.capacity // self.block
+        if self.pooled:
+            if c.q4 or kv_tokens // self.block < max(slots, self.capacity // self.block):
+                raise ValueError(
+                    "KV pool requires Qwen3.x and room for a full request plus draft padding"
+                )
+            self.num_blocks = min(self.num_blocks, kv_tokens // self.block)
+        self.steps = torch.arange(self.capacity, device=w.device)
+        freq = c.theta ** (
+            -torch.arange(0, c.rotary_dim, 2, device=w.device, dtype=torch.float32) / c.rotary_dim
+        )
+        angles = (self.steps.float()[:, None] * freq).repeat(1, 2)
+        self.cos, self.sin = angles.cos().to(w.dtype), angles.sin().to(w.dtype)
+        self.mask = None
+        if w.device.type == "npu":
+            self.mask = torch.ones(2048, 2048, dtype=torch.bool, device=w.device).triu_(1)
+        self.blocks = torch.arange(
+            slots * self.capacity // self.block, device=w.device, dtype=torch.int32
+        ).view(slots, -1)
+        if self.pooled:
+            # Distinct dummy rows for graph warmup. No real request is admitted yet.
+            self.blocks.zero_()
+            self.blocks[:, 0] = torch.arange(slots, device=w.device, dtype=torch.int32)
+        self.pages = torch.arange(slots * (1 + draft), device=w.device, dtype=torch.int32).view(
+            slots, -1
+        )
+
+    def physical(self, table, pos):
+        pages = table.gather(1, pos // self.block)
+        return (pages.long() * self.block + pos % self.block).flatten()
+
+
+class Batch:
+    """Build indices once per launch and share them across all layers."""
+
+    def __init__(self, layout, ids, rows, starts, accepted=None):
+        self.ids, self.rows, self.starts = ids, rows, starts
+        length = ids.size(1)
+        self.lengths = [s + length for s in starts]
+        self.cumulative = list(range(length, length * (len(rows) + 1), length))
+        data = torch.tensor([rows, starts], device=layout.device, dtype=torch.long)
+        self.slots = data[0]
+        pos = data[1, :, None] + layout.steps[:length]
+        self.block_table = layout.blocks.index_select(0, self.slots)
+        self.offsets = (
+            layout.physical(self.block_table, pos)
+            if layout.pooled
+            else (self.slots[:, None] * layout.capacity + pos).flatten()
+        )
+        self.cos = layout.cos.index_select(0, pos.flatten()).view(*ids.shape, 1, -1)
+        self.sin = layout.sin.index_select(0, pos.flatten()).view(*ids.shape, 1, -1)
+        pages = layout.pages.index_select(0, self.slots)
+        self.pages = pages if accepted is not None else pages[:, 0].contiguous()
+        self.accepted = accepted
+        self.fresh = [s * (1 + layout.draft) for s, start in zip(rows, starts) if start == 0]
+        if self.fresh:
+            self.fresh = torch.tensor(self.fresh, device=layout.device, dtype=torch.long)
+        else:
+            self.fresh = None
+
+    def rope(self, x):
+        d = self.cos.size(-1)
+        r = x[..., :d]
+        a, b = r.chunk(2, -1)
+        return torch.cat((r * self.cos + torch.cat((-b, a), -1) * self.sin, x[..., d:]), -1)
+
+
+class Attention:
+    def __init__(self, w, p, layout):
+        c = w.cfg
+        self.layout = layout
+        self.heads = c.num_attention_heads // w.tp
+        self.kv = max(c.num_key_value_heads // w.tp, 1)
+        self.d = c.head_dim
+        self.qkv = w.project(
+            (p + "q_proj", 0), (p + "k_proj", 0, None, True), (p + "v_proj", 0, None, True)
+        )
+        self.o = w.project((p + "o_proj", 1))
+        self.qnorm, self.knorm = RMS(w, p + "q_norm"), RMS(w, p + "k_norm")
+        shape = (
+            (layout.num_blocks, layout.block) if layout.pooled else (layout.slots, layout.capacity)
+        )
+        self.k = torch.empty((*shape, self.kv, self.d), device=w.device, dtype=w.dtype)
+        self.v = torch.empty_like(self.k)
+        self.indexer = None
+        if c.q4:
+            from .qsa import QSA
+
+            self.indexer = QSA(
+                w, p + "indexer.", layout.slots, layout.capacity, layout.cos, layout.sin
+            )
+
+    def ascend(self, q, b):
+        import torch_npu
+
+        block = self.layout.block
+        single = q.size(1) == 1
+        op = torch_npu.npu_fused_infer_attention_score
+        if self.layout.capture is not None:
+            op = self.layout.capture.attention
+        out, _ = op(
+            query=q.flatten(0, 1).contiguous(),
+            key=self.k.view(-1, block, self.kv * self.d),
+            value=self.v.view(-1, block, self.kv * self.d),
+            block_table=b.block_table,
+            block_size=block,
+            input_layout="TND",
+            actual_seq_lengths=b.cumulative,
+            actual_seq_lengths_kv=b.lengths,
+            atten_mask=None if single else self.layout.mask,
+            sparse_mode=0 if single else 3,
+            num_heads=self.heads,
+            num_key_value_heads=self.kv,
+            scale=self.d**-0.5,
+        )
+        return out.view_as(q)
+
+    def reference(self, q, b):
+        # Bound the memory used by chunked prompts even without a fused kernel.
+        results = []
+        for i, (row, start) in enumerate(zip(b.rows, b.starts)):
+            blocks = []
+            for j in range(0, q.size(1), 256):
+                qi = q[i, j : j + 256].transpose(0, 1)
+                end = start + j + qi.size(1)
+                mask = None
+                if qi.size(1) > 1:
+                    steps = self.layout.steps
+                    mask = steps[None, :end] <= steps[start + j : end, None]
+
+                def kv(cache, row=row, end=end, i=i):
+                    if self.layout.pooled:
+                        indices = b.block_table[i, : math.ceil(end / self.layout.block)].long()
+                        prefix = cache.index_select(0, indices).flatten(0, 1)[:end]
+                    else:
+                        prefix = cache[row, :end]
+                    return prefix.transpose(0, 1).repeat_interleave(self.heads // self.kv, 0)
+
+                y = F.scaled_dot_product_attention(qi, kv(self.k), kv(self.v), attn_mask=mask)
+                blocks.append(y.transpose(0, 1))
+            results.append(torch.cat(blocks))
+        return torch.stack(results)
+
+    def __call__(self, x, b):
+        qg, k, v = self.qkv(x).split(
+            (self.heads * 2 * self.d, self.kv * self.d, self.kv * self.d), -1
+        )
+        q, gate = qg.unflatten(-1, (self.heads, 2 * self.d)).chunk(2, -1)
+        q = b.rope(self.qnorm(q))
+        k = b.rope(self.knorm(k.unflatten(-1, (self.kv, self.d))))
+        if x.device.type == "npu":
+            import torch_npu
+
+            torch_npu.npu_scatter_pa_kv_cache(
+                key=k.reshape(-1, self.kv, self.d).contiguous(),
+                value=v.reshape(-1, self.kv, self.d).contiguous(),
+                key_cache=self.k.view(-1, self.layout.block, self.kv, self.d),
+                value_cache=self.v.view(-1, self.layout.block, self.kv, self.d),
+                slot_mapping=b.offsets,
+                cache_mode="Norm",
+            )
+        else:
+            self.k.flatten(0, 1).index_copy_(0, b.offsets, k.flatten(0, 1))
+            self.v.flatten(0, 1).index_copy_(0, b.offsets, v.reshape(-1, self.kv, self.d))
+        if self.indexer:
+            out = self.indexer(x, q, self.k, self.v, b.rows, b.starts)
+        elif x.device.type == "npu":
+            out = self.ascend(q, b)
+        else:
+            out = self.reference(q, b)
+        return self.o((out * gate.sigmoid()).flatten(-2))
+
+
+class Delta:
+    def __init__(self, w, p, layout):
+        c = w.cfg
+        self.layout = layout
+        self.eps = c.rms_norm_eps
+        self.gate = "sigmoid" if getattr(c, "output_gate_type", None) == "sigmoid" else "silu"
+        heads = c.linear_num_value_heads // w.tp
+        dk, dv = c.linear_key_head_dim, c.linear_value_head_dim
+        kdim = c.linear_num_key_heads * dk
+        vdim = c.linear_num_value_heads * dv
+        parts = (kdim, kdim, vdim)
+        self.channels = sum(parts) // w.tp
+        self.proj = w.project((p + "in_proj_qkv", 0, parts), (p + "in_proj_z", 0))
+        self.ab = w.project((p + "in_proj_a", 0), (p + "in_proj_b", 0))
+        self.output = w.project((p + "out_proj", 1))
+        conv = w.part(w.raw(p + "conv1d.weight"), 0, parts).to(w.device, w.dtype)
+        self.conv = conv.transpose(0, 2).contiguous().transpose(0, 2)
+        self.a_log = w.part(w.tensor(p + "A_log", torch.float32)).contiguous()
+        self.dt = w.part(w.tensor(p + "dt_bias", torch.float32)).contiguous()
+        self.norm = w.tensor(p + "norm.weight")
+        pages = layout.slots * (1 + layout.draft)
+        self.history = torch.empty(
+            (pages, conv.size(-1) - 1 + layout.draft, self.channels), device=w.device, dtype=w.dtype
+        )
+        self.state = torch.empty((pages, heads, dk, dv), device=w.device, dtype=layout.ssm_dtype)
+
+    def __call__(self, x, b):
+        if b.fresh is not None:
+            self.history.index_fill_(0, b.fresh, 0)
+            self.state.index_fill_(0, b.fresh, 0)
+        qkvz = self.proj(x)
+        a, beta = self.ab(x).chunk(2, -1)
+        y = gdn(
+            qkvz[..., : self.channels],
+            qkvz[..., self.channels :],
+            a,
+            beta,
+            self.conv,
+            self.a_log,
+            self.dt,
+            self.norm,
+            self.history,
+            self.state,
+            b.pages,
+            eps=self.eps,
+            backend=self.layout.backend,
+            accepted=b.accepted,
+            gate=self.gate,
+        )
+        return self.output(y)
