@@ -8,6 +8,8 @@ from functools import cache
 import torch
 import torch.distributed as dist
 
+from .linear import swiglu
+
 # infer_ops XllmP2pAllreduceAddRmsNorm, H=5120. Each of eight ring slots
 # has one BF16 row and eight int64 flag words for each of up to 48 AIVs.
 _PEER_BYTES = 8 * 48 * (5120 * 2 + 8 * 8)
@@ -81,6 +83,29 @@ class DecodeRings:
         )
         return y.view_as(delta), r.view_as(delta)
 
+    def reduce_quant(self, delta, residual, norm):
+        # Both collectives share the same generation counters and BF16 ring.
+        # Only the normalized activation for W8A8 gate/up is quantized.
+        q, step, r = self.ops.p2p_ar_rmsnorm_quant(
+            delta.flatten(0, 1),
+            residual.flatten(0, 1),
+            norm.weight,
+            self.ipc,
+            self.gen,
+            norm.eps,
+            0.0,
+        )
+        return q, step, r.view_as(delta)
+
+    @staticmethod
+    def _compare(mismatch, together, by_position):
+        for i, value in enumerate(together):
+            ref = torch.cat([p[i] for p in by_position], dim=1)
+            leader = value.clone()
+            dist.broadcast(leader, 0)
+            mismatch += (value != ref).any().int()
+            mismatch += (value != leader).any().int()
+
     def check(self, rank, norm):
         """Reject rank- or verification-width-dependent results before capture."""
         # 1 + sum(1, 2, 3, 4) = 11. This also catches missing peers,
@@ -97,27 +122,63 @@ class DecodeRings:
             for i in range(6)
         ]
         mismatch = invalid.int().reshape(1)
-        for i, value in enumerate(together):
-            ref = torch.cat([p[i] for p in by_position], dim=1)
-            leader = value.clone()
-            dist.broadcast(leader, 0)
-            mismatch += (value != ref).any().int()
-            mismatch += (value != leader).any().int()
+        self._compare(mismatch, together, by_position)
         dist.all_reduce(mismatch)
         if mismatch.item():
             raise RuntimeError(
                 "P2P residual or norm failed the value, TP rank or verification width check"
             )
 
+    def check_quant(self, rank, norm, slots, width):
+        """Exercise direct and reduce-scatter tilings before graph capture."""
+        unit = norm.weight.new_ones((1, 1, 5120))
+        q, step, r = self.reduce_quant(unit * (rank + 1), unit, norm)
+        if q.dtype != torch.int8 or step.dtype != torch.float32 or r.dtype != torch.bfloat16:
+            raise RuntimeError("Invalid QWEN_P2P_QUANT output dtypes")
+        # The normalized sum of four constant ranks plus the residual is ~1.
+        gamma = norm.weight.float()
+        error = (q.float() * step[:, None] - gamma).abs()
+        invalid = (r != 11).any() | (~torch.isfinite(step)).any() | (step <= 0).any()
+        invalid |= (error > step[:, None] + gamma.abs() * 0.01).any()
+        mismatch = invalid.int().reshape(1)
+        rng = torch.Generator().manual_seed(493 + rank)
+        rows = torch.randn(slots, width, 5120, generator=rng).to(norm.weight)
+
+        def run(x):
+            q, step, r = self.reduce_quant(x, torch.ones_like(x), norm)
+            return q.view_as(x), step.view(x.shape[:2]), r
+
+        # TP4 can switch kernels at T >= 24 and T divisible by four. Check
+        # each reachable decode batch, including partial batches in the tail.
+        for size in range(1, slots + 1):
+            packet = rows[:size]
+            together = run(packet)
+            columns = [run(col.contiguous()) for col in packet.split(1, dim=1)]
+            self._compare(mismatch, together, columns)
+        dist.all_reduce(mismatch)
+        if mismatch.item():
+            raise RuntimeError(
+                "P2P quantized codes, scales or residual failed the value, TP rank "
+                "or verification width check"
+            )
+
     def forward(self, model, x, batch):
         # Carry the BF16 residual across layers. Each MLP reduction produces
         # the normalized input of the next attention, or the final RMS output.
         layers = model.layers
+        quant = getattr(model, "p2p_quant", False)
         h = layers[0].pre(x)
         for i, layer in enumerate(layers):
-            h, x = self.reduce(layer.attn(h, batch), x, layer.post)
+            delta = layer.attn(h, batch)
+            if quant:
+                q, step, x = self.reduce_quant(delta, x, layer.post)
+                gate_up = layer.mlp.gate_up.from_quant(q, step, x.dtype)
+                delta = layer.mlp.out(swiglu(gate_up)).view_as(x)
+            else:
+                h, x = self.reduce(delta, x, layer.post)
+                delta = layer.mlp(h)
             norm = layers[i + 1].pre if i + 1 < len(layers) else model.norm
-            h, x = self.reduce(layer.mlp(h), x, norm)
+            h, x = self.reduce(delta, x, norm)
         return h
 
 
@@ -144,6 +205,19 @@ def prepare(model):
             "QWEN_P2P_DECODE requires local TP4, dense BF16 Qwen3.x "
             "on NPU, hidden size 5120 and slots * (draft + 1) <= 160"
         )
+    quant = os.getenv("QWEN_P2P_QUANT") == "1"
+    if quant and any(
+        layer.mlp.gate_up.scale is None
+        or not callable(getattr(layer.mlp.gate_up, "from_quant", None))
+        for layer in model.layers
+    ):
+        raise ValueError("QWEN_P2P_QUANT requires W8A8 gate/up projections with from_quant")
     rings = _rings(model.rank, model.device)
+    if quant and not rings.ops.provider_info().get("ar_rms_quant"):
+        raise RuntimeError("QWEN_P2P_QUANT requires XllmP2pAllreduceAddRmsNormQuant")
     rings.check(model.rank, model.norm)
+    if quant:
+        rings.check_quant(model.rank, model.layers[0].post, model.layout.slots, model.draft + 1)
+    # The SHMEM allocation is shared across models. Keep feature selection local.
+    model.p2p_quant = quant
     return rings
