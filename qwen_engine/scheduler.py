@@ -130,6 +130,11 @@ class Scheduler:
         self.live = {}
         self.pool = PagePool(dispatch.model.layout) if dispatch.model.layout.pooled else None
         self.deferred = None
+        self.burst = int(os.getenv("QWEN_DECODE_BURST", "0"))
+        if self.burst < 0:
+            raise ValueError("QWEN_DECODE_BURST must be nonnegative")
+        self.recent = set()
+        self.burst_left = 0
         m = dispatch.model
         self.packed = (
             os.getenv("QWEN_PACKED_PREFILL", "0") == "1"
@@ -140,6 +145,7 @@ class Scheduler:
         self.bypassed = False
 
     def _release(self, row):
+        self.recent.discard(row)
         del self.live[row]
         if self.pool:
             self.pool.release(row)
@@ -147,6 +153,9 @@ class Scheduler:
     def _emit(self, rows, chunks):
         for row, chunk in zip(rows, chunks, strict=True):
             item = self.live[row]
+            if self.burst and not item.generated:
+                self.recent.add(row)
+                self.burst_left = self.burst
             emit = []
             reason = None
             for token in chunk:
@@ -212,6 +221,14 @@ class Scheduler:
         decoding = [r for r, j in self.live.items() if j.generated]
         remaining = {r: len(j.prompt) - j.offset for r, j in self.live.items() if not j.generated}
         waiting = list(remaining)
+        # Once a prompt completes, let its first few decode steps run before
+        # another large prefill. All ready rows share these steps. Only a
+        # completed prefill can replenish the budget, so waiting jobs progress.
+        if self.recent and self.burst_left:
+            self.burst_left -= 1
+            waiting = []
+            if not self.burst_left:
+                self.recent.clear()
         if waiting and not self._pack(waiting, remaining):
             # Group equal-width chunks. Every row either finishes or primes the MTP cache.
             group = waiting[: self.chunk]

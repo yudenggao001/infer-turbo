@@ -216,6 +216,7 @@ def run(args, device):
             k: os.environ[k]
             for k in (
                 "HCCL_DETERMINISTIC",
+                "QWEN_DECODE_BURST",
                 "QWEN_MTP_INT8",
                 "QWEN_MTP_PREFILL_KV",
                 "QWEN_PACKED_PREFILL",
@@ -233,13 +234,21 @@ def run(args, device):
         args.output.parent.mkdir(parents=True, exist_ok=True)
         for case in args.cases:
             digest, rows = read_inputs(args.inputs, case)
+            all_rows = rows
             rows = rows[: CASES[case].concurrency]
             # Warm the same batch size, without collecting events or a trace.
             warm = [{"prompt": r["prompt"][:32], "max_tokens": 8, "ignore_eos": True} for r in rows]
             scheduler, _ = make_wave(dispatch, args.chunk, warm)
             scheduler.step()
             scheduler.step()
-            data = wave(runner, rows, args.chunk, args.steps)
+            if args.continuous:
+                from .stream_profile import continuous
+
+                data = {
+                    "summary": continuous(runner, all_rows, args.chunk, CASES[case].concurrency)
+                }
+            else:
+                data = wave(runner, rows, args.chunk, args.steps)
             data["data_sha256"] = digest
             result["cases"][case] = data
             args.output.write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
@@ -259,6 +268,11 @@ def main():
     parser.add_argument("--inputs", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--trace-dir", type=Path)
+    parser.add_argument(
+        "--continuous",
+        action="store_true",
+        help="Run all requests with immediate replacement, synchronizing after every dispatch",
+    )
     parser.add_argument("--cases", nargs="+", choices=CASES, default=list(CASES))
     parser.add_argument("--steps", type=int, default=16)
     parser.add_argument("--chunk", type=int, default=8192)
