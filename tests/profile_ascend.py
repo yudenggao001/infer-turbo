@@ -223,6 +223,7 @@ def run(args, device):
                 "QWEN_SEQUENCE_MIN_TOKENS",
                 "QWEN_OVERLAP_MIN_TOKENS",
                 "QWEN_OVERLAP_SERIAL",
+                "QWEN_P2P_DECODE",
             )
             if k in os.environ
         },

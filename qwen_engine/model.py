@@ -166,8 +166,16 @@ class Model:
                     (p + "k_proj", 0, None, True), (p + "v_proj", 0, None, True)
                 )
 
+        self.p2p = None
+        if os.getenv("QWEN_P2P_DECODE") == "1":
+            from .p2p import prepare
+
+            self.p2p = prepare(self)
+
     def forward(self, b):
         x = F.embedding(b.ids, self.embed)
+        if self.p2p is not None and not b.prefill:
+            return self.p2p.forward(self, x, b)
         if (
             self.overlap_threshold
             and b.prefill

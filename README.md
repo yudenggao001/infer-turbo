@@ -57,6 +57,7 @@ curl -N http://127.0.0.1:8000/v1/completions \
 ```
 
 - `--chunk` 是一次调度的预填充 token 总预算。S1 使用 8,192。S2～S5 还测了 16,384，该值曾使 S1 的 8 路长输入预热耗尽 910B4 显存。切换场景时需同时考虑 KV、激活和算子工作区。
+- 性能实验的环境变量和精度数据见[版本记录](ITERATIONS.md)。0.1.3 组合为 `QWEN_MTP_INT8=1 QWEN_MTP_PREFILL_KV=1 QWEN_PACKED_PREFILL=1 QWEN_OVERLAP_MIN_TOKENS=4096`。0.1.4 在此基础上增加 `QWEN_P2P_DECODE=1`，依赖含 ACLSHMEM 和融合归约算子的 infer_ops。以上选项均默认关闭。所有 rank 应设置相同值。
 - 无融合算子时去掉 `--graph-batches`，使用 `--gdn torch` 验证功能。CPU 小模型可以直接用 `python -m qwen_engine generate --device cpu --model "$MODEL"`。缺少 MTP 权重时去掉 `--mtp 5`。
 - 回放仅适用于显式使用 infer_ops 的 Qwen3.x 稠密模型。未捕获的 batch 走即时执行。Qwen4 请去掉 `--mtp`、`--kv-tokens` 和 `--graph-batches`，根据显存选择并发和上下文。PLE 默认通过 CPU 映射权重查表，`QWEN_PLE_DEVICE=tp` 可将表按行切到各 rank，需提前核算容量。
 - 关闭页池时为每个槽位分配完整上限，增加并发和上下文会线性提高显存占用。默认 SSM 状态为 FP32，实测 3.6 命令使用 BF16 对齐存档。TP 需整除查询头、GDN 头、词表和前馈中间维度，KV 头不足时按组复制。
