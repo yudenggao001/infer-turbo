@@ -1,0 +1,9 @@
+*.so
+*.o
+*.tar.gz
+*.egg-info/
+build/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+mlp22_kernel.h

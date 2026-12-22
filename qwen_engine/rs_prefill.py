@@ -7,6 +7,7 @@ half waits only for its own ready event, never the other half's gather.
 
 import os
 from functools import lru_cache
+from importlib.util import find_spec
 from itertools import pairwise
 
 import torch
@@ -17,6 +18,53 @@ from .attention import Batch, Delta
 from .linear import swiglu
 from .overlap import _split
 from .sequence import _gather
+
+
+@lru_cache(maxsize=1)
+def _load_mlp():
+    import torch_npu  # noqa: F401
+
+    # The extension registers a Torch operator and has no PyInit symbol.
+    spec = find_spec("_mlp22_op")
+    if spec is None or not spec.origin or not spec.origin.endswith(".so"):
+        raise RuntimeError("QWEN_RS_MLP=1 requires _mlp22_op*.so on PYTHONPATH")
+    torch.ops.load_library(spec.origin)
+    return torch.ops.qwen_mlp22.down.default
+
+
+def _eligible_down(x, proj):
+    if (
+        x.device.type != "npu"
+        or x.dtype != torch.bfloat16
+        or x.ndim != 2
+        or x.size(1) != 4352
+        or not 1280 <= x.size(0) <= 10240
+        or getattr(proj, "packed_mm", None) is None
+        or proj.weight.dtype != torch.int8
+        or proj.weight.shape != (40, 136, 128, 32)
+        or proj.scale is None
+        or proj.scale.dtype != torch.bfloat16
+        or proj.scale.shape != (5120,)
+    ):
+        return False
+    import torch_npu
+
+    for t in (x, proj.weight, proj.scale):
+        if t.device != x.device or not t.is_contiguous():
+            return False
+        address = t.data_ptr()
+        if not address or address % 32 or torch_npu.get_npu_format(t) not in (0, 2):
+            return False
+    return True
+
+
+def _down(model, proj, x):
+    op = getattr(model, "rs_mlp", None)
+    if op is None or not _eligible_down(x, proj):
+        return proj(x)
+    # Two local quantization slots per core. The extra outputs stay on the
+    # current stream. Only the finished BF16 result crosses into RS.
+    return op(x, proj.weight, proj.scale, False)[0]
 
 
 def prepare(model):
@@ -58,6 +106,10 @@ def prepare(model):
     if gdn_pad not in ("0", "1"):
         raise ValueError("QWEN_RS_GDN_PAD must be 0 or 1")
     model.rs_gdn_pad = gdn_pad == "1"
+    mlp = os.getenv("QWEN_RS_MLP", "0")
+    if mlp not in ("0", "1"):
+        raise ValueError("QWEN_RS_MLP must be 0 or 1")
+    model.rs_mlp = _load_mlp() if mlp == "1" else None
     for layer in model.layers[1:]:
         attn = layer.attn
         if isinstance(attn, Delta):
@@ -249,13 +301,13 @@ class _Half:
                         # Use 1..3 extra row-local outputs as storage for the
                         # existing RS tail, never the whole Gate16 tile. Keep
                         # the original last-row replica even in dummy lanes.
-                        partial = layer.mlp.out(y[:aligned])
+                        partial = _down(self.model, layer.mlp.out, y[:aligned])
                         partial[rows:].copy_(partial[rows - 1 : rows])
                         return partial
-                return layer.mlp.out(y[:rows])
+                return _down(self.model, layer.mlp.out, y[:rows])
             q, step = q[:rows], step[:rows]
         gate = proj.from_quant(q, step, self.x.dtype)
-        return layer.mlp.out(swiglu(gate))
+        return _down(self.model, layer.mlp.out, swiglu(gate))
 
 
 def _thirds(sizes):

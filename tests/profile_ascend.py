@@ -365,6 +365,7 @@ def run(args, device):
                 "QWEN_MTP_TAIL",
                 "QWEN_DECODE_BURST",
                 "QWEN_DECODE_FIRST_MIN_TOKENS",
+                "QWEN_DECODE_FIRST_ROUNDS",
                 "QWEN_MTP_INT8",
                 "QWEN_MTP_VOCAB",
                 "QWEN_MTP_P2P",

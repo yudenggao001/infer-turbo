@@ -245,6 +245,11 @@ class Attention:
         self.o = w.project((p + "o_proj", 1))
         self.qnorm, self.knorm = RMS(w, p + "q_norm"), RMS(w, p + "k_norm")
         self.target_fia = not p.startswith("mtp.")
+        self.prefill_qk = None
+        if self.target_fia and os.getenv("QWEN_PREFILL_QK", "0") != "0":
+            from .prefill_qk import load_qk
+
+            self.prefill_qk = load_qk(self, w)
         self.fused_qk = None
         mode = os.getenv("QWEN_QK_ROPE", "0")
         if mode != "0" and not p.startswith("mtp."):
@@ -370,6 +375,16 @@ class Attention:
         return self.projected(self.qkv(x), b, x)
 
     def projected(self, qkv, b, x=None):
+        pre = getattr(self, "prefill_qk", None)
+        if pre is not None and b.prefill and 2048 <= b.ids.numel() <= 32768:
+            from .prefill_qk import project
+
+            parts = project(self, pre, qkv, b)
+            if parts is not None:
+                q, k, v, gate = parts
+                self.store_kv(k, v, b)
+                out = self.ascend(q, b)
+                return self.o((out * gate.sigmoid()).flatten(-2))
         op = getattr(self, "fused_qk", None)
         if op is not None and (not b.prefill or op.prefill):
             q, k, v, gate = op(qkv, b.positions)
