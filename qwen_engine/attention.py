@@ -473,6 +473,22 @@ class Delta:
         )
         self.state = torch.empty((pages, heads, dk, dv), device=w.device, dtype=layout.ssm_dtype)
         self.full = prepare_full(self)
+        self.pack30 = None
+        if (
+            os.getenv("QWEN_PACK30") == "1"
+            and self.full is None
+            and layout.backend == "infer_ops"
+            and w.device.type == "npu"
+            and w.tp == 4
+            and w.dtype == torch.bfloat16
+            and not layout.q4
+            and self.gate == "silu"
+            and self.channels == 2560
+            and self.ab.weight.shape == (24, 5120)
+        ):
+            from pack30 import Packer
+
+            self.pack30 = Packer()
         self.qkv17 = None
         if os.getenv("QWEN_QKV17") == "1":
             if self.full is not None or self.split_proj is not None:
@@ -557,6 +573,11 @@ class Delta:
         if ab is None:
             ab = self.project_ab(x, b)
         a, beta = ab.chunk(2, -1)
+        packer = getattr(self, "pack30", None)
+        if packer is not None:
+            packed = packer(qkvz, ab, b)
+            if packed is not None:
+                qkv, z, a, beta = packed
         if getattr(b, "verify_pair", None) is not None:
             other, bridge, index = b.verify_pair
 
