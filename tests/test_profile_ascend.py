@@ -7,8 +7,19 @@ import pytest
 import torch
 
 from qwen_engine import model
-from tests.profile_ascend import summarize, wave
+from tests.profile_ascend import capture_batches, summarize, wave
 from tests.tiny import tiny
+
+
+def test_profile_service_slots():
+    assert capture_batches(4, ["S2", "S5"]) == [1, 2, 3, 4]
+    assert capture_batches(2, ["S5"]) == [1, 2]
+    assert capture_batches(8, ["S1", "S4"]) == list(range(1, 9))
+    with pytest.raises(ValueError, match="S4 needs"):
+        capture_batches(4, ["S2", "S4"])
+    for slots in (0, 9):
+        with pytest.raises(ValueError, match="service slots"):
+            capture_batches(slots, ["S5"])
 
 
 class Event:

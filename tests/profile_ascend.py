@@ -302,11 +302,22 @@ def trace_wave(runner, rows, chunk, folder):
             profiler.step()
 
 
+def capture_batches(slots, cases):
+    """Honor the service slot limit without shrinking a workload's concurrency."""
+    if not 1 <= slots <= 8:
+        raise ValueError("Expected 1..8 service slots")
+    for name in cases:
+        if CASES[name].concurrency > slots:
+            raise ValueError(f"{name} needs at least {CASES[name].concurrency} slots")
+    return list(range(1, slots + 1))
+
+
 def run(args, device):
+    batches = capture_batches(args.slots, args.cases)
     model = engine.Model(
         args.model,
         device=device,
-        slots=8,
+        slots=args.slots,
         max_length=75808,
         kv_tokens=args.kv_tokens,
         draft=args.mtp,
@@ -314,13 +325,14 @@ def run(args, device):
         ssm_dtype=torch.bfloat16 if args.ssm == "bf16" else torch.float32,
         gdn_backend="infer_ops",
     )
-    capture(model, list(range(1, 9)))
+    capture(model, batches)
     runner = engine.Runner(model)
     dispatch = Dispatch(runner)
     if model.rank:
         return dispatch.follow()
     result = {
         "tp": model.tp,
+        "slots": args.slots,
         "chunk": args.chunk,
         "mtp": model.mtp_steps,
         "draft_width": model.draft,
@@ -344,8 +356,18 @@ def run(args, device):
                 "QWEN_HEAD_TILE",
                 "QWEN_LOOKUP_EXPAND_BATCH",
                 "QWEN_LOOKUP_EXPAND_PERCENT",
+                "QWEN_LOOKUP_STREAK",
+                "QWEN_LOOKUP_MID",
+                "QWEN_LOOKUP_MID_AFTER",
+                "QWEN_COALESCE_ORDER",
                 "QWEN_MTP_TRIM",
                 "QWEN_MTP_WINDOW",
+                "QWEN_MTP_LATE_WINDOW",
+                "QWEN_MTP_PREFILL_GRAPH",
+                "QWEN_GRAPH_PREFILL_SUFFIX",
+                "QWEN_PREFILL_QK",
+                "QWEN_RS_MLP",
+                "QWEN_MM22",
                 "QWEN_FIA_STEP",
                 "QWEN_FIA_ROWS",
                 "QWEN_QK_ROPE",
@@ -449,6 +471,9 @@ def main():
         help="Run all requests with immediate replacement, synchronizing after every dispatch",
     )
     parser.add_argument("--cases", nargs="+", choices=CASES, default=list(CASES))
+    parser.add_argument(
+        "--slots", type=int, default=8, help="Service slots to allocate and capture"
+    )
     parser.add_argument("--steps", type=int, default=16)
     parser.add_argument("--chunk", type=int, default=8192)
     parser.add_argument("--kv-tokens", type=int, default=196608)
@@ -457,6 +482,10 @@ def main():
     args = parser.parse_args()
     if args.chunk < 1 or args.steps < 1:
         parser.error("--chunk and --steps must be positive")
+    try:
+        capture_batches(args.slots, args.cases)
+    except ValueError as exc:
+        parser.error(str(exc))
     device = f"npu:{int(os.environ['LOCAL_RANK'])}"
     torch.npu.set_device(device)
     torch.npu.config.allow_internal_format = True
