@@ -12,6 +12,7 @@ from safetensors.torch import load_file, save_file
 
 from qwen_engine.attention import Batch
 from qwen_engine.model import Model, Runner
+from qwen_engine.scheduler import Dispatch
 from qwen_engine.weights import Weights
 from tests.tiny import tiny
 
@@ -83,6 +84,45 @@ def test_mtp_prefill(tmp_path, pooled, final, monkeypatch):
     _compare_mtp_prefill(path, pooled=pooled, final=final)
 
 
+def _compare_sequence_parallel(model):
+    def run(threshold):
+        model.sequence_threshold = threshold
+        results = []
+        # Restore both row order and positions before updating hybrid caches.
+        ids = torch.arange(96).view(2, 48) % 111 + 2
+        for begin, end in ((0, 24), (24, 47), (47, 48)):
+            b = Batch(model.layout, ids[:, begin:end], [1, 0], [begin] * 2)
+            results.append(model.forward(b))
+        return torch.cat(results, dim=1)
+
+    ref = run(0)
+    actual = run(40)
+    torch.testing.assert_close(actual, ref)
+    model.sequence_threshold = 0
+
+
+def _compare_packed_tp(path):
+    runner = Runner(Model(path, slots=2, max_length=64, draft=5, mtp_prefill_kv=True))
+    rows, prompts = [1, 0], [[4, 6, 5], [2, 9, 4, 7, 1, 5, 14, 9, 7]]
+    expected = []
+    for row, tokens in zip(rows, prompts, strict=True):
+        expected.extend(runner.prefill([row], torch.tensor([tokens]), [0]))
+    expected_drafts = runner.pending.clone()
+    expected_next = runner.decode(rows)
+    dispatch = Dispatch(runner)
+    if runner.model.rank:
+        dispatch.follow()
+    else:
+        try:
+            actual = dispatch.prefill(rows, [0, 0], prompts, False)
+            proposals = runner.pending.clone()
+            first_step = dispatch.decode(rows)
+        finally:
+            dispatch.stop()
+        assert actual == expected and first_step == expected_next
+        torch.testing.assert_close(proposals, expected_drafts)
+
+
 def _worker(rank, rendezvous, paths, backend="gloo"):
     torch.set_num_threads(1)
     expected = [_run(Model(path, slots=2, max_length=16)) for path in paths]
@@ -92,7 +132,10 @@ def _worker(rank, rendezvous, paths, backend="gloo"):
     try:
         for path, (ref, ids, k, v) in zip(paths, expected):
             _compare_mtp_prefill(path, pooled=True, final=6)
-            model = Model(path, slots=2, max_length=16)
+            model = Model(path, slots=2, max_length=64)
+            if not model.cfg.num_experts:
+                _compare_sequence_parallel(model)
+                _compare_packed_tp(path)
             actual, top1, local_k, local_v = _run(model)
             torch.testing.assert_close(top1, actual.argmax(-1))
             # Dynamic activation scales of row-parallel projections are rank-local.
@@ -146,6 +189,7 @@ def test_two_ranks(tmp_path):
         tiny(tmp_path / "replicated", mtp=True),
         tiny(tmp_path / "sharded", kv=2, moe=True, mtp=True),
         tiny(tmp_path / "w8a8", quant=True, moe=True, mtp=True),
+        tiny(tmp_path / "dense_w8a8", quant=True, mtp=True),
     ]
     mp.spawn(target, args=((tmp_path / "pg").as_uri(), paths), nprocs=workers)
 

@@ -1,5 +1,6 @@
 """One device owner. HTTP threads only submit immutable inputs and consume results."""
 
+import os
 from dataclasses import dataclass, field
 from queue import Empty, Queue
 from threading import Event
@@ -25,7 +26,8 @@ class Dispatch:
     def __init__(self, runner):
         self.runner = runner
         self.model = m = runner.model
-        self.size = 4 + 2 * m.layout.slots
+        # Packed prefill adds a query length per slot to the usual row and start.
+        self.size = 4 + 3 * m.layout.slots
 
     def _header(self, values=None):
         data = torch.zeros(self.size, dtype=torch.int32, device=self.model.device)
@@ -45,10 +47,20 @@ class Dispatch:
             dist.broadcast(self.model.layout.blocks, 0)
 
     def prefill(self, rows, starts, ids, more):
-        data = torch.tensor(ids, dtype=torch.long, device=self.model.device)
+        lengths = [len(prompt) for prompt in ids]
+        packed = len(set(lengths)) > 1
+        if packed and more:
+            raise ValueError("Only final prompt chunks may be packed")
+        payload = [[t for prompt in ids for t in prompt]] if packed else ids
+        data = torch.tensor(payload, dtype=torch.long, device=self.model.device)
         if self.model.tp > 1:
-            self._header([1, len(rows), data.size(1), int(more), *rows, *starts])
+            header = [4 if packed else 1, len(rows), data.size(1), int(more), *rows, *starts]
+            if packed:
+                header.extend(lengths)
+            self._header(header)
             dist.broadcast(data, 0)
+        if packed:
+            return self.runner.prefill(rows, data, starts, lengths=lengths)
         return self._run(rows, starts, data, more)
 
     def _run(self, rows, starts, data, more):
@@ -70,10 +82,16 @@ class Dispatch:
             if op == 3:
                 dist.broadcast(self.model.layout.blocks, 0)
                 continue
-            if op == 1:
-                data = torch.empty((count, width), device=self.model.device, dtype=torch.long)
+            if op in (1, 4):
+                shape = (1 if op == 4 else count, width)
+                data = torch.empty(shape, device=self.model.device, dtype=torch.long)
                 dist.broadcast(data, 0)
-                self._run(rows, metadata[count : count * 2], data, more)
+                starts = metadata[count : 2 * count]
+                if op == 4:
+                    lengths = metadata[2 * count : 3 * count]
+                    self.runner.prefill(rows, data, starts, lengths=lengths)
+                else:
+                    self._run(rows, starts, data, more)
             else:
                 self.runner.decode(rows)
 
@@ -112,6 +130,14 @@ class Scheduler:
         self.live = {}
         self.pool = PagePool(dispatch.model.layout) if dispatch.model.layout.pooled else None
         self.deferred = None
+        m = dispatch.model
+        self.packed = (
+            os.getenv("QWEN_PACKED_PREFILL", "0") == "1"
+            and not m.cfg.q4
+            and not m.cfg.num_experts
+            and (not m.draft or m.mtp_kv is not None)
+        )
+        self.bypassed = False
 
     def _release(self, row):
         del self.live[row]
@@ -135,6 +161,30 @@ class Scheduler:
             item.events.put((emit, reason))
             if reason:
                 self._release(row)
+
+    def _pack(self, waiting, remaining):
+        # Keep a single launch inside MegaGDN's multi-sequence workspace.
+        # A long head request may be bypassed once before it must make progress.
+        if not self.packed or len(waiting) < 2:
+            return False
+        budget = min(self.chunk, 8192)
+        rows = []
+        for row in waiting:
+            if remaining[row] <= budget:
+                rows.append(row)
+                budget -= remaining[row]
+        if len({remaining[r] for r in rows}) < 2 or (self.bypassed and rows[0] != waiting[0]):
+            self.bypassed = False
+            return False
+        self.bypassed = rows[0] != waiting[0]
+        jobs = [self.live[r] for r in rows]
+        starts = [j.offset for j in jobs]
+        data = [j.prompt[j.offset :] for j in jobs]
+        output = self.dispatch.prefill(rows, starts, data, False)
+        for j in jobs:
+            j.offset = len(j.prompt)
+        self._emit(rows, output)
+        return True
 
     def step(self, *, block=False):
         for row, job in list(self.live.items()):
@@ -160,10 +210,10 @@ class Scheduler:
         if changed and self.pool:
             self.dispatch.update_blocks(self.pool.table)
         decoding = [r for r, j in self.live.items() if j.generated]
-        waiting = [r for r, j in self.live.items() if not j.generated]
-        if waiting:
+        remaining = {r: len(j.prompt) - j.offset for r, j in self.live.items() if not j.generated}
+        waiting = list(remaining)
+        if waiting and not self._pack(waiting, remaining):
             # Group equal-width chunks. Every row either finishes or primes the MTP cache.
-            remaining = {r: len(self.live[r].prompt) - self.live[r].offset for r in waiting}
             group = waiting[: self.chunk]
             width = min(self.chunk // len(group), remaining[group[0]])
             more = remaining[group[0]] > width

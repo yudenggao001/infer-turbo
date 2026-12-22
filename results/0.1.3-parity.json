@@ -1,0 +1,328 @@
+{
+  "collective": [
+    {
+      "mode": "true",
+      "differences": {
+        "B1x6": 0,
+        "B2x6": 0,
+        "B3x6": 33464,
+        "B4x6": 44770,
+        "B5x6": 56108,
+        "B6x6": 67278,
+        "B7x6": 78895,
+        "B8x6": 89254,
+        "B1x17": 31685,
+        "B2x17": 63327,
+        "B3x17": 95322,
+        "B4x17": 126583,
+        "B5x17": 158933,
+        "B6x17": 190679,
+        "B7x17": 221627,
+        "B8x17": 253570
+      }
+    },
+    {
+      "mode": "strict",
+      "differences": {
+        "B1x6": 0,
+        "B2x6": 0,
+        "B3x6": 0,
+        "B4x6": 0,
+        "B5x6": 0,
+        "B6x6": 0,
+        "B7x6": 0,
+        "B8x6": 0,
+        "B1x17": 0,
+        "B2x17": 0,
+        "B3x17": 0,
+        "B4x17": 0,
+        "B5x17": 0,
+        "B6x17": 0,
+        "B7x17": 0,
+        "B8x17": 0
+      }
+    }
+  ],
+  "cases": {
+    "true": [
+      {
+        "batch": 2,
+        "prompt_length": 252,
+        "steps": 8,
+        "ssm": "bf16",
+        "mtp": 5,
+        "output_lengths": [
+          23,
+          27
+        ],
+        "graph_trace_equal": true,
+        "single_step_top1_matches": 50,
+        "single_step_positions": 50,
+        "mismatch_positions": [
+          [],
+          []
+        ]
+      },
+      {
+        "batch": 1,
+        "prompt_length": 20480,
+        "steps": 8,
+        "ssm": "bf16",
+        "mtp": 5,
+        "output_lengths": [
+          20
+        ],
+        "graph_trace_equal": true,
+        "single_step_top1_matches": 20,
+        "single_step_positions": 20,
+        "mismatch_positions": [
+          []
+        ]
+      },
+      {
+        "batch": 4,
+        "prompt_length": 2048,
+        "steps": 8,
+        "ssm": "bf16",
+        "mtp": 5,
+        "output_lengths": [
+          30,
+          24,
+          24,
+          27
+        ],
+        "graph_trace_equal": true,
+        "single_step_top1_matches": 103,
+        "single_step_positions": 105,
+        "mismatch_positions": [
+          [
+            27
+          ],
+          [],
+          [],
+          [
+            24
+          ]
+        ]
+      },
+      {
+        "batch": 8,
+        "prompt_length": 511,
+        "steps": 8,
+        "ssm": "bf16",
+        "mtp": 5,
+        "output_lengths": [
+          26,
+          24,
+          16,
+          28,
+          24,
+          21,
+          26,
+          26
+        ],
+        "graph_trace_equal": true,
+        "single_step_top1_matches": 183,
+        "single_step_positions": 191,
+        "mismatch_positions": [
+          [
+            6,
+            17
+          ],
+          [
+            23
+          ],
+          [],
+          [
+            1,
+            24
+          ],
+          [
+            21
+          ],
+          [],
+          [
+            17
+          ],
+          [
+            24
+          ]
+        ]
+      },
+      {
+        "batch": 8,
+        "prompt_length": [
+          1,
+          35,
+          127,
+          128,
+          129,
+          231,
+          511,
+          669
+        ],
+        "steps": 8,
+        "ssm": "bf16",
+        "mtp": 5,
+        "output_lengths": [
+          16,
+          13,
+          19,
+          28,
+          35,
+          16,
+          27,
+          20
+        ],
+        "graph_trace_equal": true,
+        "single_step_top1_matches": 170,
+        "single_step_positions": 174,
+        "mismatch_positions": [
+          [],
+          [],
+          [
+            4
+          ],
+          [
+            9
+          ],
+          [
+            11
+          ],
+          [
+            8
+          ],
+          [],
+          []
+        ]
+      }
+    ],
+    "strict": [
+      {
+        "batch": 2,
+        "prompt_length": 252,
+        "steps": 10,
+        "ssm": "bf16",
+        "mtp": 5,
+        "output_lengths": [
+          44,
+          39
+        ],
+        "graph_trace_equal": true,
+        "single_step_top1_matches": 83,
+        "single_step_positions": 83,
+        "mismatch_positions": [
+          [],
+          []
+        ]
+      },
+      {
+        "batch": 1,
+        "prompt_length": 20480,
+        "steps": 10,
+        "ssm": "bf16",
+        "mtp": 5,
+        "output_lengths": [
+          24
+        ],
+        "graph_trace_equal": true,
+        "single_step_top1_matches": 24,
+        "single_step_positions": 24,
+        "mismatch_positions": [
+          []
+        ]
+      },
+      {
+        "batch": 4,
+        "prompt_length": 2048,
+        "steps": 10,
+        "ssm": "bf16",
+        "mtp": 5,
+        "output_lengths": [
+          37,
+          24,
+          23,
+          33
+        ],
+        "graph_trace_equal": true,
+        "single_step_top1_matches": 117,
+        "single_step_positions": 117,
+        "mismatch_positions": [
+          [],
+          [],
+          [],
+          []
+        ]
+      },
+      {
+        "batch": 8,
+        "prompt_length": 511,
+        "steps": 10,
+        "ssm": "bf16",
+        "mtp": 5,
+        "output_lengths": [
+          34,
+          26,
+          27,
+          29,
+          39,
+          31,
+          23,
+          35
+        ],
+        "graph_trace_equal": true,
+        "single_step_top1_matches": 244,
+        "single_step_positions": 244,
+        "mismatch_positions": [
+          [],
+          [],
+          [],
+          [],
+          [],
+          [],
+          [],
+          []
+        ]
+      },
+      {
+        "batch": 8,
+        "prompt_length": [
+          1,
+          35,
+          127,
+          128,
+          129,
+          231,
+          511,
+          669
+        ],
+        "steps": 10,
+        "ssm": "bf16",
+        "mtp": 5,
+        "output_lengths": [
+          23,
+          21,
+          22,
+          36,
+          37,
+          30,
+          35,
+          25
+        ],
+        "graph_trace_equal": true,
+        "single_step_top1_matches": 229,
+        "single_step_positions": 229,
+        "mismatch_positions": [
+          [],
+          [],
+          [],
+          [],
+          [],
+          [],
+          [],
+          []
+        ]
+      }
+    ]
+  }
+}

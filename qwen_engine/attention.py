@@ -1,11 +1,13 @@
 """Single text position axis, per-request KV block tables and hybrid recurrent state."""
 
 import math
+from itertools import accumulate
 
 import torch
 import torch.nn.functional as F
 
 from .gdn import gdn
+from .gdn_full import prepare_full
 
 
 class RMS:
@@ -27,6 +29,7 @@ class Layout:
 
     def __init__(self, w, slots, max_length, draft, backend, ssm_dtype, kv_tokens):
         c = w.cfg
+        self.q4 = c.q4
         self.slots, self.draft, self.backend, self.ssm_dtype = slots, draft, backend, ssm_dtype
         self.device = w.device
         self.capacity = math.ceil((max_length + draft * 2) / self.block) * self.block
@@ -66,20 +69,25 @@ class Layout:
 class Batch:
     """Build indices once per launch and share them across all layers."""
 
-    def __init__(self, layout, ids, rows, starts, accepted=None):
+    def __init__(self, layout, ids, rows, starts, accepted=None, *, prefill=False, lengths=None):
+        self.prefill = prefill
         self.ids, self.rows, self.starts = ids, rows, starts
-        length = ids.size(1)
-        self.lengths = [s + length for s in starts]
-        self.cumulative = list(range(length, length * (len(rows) + 1), length))
-        data = torch.tensor([rows, starts], device=layout.device, dtype=torch.long)
-        self.slots = data[0]
-        pos = data[1, :, None] + layout.steps[:length]
-        self.block_table = layout.blocks.index_select(0, self.slots)
-        self.offsets = (
-            layout.physical(self.block_table, pos)
-            if layout.pooled
-            else (self.slots[:, None] * layout.capacity + pos).flatten()
-        )
+        self.sizes = None if lengths is None else list(lengths)
+        if self.sizes is None:
+            length = ids.size(1)
+            self.lengths = [s + length for s in starts]
+            self.cumulative = list(range(length, length * (len(rows) + 1), length))
+            data = torch.tensor([rows, starts], device=layout.device, dtype=torch.long)
+            self.slots = data[0]
+            pos = data[1, :, None] + layout.steps[:length]
+            self.block_table = layout.blocks.index_select(0, self.slots)
+            self.offsets = (
+                layout.physical(self.block_table, pos)
+                if layout.pooled
+                else (self.slots[:, None] * layout.capacity + pos).flatten()
+            )
+        else:
+            pos = self._packed(layout, accepted)
         self.cos = layout.cos.index_select(0, pos.flatten()).view(*ids.shape, 1, -1)
         self.sin = layout.sin.index_select(0, pos.flatten()).view(*ids.shape, 1, -1)
         pages = layout.pages.index_select(0, self.slots)
@@ -90,6 +98,40 @@ class Batch:
             self.fresh = torch.tensor(self.fresh, device=layout.device, dtype=torch.long)
         else:
             self.fresh = None
+
+    def _packed(self, layout, accepted):
+        rows, starts, sizes = self.rows, self.starts, self.sizes
+        if (
+            not self.prefill
+            or layout.q4
+            or accepted is not None
+            or not sizes
+            or len(rows) != len(sizes)
+            or len(starts) != len(rows)
+            or len(set(rows)) != len(rows)
+            or min(rows) < 0
+            or max(rows) >= layout.slots
+            or min(sizes) < 1
+            or min(starts) < 0
+            or self.ids.shape != (1, sum(sizes))
+        ):
+            raise ValueError("Packed prefill requires distinct Qwen3.x rows and [1,sum(lengths)]")
+        self.lengths = [s + n for s, n in zip(starts, sizes)]
+        if max(self.lengths) > layout.capacity:
+            raise ValueError("Packed prefill exceeds KV capacity")
+        # FIA uses cumulative query ends but per-request KV lengths for paged KV.
+        self.cumulative = list(accumulate(sizes))
+        self.slots = torch.tensor(rows, device=layout.device, dtype=torch.long)
+        self.block_table = layout.blocks.index_select(0, self.slots)
+        pos = torch.cat([layout.steps[s:e] for s, e in zip(starts, self.lengths)])
+        owners = torch.cat([self.slots[i : i + 1].expand(n) for i, n in enumerate(sizes)])
+        if layout.pooled:
+            indices = owners * layout.blocks.size(1) + pos // layout.block
+            pages = layout.blocks.flatten().index_select(0, indices)
+            self.offsets = pages.long() * layout.block + pos % layout.block
+        else:
+            self.offsets = owners * layout.capacity + pos
+        return pos
 
     def rope(self, x):
         d = self.cos.size(-1)
@@ -127,7 +169,7 @@ class Attention:
         import torch_npu
 
         block = self.layout.block
-        single = q.size(1) == 1
+        single = q.size(1) == 1 if b.sizes is None else max(b.sizes) == 1
         op = torch_npu.npu_fused_infer_attention_score
         if self.layout.capture is not None:
             op = self.layout.capture.attention
@@ -151,10 +193,11 @@ class Attention:
     def reference(self, q, b):
         # Bound the memory used by chunked prompts even without a fused kernel.
         results = []
-        for i, (row, start) in enumerate(zip(b.rows, b.starts)):
+        queries = q.unbind(0) if b.sizes is None else q[0].split(b.sizes)
+        for i, (row, start, query) in enumerate(zip(b.rows, b.starts, queries)):
             blocks = []
-            for j in range(0, q.size(1), 256):
-                qi = q[i, j : j + 256].transpose(0, 1)
+            for j in range(0, query.size(0), 256):
+                qi = query[j : j + 256].transpose(0, 1)
                 end = start + j + qi.size(1)
                 mask = None
                 if qi.size(1) > 1:
@@ -172,7 +215,7 @@ class Attention:
                 y = F.scaled_dot_product_attention(qi, kv(self.k), kv(self.v), attn_mask=mask)
                 blocks.append(y.transpose(0, 1))
             results.append(torch.cat(blocks))
-        return torch.stack(results)
+        return torch.stack(results) if b.sizes is None else torch.cat(results).unsqueeze(0)
 
     def write_kv(self, k, v, b):
         """Append projected keys and values, even when no query consumes them yet."""
@@ -233,11 +276,14 @@ class Delta:
             (pages, conv.size(-1) - 1 + layout.draft, self.channels), device=w.device, dtype=w.dtype
         )
         self.state = torch.empty((pages, heads, dk, dv), device=w.device, dtype=layout.ssm_dtype)
+        self.full = prepare_full(self)
 
     def __call__(self, x, b):
         if b.fresh is not None:
             self.history.index_fill_(0, b.fresh, 0)
             self.state.index_fill_(0, b.fresh, 0)
+        if self.full is not None and not b.prefill and (b.accepted is not None or x.size(1) == 1):
+            return self.output(self.full(x, b.pages, b.accepted))
         qkvz = self.proj(x)
         a, beta = self.ab(x).chunk(2, -1)
         y = gdn(
@@ -256,5 +302,6 @@ class Delta:
             backend=self.layout.backend,
             accepted=b.accepted,
             gate=self.gate,
+            sizes=b.sizes,
         )
         return self.output(y)

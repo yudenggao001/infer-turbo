@@ -115,6 +115,23 @@ class Model:
         ):
             raise ValueError("MTP needs Qwen3.5-compatible shared embeddings and mtp.* weights")
         self.layout = Layout(w, slots, max_length, draft, gdn_backend, ssm_dtype, kv_tokens)
+        self.sequence_threshold = int(os.getenv("QWEN_SEQUENCE_MIN_TOKENS", "0"))
+        if self.sequence_threshold and (
+            self.tp == 1 or c.q4 or c.num_experts or self.sequence_threshold < 1
+        ):
+            raise ValueError("Sequence parallel prefill requires dense Qwen3.x and TP > 1")
+        self.overlap_threshold = int(os.getenv("QWEN_OVERLAP_MIN_TOKENS", "0"))
+        self.overlap_serial = os.getenv("QWEN_OVERLAP_SERIAL", "0") == "1"
+        if self.overlap_threshold and (
+            self.overlap_threshold < 1
+            or self.tp < 2
+            or c.q4
+            or c.num_experts
+            or self.sequence_threshold
+        ):
+            raise ValueError(
+                "Overlapped prefill requires dense Qwen3.x, TP > 1 and sequence parallelism off"
+            )
         self.embed = w.tensor("embed_tokens.weight")
         if self.embed.shape != (c.vocab_size, c.hidden_size):
             raise ValueError("Embedding shape disagrees with config.json")
@@ -151,6 +168,26 @@ class Model:
 
     def forward(self, b):
         x = F.embedding(b.ids, self.embed)
+        if (
+            self.overlap_threshold
+            and b.prefill
+            and b.accepted is None
+            and self.layout.capture is None
+            and b.ids.numel() >= self.overlap_threshold
+            and (len(b.rows) > 1 or b.ids.size(1) >= 256)
+        ):
+            from .overlap import forward
+
+            return forward(self, x, b)
+        if (
+            self.sequence_threshold
+            and b.ids.size(1) > 17
+            and b.ids.numel() >= self.sequence_threshold
+            and b.ids.numel() % self.tp == 0
+        ):
+            from .sequence import forward
+
+            return forward(self, x, b)
         if self.cfg.q4:
             x = x.repeat(1, 1, self.cfg.hc_count)
         for layer in self.layers:
@@ -195,7 +232,38 @@ class Model:
         y = self.mtp_norm(y)
         return y, self.top1(y, proposal=True)
 
-    def propose(self, hidden, shifted, rows, starts, counts, *, prime_only=False, prefill=False):
+    def _prime_packed_history(self, h, b):
+        # Keep only the adjacent pairs (hidden[t], input[t+1]) from each
+        # request. Its final hidden state is paired with the sampled token
+        # separately. Length-one tails contribute no history to this launch.
+        rows, starts, sizes, hidden, shifted = [], [], [], [], []
+        for row, start, size, end in zip(b.rows, b.starts, b.sizes, b.cumulative, strict=True):
+            if size > 1:
+                rows.append(row)
+                starts.append(start)
+                sizes.append(size - 1)
+                hidden.append(h[:, end - size : end - 1])
+                shifted.append(b.ids[:, end - size + 1 : end])
+        if rows:
+            history = Batch(
+                self.layout, torch.cat(shifted, 1), rows, starts, prefill=True, lengths=sizes
+            )
+            self.predict_step(torch.cat(hidden, 1), history, None, kv_prefill=True)
+
+    def propose(
+        self,
+        hidden,
+        shifted,
+        rows,
+        starts,
+        counts,
+        *,
+        prime_only=False,
+        prefill=False,
+        packed_history=None,
+    ):
+        if packed_history is not None:
+            self._prime_packed_history(*packed_history)
         # Overwrite speculative KV from the previous step with verified target features.
         # A row accepting m tokens reads position m-1. Later draft columns are invisible.
         b = Batch(self.layout, shifted, rows, starts)
@@ -238,19 +306,38 @@ class Runner:
         self.positions = [0] * model.layout.slots
 
     @torch.inference_mode()
-    def prefill(self, rows, ids, starts, next_ids=None):
+    def prefill(self, rows, ids, starts, next_ids=None, *, lengths=None):
         m = self.model
-        b = Batch(m.layout, ids, rows, starts)
+        if lengths is not None and (next_ids is not None or (m.draft and m.mtp_kv is None)):
+            raise ValueError("Packed prefill requires final chunks and KV-only MTP prefill")
+        b = Batch(m.layout, ids, rows, starts, prefill=True, lengths=lengths)
         h = m.forward(b)
         for i, row in enumerate(rows):
             self.positions[row] = b.lengths[i]
             self.counts[row] = 1
-        if next_ids is None:
+        if lengths is not None:
+            last = torch.tensor(
+                [end - 1 for end in b.cumulative], device=m.device, dtype=torch.long
+            )
+            tail = h[0].index_select(0, last).unsqueeze(1)
+            token = m.top1(tail)
+        elif next_ids is None:
             token = m.top1(h[:, -1:])
         else:
             token = next_ids
         pending = token
-        if m.draft:
+        if m.draft and lengths is not None:
+            drafts = m.propose(
+                tail,
+                token,
+                rows,
+                [end - 1 for end in b.lengths],
+                [1] * len(rows),
+                prefill=True,
+                packed_history=(h, b),
+            )
+            pending = torch.cat((token, drafts), 1)
+        elif m.draft:
             shifted = torch.cat((ids[:, 1:], token), 1)
             drafts = m.propose(
                 h,

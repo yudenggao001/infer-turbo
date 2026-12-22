@@ -20,8 +20,10 @@ Python 3.10+。在匹配的 PyTorch、torch_npu、CANN 环境安装。独立运�
 python -m pip install --no-deps --no-build-isolation .
 export MODEL=/path/to/Qwen3.6-27B-W8A8
 export ASCEND_RT_VISIBLE_DEVICES=0,1,2,3
-export OMP_NUM_THREADS=1 HCCL_DETERMINISTIC=true
+export OMP_NUM_THREADS=1 HCCL_DETERMINISTIC=strict
 ```
+
+TP4 的 BF16 AllReduce 在 `true` 下可能因验证宽度而改变求和顺序。使用多卡 MTP 时，CLI 默认选 `strict`，保留用户明确设置的值并在非严格模式下告警。若直接调用 Python 接口，请在 HCCL 初始化之前设置该环境变量。
 
 快速路径使用独立的 infer-ops 算子包。使用 BF16 递归状态和 MTP 时，原 0.1.0 wheel 在多 token 验证时保留了额外精度，会改变后续 token。请在仓库根目录用 CANN 9.2.1 的 `opc` 编译修正版，保留已有的 CANN 环境变量。脚本会核对 0.2.7 配套 wheel 的源码和二进制摘要，只在新目录中重编两个 910B 内核。生产进程需使用同一份新目录。若缺少匹配编译器，可使用原 wheel 和 `--ssm fp32`，其显存占用和输出均可能不同。
 

@@ -64,10 +64,12 @@ class TimedDispatch(Dispatch):
             yield
 
     def prefill(self, rows, starts, ids, more):
+        lengths = [len(row) - int(more) for row in ids]
         call = {
             "phase": "prefill",
             "batch": len(rows),
-            "width": len(ids[0]) - int(more),
+            "width": lengths[0] if len(set(lengths)) == 1 else None,
+            "lengths": lengths,
             "more": more,
         }
         self.calls.append(call)
@@ -100,7 +102,9 @@ def summarize(calls, draft):
         for name in ("dispatch_ms", "target_ms", "draft_ms", "verify_ms"):
             data[name] = sum(r.get(name, 0) for r in rows)
         if phase == "prefill":
-            data["prompt_tokens"] = sum(r["batch"] * r["width"] for r in rows)
+            data["prompt_tokens"] = sum(
+                sum(r["lengths"]) if "lengths" in r else r["batch"] * r["width"] for r in rows
+            )
         elif rows:
             lengths = [n for r in rows for n in r["verified_lengths"]]
             data["first_dispatch_ms"] = rows[0]["dispatch_ms"]
@@ -177,6 +181,7 @@ def trace_wave(runner, rows, chunk, folder):
         torch.npu.synchronize()
         with prof.profile(
             activities=[prof.ProfilerActivity.CPU, prof.ProfilerActivity.NPU],
+            schedule=prof.schedule(wait=0, warmup=0, active=1, repeat=1),
             on_trace_ready=prof.tensorboard_trace_handler(str(folder / phase)),
         ) as profiler:
             scheduler.step()
@@ -207,6 +212,20 @@ def run(args, device):
         "mtp": args.mtp,
         "ssm": args.ssm,
         "steps": args.steps,
+        "options": {
+            k: os.environ[k]
+            for k in (
+                "HCCL_DETERMINISTIC",
+                "QWEN_MTP_INT8",
+                "QWEN_MTP_PREFILL_KV",
+                "QWEN_PACKED_PREFILL",
+                "QWEN_GDN_FULL",
+                "QWEN_SEQUENCE_MIN_TOKENS",
+                "QWEN_OVERLAP_MIN_TOKENS",
+                "QWEN_OVERLAP_SERIAL",
+            )
+            if k in os.environ
+        },
         "cases": {},
     }
     try:
@@ -231,6 +250,7 @@ def run(args, device):
 
 
 def main():
+    os.environ.setdefault("HCCL_DETERMINISTIC", "strict")
     import torch_npu  # noqa: F401
 
     parser = argparse.ArgumentParser(description=__doc__)

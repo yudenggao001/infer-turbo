@@ -1,0 +1,154 @@
+[
+  {
+    "shape": [
+      1,
+      8192
+    ],
+    "median_ms": {
+      "unsplit": 912.5545900315046,
+      "sequence": 801.1046075262129,
+      "serial": 930.0038509536535,
+      "overlap": 668.888125801459
+    },
+    "samples_ms": {
+      "unsplit": [
+        912.2797260060906,
+        912.8294540569186
+      ],
+      "sequence": [
+        801.0135511867702,
+        801.1956638656557
+      ],
+      "serial": [
+        929.4859538786113,
+        930.5217480286956
+      ],
+      "overlap": [
+        668.8500149175525,
+        668.9262366853654
+      ]
+    },
+    "overlap_vs_serial_hidden_diffs": 0,
+    "unsplit_vs_serial_hidden_diffs": 40132513,
+    "top1_vs_unsplit": {
+      "unsplit": 1,
+      "sequence": 1,
+      "serial": 1,
+      "overlap": 1
+    }
+  },
+  {
+    "shape": [
+      4,
+      2048
+    ],
+    "median_ms": {
+      "unsplit": 887.2578993905336,
+      "sequence": 775.8582178503275,
+      "serial": 905.4770222865045,
+      "overlap": 634.3465126119554
+    },
+    "samples_ms": {
+      "unsplit": [
+        886.7401168681681,
+        887.775681912899
+      ],
+      "sequence": [
+        775.7537066936493,
+        775.9627290070057
+      ],
+      "serial": [
+        905.7679218240082,
+        905.1861227490008
+      ],
+      "overlap": [
+        638.9526040293276,
+        629.7404211945832
+      ]
+    },
+    "overlap_vs_serial_hidden_diffs": 0,
+    "unsplit_vs_serial_hidden_diffs": 39998286,
+    "top1_vs_unsplit": {
+      "unsplit": 4,
+      "sequence": 4,
+      "serial": 4,
+      "overlap": 4
+    }
+  },
+  {
+    "shape": [
+      1,
+      16384
+    ],
+    "median_ms": {
+      "unsplit": 1897.0863320864737,
+      "sequence": 1651.7097235191613,
+      "serial": 1877.921300707385,
+      "overlap": 1356.1063706874847
+    },
+    "samples_ms": {
+      "unsplit": [
+        1895.550805144012,
+        1898.6218590289354
+      ],
+      "sequence": [
+        1650.687213987112,
+        1652.7322330512106
+      ],
+      "serial": [
+        1877.3541823029518,
+        1878.488419111818
+      ],
+      "overlap": [
+        1353.3909860998392,
+        1358.8217552751303
+      ]
+    },
+    "overlap_vs_serial_hidden_diffs": 0,
+    "unsplit_vs_serial_hidden_diffs": 80281904,
+    "top1_vs_unsplit": {
+      "unsplit": 1,
+      "sequence": 1,
+      "serial": 1,
+      "overlap": 1
+    }
+  },
+  {
+    "shape": [
+      4,
+      4096
+    ],
+    "median_ms": {
+      "unsplit": 1801.1779088992625,
+      "sequence": 1561.1714725382626,
+      "serial": 1790.9147904720157,
+      "overlap": 1271.1533799301833
+    },
+    "samples_ms": {
+      "unsplit": [
+        1803.9390938356519,
+        1798.4167239628732
+      ],
+      "sequence": [
+        1562.1605766937137,
+        1560.1823683828115
+      ],
+      "serial": [
+        1790.4567890800536,
+        1791.372791863978
+      ],
+      "overlap": [
+        1272.9084747843444,
+        1269.3982850760221
+      ]
+    },
+    "overlap_vs_serial_hidden_diffs": 0,
+    "unsplit_vs_serial_hidden_diffs": 80148728,
+    "top1_vs_unsplit": {
+      "unsplit": 4,
+      "sequence": 4,
+      "serial": 4,
+      "overlap": 4
+    }
+  }
+]

@@ -3,6 +3,7 @@
 import argparse
 import os
 import time
+import warnings
 from pathlib import Path
 
 import torch
@@ -80,8 +81,22 @@ def generate(runner, tokenizer, args):
         result = runner.decode([0])
 
 
+def configure_collectives(args):
+    """Set before HCCL initialization. A fixed seed cannot fix reduction order."""
+    if args.device != "npu" or not args.mtp or int(os.getenv("WORLD_SIZE", "1")) <= 1:
+        return
+    mode = os.environ.setdefault("HCCL_DETERMINISTIC", "strict")
+    if mode.lower() != "strict" and int(os.getenv("RANK", "0")) == 0:
+        warnings.warn(
+            "Use HCCL_DETERMINISTIC=strict for TP speculation. Explicit "
+            f"HCCL_DETERMINISTIC={mode} can change predictions with verification width.",
+            RuntimeWarning,
+        )
+
+
 def main():
     args = arguments()
+    configure_collectives(args)
     device = args.device
     if device == "npu":
         import torch_npu  # noqa: F401

@@ -95,14 +95,54 @@ S1 在 666.94 秒内确认 524,288 个输出 token，整体吞吐较 0.1.1 提�
 
 上述 552 个位置的对照只覆盖 B1 和 B2。随后在开发版上增加 B4、B8 和变长批次后发现新的逐 token 差异，不能将小批次的结论推广到全部场景。
 
+## 0.1.3 · 宽批 MTP 与预填充通信
+
+### 验证宽度对归约的影响
+
+保留 GDN 的 BF16 修正，用四份独立的随机 BF16 数组隔离 TP 通信。将同一份本地张量一次性归约，再把每一列分别归约并按原顺序拼回。在 `HCCL_DETERMINISTIC=true` 下，B1×6、B2×6 没有差异，B3×6 已有 33,464 个元素不同，B8×6 有 89,254 个。换成 `strict` 后，B1～B8、宽度 6 和 17 的全部 16 组差异均为零。CLI 多卡 MTP 默认使用严格模式，用户显式覆盖时会提示。
+
+下表为开启序列并行和变长合批的开发版。按同前缀逐 token 比较首选，图回放与即时执行的草稿、接受及输出轨迹均相同。两次生成的长度和轮数不同，表中分别报告实际分母。详见[归约和模型对照](results/0.1.3-parity.json)。
+
+| 批次与输入长度 | true，8 轮 | strict，10 轮 |
+|---|---:|---:|
+| B2 × 252 | 50/50 | 83/83 |
+| B1 × 20,480 | 20/20 | 24/24 |
+| B4 × 2,048 | 103/105 | 117/117 |
+| B8 × 511 | 183/191 | 244/244 |
+| B8，1～669 的不同长度 | 170/174 | 229/229 |
+| 合计 | 526/540 | 697/697 |
+
+### 长输入与变长请求
+
+- `QWEN_PACKED_PREFILL=1` 把多个不同长度的末块放进同一次前向。按请求重建查询边界、KV 页、GDN 分块、末位置和草稿历史。使用 MTP 时需同时启用 KV 预填充。
+- `QWEN_SEQUENCE_MIN_TOKENS=2048` 把残差与归一化分布在四个 rank 上，MLP 输入按原 W8A8 逐行量化后收集。首批的[分阶段计时](results/0.1.3-sequence-profile.json)中，S3 预填充从上版 1,362.78 ms 降到 207.34 ms，S2 从 8,963.04 降到 8,492.41 ms。S1～S5 单轮解码分别为 51.03、47.22、46.75、38.97、38.00 ms，均慢于 0.1.2。
+- 另一种实现为 `QWEN_OVERLAP_MIN_TOKENS=4096`，与序列并行互斥。将一批分为两组，单请求沿 128-token 边界切开。各层按因果顺序更新 KV 与 GDN，只把两组的独立 BF16 AllReduce 与另一组的计算重叠，在首次消费前等待。
+
+在同一个模型实例、严格模式下对四条路径分别预热，交替顺序测量两次。以下为[目标网络前向时间](results/0.1.3-prefill.json)的中位数，单位为毫秒，排除草稿层、请求调度、词表头和 HTTP。
+
+| 输入形状 | 不拆分 | 序列并行 | 拆分串行 | 拆分重叠 |
+|---|---:|---:|---:|---:|
+| 1 × 8,192 | 912.55 | 801.10 | 930.00 | 668.89 |
+| 4 × 2,048 | 887.26 | 775.86 | 905.48 | 634.35 |
+| 1 × 16,384 | 1,897.09 | 1,651.71 | 1,877.92 | 1,356.11 |
+| 4 × 4,096 | 1,801.18 | 1,561.17 | 1,790.91 | 1,271.15 |
+
+四组的拆分串行与拆分重叠最终隐藏状态逐元素一致。拆分与不拆分的隐藏状态有差异，10 条输入的首个生成 token 相同。仅此不能说明整段生成质量一致。正式服测量选用拆分重叠和变长合批。额外的 `QWEN_GDN_FULL` 融合投影开关默认关闭，单算子拒绝后回滚检查已在设备上通过，以上结果未开启该选项。
+
 ## 复现
 
 在仓库根目录加载 [README 中的修正算子](README.md)并设置 [INPUTS](BENCHMARK.md)。先执行逐 token 校验，再独立采集分阶段用时与算子跟踪。正式吞吐使用 [HTTP 压测](BENCHMARK.md)，测量期间禁用 profiler。
 
 ```bash
 python -m pytest -q tests/test_gdn.py
+export HCCL_DETERMINISTIC=strict
+torchrun --standalone --nproc-per-node=4 -m tests.tp_parity
+torchrun --standalone --nproc-per-node=4 -m tests.prefill_ab \
+  --model "$MODEL" --inputs "$INPUTS" --repeat 2
+export QWEN_MTP_PREFILL_KV=1 QWEN_MTP_INT8=1
+export QWEN_PACKED_PREFILL=1 QWEN_OVERLAP_MIN_TOKENS=4096
 torchrun --standalone --nproc-per-node=4 -m tests.ascend_parity \
-  --model "$MODEL" --inputs "$INPUTS" --ssm bf16 --steps 12
+  --model "$MODEL" --inputs "$INPUTS" --ssm bf16 --steps 12 --wide --packed
 torchrun --standalone --nproc-per-node=4 -m tests.profile_ascend \
   --model "$MODEL" --inputs "$INPUTS" --chunk 8192 --steps 32 \
   --output runs/profile.json --trace-dir runs/traces

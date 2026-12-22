@@ -8,6 +8,7 @@ is usable. The scheduler must zero newly allocated slots before first use.
 import math
 import warnings
 from functools import cache, lru_cache
+from itertools import accumulate
 
 import torch
 from torch import Tensor
@@ -35,10 +36,29 @@ def _starts(device, stream_id, batch, length):
 # Captured decode tasks retain a raw address. Arbitrarily many prompt lengths
 # must not evict their metadata from the prefill LRU and free that allocation.
 _decode_starts = cache(_starts)
-_prefill_starts = lru_cache(maxsize=64)(_starts)
 
 
-def _mega(ops, qkv, z, a, b, weight, log, bias, norm, conv, ssm, slots, accepted):
+@lru_cache(maxsize=64)
+def _prefill_groups(device, stream_id, sizes):
+    """Bound A2 workspace without cutting a request. A2 streams long singletons."""
+    groups = []
+    begin = offset = 0
+    while begin < len(sizes):
+        end = begin + 1
+        total = sizes[begin]
+        while end < len(sizes) and total + sizes[end] <= 8192:
+            total += sizes[end]
+            end += 1
+        group = sizes[begin:end]
+        starts = torch.tensor([0, *accumulate(group)], device=device, dtype=torch.int32)
+        # Every request owns separate 128-token tiles, even for a partial tail.
+        tiles = sum((n + 127) // 128 for n in group)
+        groups.append((slice(begin, end), slice(offset, offset + total), starts, tiles))
+        begin, offset = end, offset + total
+    return groups
+
+
+def _mega(ops, qkv, z, a, b, weight, log, bias, norm, conv, ssm, slots, accepted, sizes=None):
     batch, length, channels = qkv.shape
     heads = ssm.shape[1]
     stream = torch.npu.current_stream(qkv.device).npu_stream
@@ -72,15 +92,9 @@ def _mega(ops, qkv, z, a, b, weight, log, bias, norm, conv, ssm, slots, accepted
                 out=out,
             )
     else:
-        # A2 handles one long request internally. Keep multi-request launches
-        # within its 8192-token workspace window, never splitting a sequence.
-        group = max(1, 8192 // length)
-        for begin in range(0, batch, group):
-            end = min(begin + group, batch)
-            rows = slice(begin * length, end * length)
-            indices = slots[begin:end].contiguous()
-            starts = _prefill_starts(qkv.device, stream, end - begin, length)
-            matrices = (end - begin) * ((length + 127) // 128) * heads
+        counts = (length,) * batch if sizes is None else tuple(sizes)
+        for seqs, rows, starts, tiles in _prefill_groups(qkv.device, stream, counts):
+            indices = slots[seqs].contiguous()
             ops.mega_gdn_paged_prefill(
                 qkv[rows],
                 b[rows],
@@ -95,7 +109,7 @@ def _mega(ops, qkv, z, a, b, weight, log, bias, norm, conv, ssm, slots, accepted
                 ssm,
                 starts,
                 norm,
-                matrices,
+                tiles * heads,
                 global_null=False,
                 out=out[rows],
             )
@@ -243,6 +257,7 @@ def gdn(
     backend: str = "auto",
     accepted: Tensor | None = None,
     gate: str = "silu",
+    sizes: list[int] | None = None,
 ) -> Tensor:
     """Return [B,T,Nv*Dv] and update the selected cache rows in place.
 
@@ -252,6 +267,7 @@ def gdn(
     The first call reads column 0. Each subsequent call reads column accepted-1,
     then overwrites columns 0..T-1. Allocate Q+kernel-2 conv rows per slot.
     A call with [B,Q] and T=1 can commit the chosen prefix back to column 0.
+    For packed prefill pass [1,sum(sizes),C] projections and one slot per size.
     """
     batch, length, channels = qkv.shape
     capacity, heads, dk, dv = ssm_state.shape
@@ -274,7 +290,17 @@ def gdn(
         or eps <= 0
     ):
         raise ValueError("Invalid GDN projection, head geometry or normalization parameters")
-    if slots.ndim not in (1, 2) or slots.size(0) != batch or slots.dtype != torch.int32:
+    if sizes is not None and (
+        batch != 1
+        or not sizes
+        or min(sizes) < 1
+        or sum(sizes) != length
+        or slots.ndim != 1
+        or accepted is not None
+    ):
+        raise ValueError("Invalid packed GDN prefill sizes or slots")
+    requests = batch if sizes is None else len(sizes)
+    if slots.ndim not in (1, 2) or slots.size(0) != requests or slots.dtype != torch.int32:
         raise ValueError("slots must be int32 [B] or [B,Q]")
     pages = slots.size(1) if slots.ndim == 2 else 1
     if slots.ndim == 2 and (length > pages or pages > 17):
@@ -336,9 +362,19 @@ def gdn(
                 if gate == "sigmoid":
                     # The kernel always multiplies by SiLU(z). Pass a constant
                     # gate and undo SiLU(1) before applying Qwen4's sigmoid.
-                    y = _mega(ops, qkv, torch.ones_like(z), *args[2:])
+                    y = _mega(ops, qkv, torch.ones_like(z), *args[2:], sizes=sizes)
                     return (y.float() * (1 + 1 / math.e) * z.float().sigmoid()).to(z.dtype)
-                return _mega(ops, *args)
+                return _mega(ops, *args, sizes=sizes)
         elif backend == "infer_ops":
             raise ValueError("MegaGDN requires compatible BF16 NPU inputs, cache, heads and kernel")
+    if sizes is not None:
+        parts = zip(*(x.split(sizes, dim=1) for x in (qkv, z, a, b)))
+        weights_and_cache = (conv_weight, log, bias, norm_weight, conv_state, ssm_state)
+        return torch.cat(
+            [
+                _torch(*part, *weights_and_cache, slots[i : i + 1], None, eps, gate)
+                for i, part in enumerate(parts)
+            ],
+            dim=1,
+        )
     return _torch(*args, eps, gate)
