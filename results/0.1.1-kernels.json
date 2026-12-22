@@ -1,0 +1,715 @@
+{
+  "note": "Each file is separate. Percentages use summed task duration, including overlapping streams. HCCL includes COMMUNICATION, hcom and hccl rows. These shares do not measure exposed communication latency or wall-clock speedup.",
+  "reports": [
+    {
+      "case": "S1",
+      "phase": "decode",
+      "count": 2143,
+      "skipped_rows": 0,
+      "total_ms": 46.42566,
+      "hccl_ms": 10.03834,
+      "hccl_pct": 21.622,
+      "top10": [
+        {
+          "type": "aclnnQuantMatmulWeightNz_QuantBatchMatmulV3_QuantBatchMatmulV3",
+          "count": 228,
+          "total_ms": 11.06944,
+          "pct": 23.843
+        },
+        {
+          "type": "hcom_allReduce",
+          "count": 138,
+          "total_ms": 9.84844,
+          "pct": 21.213
+        },
+        {
+          "type": "aclnnMatmul_MatMulCommon_MatMulV2",
+          "count": 107,
+          "total_ms": 8.9735,
+          "pct": 19.329
+        },
+        {
+          "type": "aclnnFusedInferAttentionScoreV3_FusedInferAttentionScore_FusedInferAttentionScore",
+          "count": 21,
+          "total_ms": 4.50132,
+          "pct": 9.696
+        },
+        {
+          "type": "MegaGdnMtpDecode",
+          "count": 48,
+          "total_ms": 2.90548,
+          "pct": 6.258
+        },
+        {
+          "type": "RmsNorm",
+          "count": 196,
+          "total_ms": 2.16336,
+          "pct": 4.66
+        },
+        {
+          "type": "aclnnDynamicQuantV2_DynamicQuant_DynamicQuant",
+          "count": 228,
+          "total_ms": 1.43172,
+          "pct": 3.084
+        },
+        {
+          "type": "aclnnAdd_AddAiCore_Add",
+          "count": 198,
+          "total_ms": 1.1081,
+          "pct": 2.387
+        },
+        {
+          "type": "SwiGlu",
+          "count": 69,
+          "total_ms": 0.96278,
+          "pct": 2.074
+        },
+        {
+          "type": "aclnnInplaceCopy_SliceAiCore_Slice",
+          "count": 256,
+          "total_ms": 0.74728,
+          "pct": 1.61
+        }
+      ]
+    },
+    {
+      "case": "S1",
+      "phase": "prefill",
+      "count": 1866,
+      "skipped_rows": 0,
+      "total_ms": 845.36458,
+      "hccl_ms": 325.9521,
+      "hccl_pct": 38.558,
+      "top10": [
+        {
+          "type": "hcom_allReduce",
+          "count": 130,
+          "total_ms": 324.90844,
+          "pct": 38.434
+        },
+        {
+          "type": "aclnnQuantMatmulWeightNz_QuantBatchMatmulV3_QuantBatchMatmulV3",
+          "count": 212,
+          "total_ms": 223.87728,
+          "pct": 26.483
+        },
+        {
+          "type": "MegaGdnPrefillOp",
+          "count": 48,
+          "total_ms": 71.73842,
+          "pct": 8.486
+        },
+        {
+          "type": "aclnnAdd_AddAiCore_Add",
+          "count": 168,
+          "total_ms": 46.7014,
+          "pct": 5.524
+        },
+        {
+          "type": "RmsNorm",
+          "count": 167,
+          "total_ms": 38.99118,
+          "pct": 4.612
+        },
+        {
+          "type": "aclnnDynamicQuantV2_DynamicQuant_DynamicQuant",
+          "count": 212,
+          "total_ms": 38.64182,
+          "pct": 4.571
+        },
+        {
+          "type": "aclnnMatmul_MatMulV3Common_MatMulV3",
+          "count": 49,
+          "total_ms": 31.07088,
+          "pct": 3.675
+        },
+        {
+          "type": "SwiGlu",
+          "count": 65,
+          "total_ms": 25.97994,
+          "pct": 3.073
+        },
+        {
+          "type": "aclnnMatmul_MatMulCommon_MatMulV2",
+          "count": 48,
+          "total_ms": 10.99202,
+          "pct": 1.3
+        },
+        {
+          "type": "aclnnInplaceCopy_SliceAiCore_Slice",
+          "count": 245,
+          "total_ms": 10.2276,
+          "pct": 1.21
+        }
+      ]
+    },
+    {
+      "case": "S2",
+      "phase": "decode",
+      "count": 2142,
+      "skipped_rows": 0,
+      "total_ms": 43.07058,
+      "hccl_ms": 8.98194,
+      "hccl_pct": 20.854,
+      "top10": [
+        {
+          "type": "aclnnQuantMatmulWeightNz_QuantBatchMatmulV3_QuantBatchMatmulV3",
+          "count": 228,
+          "total_ms": 10.75006,
+          "pct": 24.959
+        },
+        {
+          "type": "hcom_allReduce",
+          "count": 138,
+          "total_ms": 8.77758,
+          "pct": 20.38
+        },
+        {
+          "type": "aclnnMatmul_MatMulCommon_MatMulV2",
+          "count": 107,
+          "total_ms": 8.4766,
+          "pct": 19.681
+        },
+        {
+          "type": "aclnnFusedInferAttentionScoreV3_FusedInferAttentionScore_FusedInferAttentionScore",
+          "count": 21,
+          "total_ms": 4.6982,
+          "pct": 10.908
+        },
+        {
+          "type": "MegaGdnMtpDecode",
+          "count": 48,
+          "total_ms": 2.61248,
+          "pct": 6.066
+        },
+        {
+          "type": "RmsNorm",
+          "count": 196,
+          "total_ms": 1.9096,
+          "pct": 4.434
+        },
+        {
+          "type": "aclnnDynamicQuantV2_DynamicQuant_DynamicQuant",
+          "count": 228,
+          "total_ms": 1.10858,
+          "pct": 2.574
+        },
+        {
+          "type": "aclnnAdd_AddAiCore_Add",
+          "count": 198,
+          "total_ms": 1.03894,
+          "pct": 2.412
+        },
+        {
+          "type": "aclnnInplaceCopy_SliceAiCore_Slice",
+          "count": 256,
+          "total_ms": 0.6635,
+          "pct": 1.54
+        },
+        {
+          "type": "SwiGlu",
+          "count": 69,
+          "total_ms": 0.6415,
+          "pct": 1.489
+        }
+      ]
+    },
+    {
+      "case": "S2",
+      "phase": "prefill",
+      "count": 1866,
+      "skipped_rows": 0,
+      "total_ms": 849.19962,
+      "hccl_ms": 326.04892,
+      "hccl_pct": 38.395,
+      "top10": [
+        {
+          "type": "hcom_allReduce",
+          "count": 130,
+          "total_ms": 325.08508,
+          "pct": 38.281
+        },
+        {
+          "type": "aclnnQuantMatmulWeightNz_QuantBatchMatmulV3_QuantBatchMatmulV3",
+          "count": 212,
+          "total_ms": 224.03016,
+          "pct": 26.381
+        },
+        {
+          "type": "MegaGdnPrefillOp",
+          "count": 48,
+          "total_ms": 72.96344,
+          "pct": 8.592
+        },
+        {
+          "type": "aclnnAdd_AddAiCore_Add",
+          "count": 168,
+          "total_ms": 46.68564,
+          "pct": 5.498
+        },
+        {
+          "type": "RmsNorm",
+          "count": 167,
+          "total_ms": 38.84466,
+          "pct": 4.574
+        },
+        {
+          "type": "aclnnDynamicQuantV2_DynamicQuant_DynamicQuant",
+          "count": 212,
+          "total_ms": 38.5616,
+          "pct": 4.541
+        },
+        {
+          "type": "aclnnMatmul_MatMulV3Common_MatMulV3",
+          "count": 49,
+          "total_ms": 30.895,
+          "pct": 3.638
+        },
+        {
+          "type": "SwiGlu",
+          "count": 65,
+          "total_ms": 25.94462,
+          "pct": 3.055
+        },
+        {
+          "type": "aclnnMatmul_MatMulCommon_MatMulV2",
+          "count": 48,
+          "total_ms": 11.07792,
+          "pct": 1.305
+        },
+        {
+          "type": "aclnnInplaceCopy_SliceAiCore_Slice",
+          "count": 245,
+          "total_ms": 10.21512,
+          "pct": 1.203
+        }
+      ]
+    },
+    {
+      "case": "S3",
+      "phase": "decode",
+      "count": 2143,
+      "skipped_rows": 0,
+      "total_ms": 43.0613,
+      "hccl_ms": 10.02766,
+      "hccl_pct": 23.287,
+      "top10": [
+        {
+          "type": "aclnnQuantMatmulWeightNz_QuantBatchMatmulV3_QuantBatchMatmulV3",
+          "count": 228,
+          "total_ms": 11.03194,
+          "pct": 25.619
+        },
+        {
+          "type": "hcom_allReduce",
+          "count": 138,
+          "total_ms": 9.84072,
+          "pct": 22.853
+        },
+        {
+          "type": "aclnnMatmul_MatMulCommon_MatMulV2",
+          "count": 107,
+          "total_ms": 9.50534,
+          "pct": 22.074
+        },
+        {
+          "type": "MegaGdnMtpDecode",
+          "count": 48,
+          "total_ms": 2.8942,
+          "pct": 6.721
+        },
+        {
+          "type": "RmsNorm",
+          "count": 196,
+          "total_ms": 2.1848,
+          "pct": 5.074
+        },
+        {
+          "type": "aclnnDynamicQuantV2_DynamicQuant_DynamicQuant",
+          "count": 228,
+          "total_ms": 1.42946,
+          "pct": 3.32
+        },
+        {
+          "type": "aclnnAdd_AddAiCore_Add",
+          "count": 198,
+          "total_ms": 1.10478,
+          "pct": 2.566
+        },
+        {
+          "type": "SwiGlu",
+          "count": 69,
+          "total_ms": 0.96412,
+          "pct": 2.239
+        },
+        {
+          "type": "aclnnInplaceCopy_SliceAiCore_Slice",
+          "count": 256,
+          "total_ms": 0.7378,
+          "pct": 1.713
+        },
+        {
+          "type": "aclnnFusedInferAttentionScoreV3_FusedInferAttentionScore_FusedInferAttentionScore",
+          "count": 21,
+          "total_ms": 0.68372,
+          "pct": 1.588
+        }
+      ]
+    },
+    {
+      "case": "S3",
+      "phase": "prefill",
+      "count": 2218,
+      "skipped_rows": 0,
+      "total_ms": 58.6264,
+      "hccl_ms": 13.59972,
+      "hccl_pct": 23.197,
+      "top10": [
+        {
+          "type": "hcom_allReduce",
+          "count": 138,
+          "total_ms": 12.49006,
+          "pct": 21.304
+        },
+        {
+          "type": "aclnnQuantMatmulWeightNz_QuantBatchMatmulV3_QuantBatchMatmulV3",
+          "count": 228,
+          "total_ms": 10.98072,
+          "pct": 18.73
+        },
+        {
+          "type": "aclnnMatmul_MatMulCommon_MatMulV2",
+          "count": 107,
+          "total_ms": 9.16906,
+          "pct": 15.64
+        },
+        {
+          "type": "MegaGdnPrefillOp",
+          "count": 48,
+          "total_ms": 7.53356,
+          "pct": 12.85
+        },
+        {
+          "type": "aclnnInplaceIndexFill_IndexFill_IndexFill",
+          "count": 96,
+          "total_ms": 5.65296,
+          "pct": 9.642
+        },
+        {
+          "type": "RmsNorm",
+          "count": 196,
+          "total_ms": 2.95496,
+          "pct": 5.04
+        },
+        {
+          "type": "aclnnDynamicQuantV2_DynamicQuant_DynamicQuant",
+          "count": 228,
+          "total_ms": 2.31616,
+          "pct": 3.951
+        },
+        {
+          "type": "aclnnAdd_AddAiCore_Add",
+          "count": 198,
+          "total_ms": 1.32178,
+          "pct": 2.255
+        },
+        {
+          "type": "SwiGlu",
+          "count": 69,
+          "total_ms": 1.1698,
+          "pct": 1.995
+        },
+        {
+          "type": "hcom_broadcast",
+          "count": 4,
+          "total_ms": 0.95934,
+          "pct": 1.636
+        }
+      ]
+    },
+    {
+      "case": "S4",
+      "phase": "decode",
+      "count": 2142,
+      "skipped_rows": 0,
+      "total_ms": 41.8189,
+      "hccl_ms": 9.01706,
+      "hccl_pct": 21.562,
+      "top10": [
+        {
+          "type": "aclnnQuantMatmulWeightNz_QuantBatchMatmulV3_QuantBatchMatmulV3",
+          "count": 228,
+          "total_ms": 10.6937,
+          "pct": 25.571
+        },
+        {
+          "type": "hcom_allReduce",
+          "count": 138,
+          "total_ms": 8.80772,
+          "pct": 21.062
+        },
+        {
+          "type": "aclnnMatmul_MatMulCommon_MatMulV2",
+          "count": 107,
+          "total_ms": 8.7094,
+          "pct": 20.826
+        },
+        {
+          "type": "aclnnFusedInferAttentionScoreV3_FusedInferAttentionScore_FusedInferAttentionScore",
+          "count": 21,
+          "total_ms": 3.26574,
+          "pct": 7.809
+        },
+        {
+          "type": "MegaGdnMtpDecode",
+          "count": 48,
+          "total_ms": 2.59654,
+          "pct": 6.209
+        },
+        {
+          "type": "RmsNorm",
+          "count": 196,
+          "total_ms": 1.9097,
+          "pct": 4.567
+        },
+        {
+          "type": "aclnnDynamicQuantV2_DynamicQuant_DynamicQuant",
+          "count": 228,
+          "total_ms": 1.10856,
+          "pct": 2.651
+        },
+        {
+          "type": "aclnnAdd_AddAiCore_Add",
+          "count": 198,
+          "total_ms": 1.03066,
+          "pct": 2.465
+        },
+        {
+          "type": "aclnnInplaceCopy_SliceAiCore_Slice",
+          "count": 256,
+          "total_ms": 0.65892,
+          "pct": 1.576
+        },
+        {
+          "type": "SwiGlu",
+          "count": 69,
+          "total_ms": 0.63736,
+          "pct": 1.524
+        }
+      ]
+    },
+    {
+      "case": "S4",
+      "phase": "prefill",
+      "count": 1866,
+      "skipped_rows": 0,
+      "total_ms": 845.78218,
+      "hccl_ms": 326.71712,
+      "hccl_pct": 38.629,
+      "top10": [
+        {
+          "type": "hcom_allReduce",
+          "count": 130,
+          "total_ms": 325.5379,
+          "pct": 38.49
+        },
+        {
+          "type": "aclnnQuantMatmulWeightNz_QuantBatchMatmulV3_QuantBatchMatmulV3",
+          "count": 212,
+          "total_ms": 223.68122,
+          "pct": 26.447
+        },
+        {
+          "type": "MegaGdnPrefillOp",
+          "count": 48,
+          "total_ms": 71.803,
+          "pct": 8.49
+        },
+        {
+          "type": "aclnnAdd_AddAiCore_Add",
+          "count": 168,
+          "total_ms": 46.8702,
+          "pct": 5.542
+        },
+        {
+          "type": "RmsNorm",
+          "count": 167,
+          "total_ms": 38.75814,
+          "pct": 4.583
+        },
+        {
+          "type": "aclnnDynamicQuantV2_DynamicQuant_DynamicQuant",
+          "count": 212,
+          "total_ms": 38.35676,
+          "pct": 4.535
+        },
+        {
+          "type": "aclnnMatmul_MatMulV3Common_MatMulV3",
+          "count": 49,
+          "total_ms": 31.1008,
+          "pct": 3.677
+        },
+        {
+          "type": "SwiGlu",
+          "count": 65,
+          "total_ms": 25.99452,
+          "pct": 3.073
+        },
+        {
+          "type": "aclnnMatmul_MatMulCommon_MatMulV2",
+          "count": 48,
+          "total_ms": 11.24546,
+          "pct": 1.33
+        },
+        {
+          "type": "aclnnInplaceCopy_SliceAiCore_Slice",
+          "count": 245,
+          "total_ms": 10.1371,
+          "pct": 1.199
+        }
+      ]
+    },
+    {
+      "case": "S5",
+      "phase": "decode",
+      "count": 2117,
+      "skipped_rows": 0,
+      "total_ms": 31.20514,
+      "hccl_ms": 5.11238,
+      "hccl_pct": 16.383,
+      "top10": [
+        {
+          "type": "aclnnQuantMatmulWeightNz_QuantBatchMatmulV3_QuantBatchMatmulV3",
+          "count": 228,
+          "total_ms": 10.22938,
+          "pct": 32.781
+        },
+        {
+          "type": "aclnnMatmul_MatMulCommon_MatMulV2",
+          "count": 107,
+          "total_ms": 8.36892,
+          "pct": 26.819
+        },
+        {
+          "type": "hcom_allReduce",
+          "count": 138,
+          "total_ms": 4.91482,
+          "pct": 15.75
+        },
+        {
+          "type": "aclnnFusedInferAttentionScoreV3_FusedInferAttentionScore_FusedInferAttentionScore",
+          "count": 21,
+          "total_ms": 1.5395,
+          "pct": 4.933
+        },
+        {
+          "type": "MegaGdnMtpDecode",
+          "count": 48,
+          "total_ms": 1.19436,
+          "pct": 3.827
+        },
+        {
+          "type": "RmsNorm",
+          "count": 196,
+          "total_ms": 0.95564,
+          "pct": 3.062
+        },
+        {
+          "type": "aclnnDynamicQuantV2_DynamicQuant_DynamicQuant",
+          "count": 228,
+          "total_ms": 0.83426,
+          "pct": 2.673
+        },
+        {
+          "type": "aclnnAdd_AddAiCore_Add",
+          "count": 198,
+          "total_ms": 0.50264,
+          "pct": 1.611
+        },
+        {
+          "type": "aclnnInplaceCopy_SliceAiCore_Slice",
+          "count": 247,
+          "total_ms": 0.44504,
+          "pct": 1.426
+        },
+        {
+          "type": "aclnnMul_MulAiCore_Mul",
+          "count": 105,
+          "total_ms": 0.36562,
+          "pct": 1.172
+        }
+      ]
+    },
+    {
+      "case": "S5",
+      "phase": "prefill",
+      "count": 1861,
+      "skipped_rows": 0,
+      "total_ms": 876.1799,
+      "hccl_ms": 327.24872,
+      "hccl_pct": 37.349,
+      "top10": [
+        {
+          "type": "hcom_allReduce",
+          "count": 130,
+          "total_ms": 325.89808,
+          "pct": 37.195
+        },
+        {
+          "type": "aclnnQuantMatmulWeightNz_QuantBatchMatmulV3_QuantBatchMatmulV3",
+          "count": 212,
+          "total_ms": 223.76368,
+          "pct": 25.539
+        },
+        {
+          "type": "MegaGdnPrefillOp",
+          "count": 48,
+          "total_ms": 79.06748,
+          "pct": 9.024
+        },
+        {
+          "type": "aclnnAdd_AddAiCore_Add",
+          "count": 168,
+          "total_ms": 46.76374,
+          "pct": 5.337
+        },
+        {
+          "type": "RmsNorm",
+          "count": 167,
+          "total_ms": 38.92932,
+          "pct": 4.443
+        },
+        {
+          "type": "aclnnDynamicQuantV2_DynamicQuant_DynamicQuant",
+          "count": 212,
+          "total_ms": 38.58338,
+          "pct": 4.404
+        },
+        {
+          "type": "aclnnMatmul_MatMulV3Common_MatMulV3",
+          "count": 49,
+          "total_ms": 31.0705,
+          "pct": 3.546
+        },
+        {
+          "type": "aclnnFusedInferAttentionScoreV3_FusedInferAttentionScore_FusedInferAttentionScore",
+          "count": 17,
+          "total_ms": 28.3669,
+          "pct": 3.238
+        },
+        {
+          "type": "SwiGlu",
+          "count": 65,
+          "total_ms": 25.94568,
+          "pct": 2.961
+        },
+        {
+          "type": "aclnnMatmul_MatMulCommon_MatMulV2",
+          "count": 48,
+          "total_ms": 11.01946,
+          "pct": 1.258
+        }
+      ]
+    }
+  ]
+}

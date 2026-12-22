@@ -1,5 +1,7 @@
 """Tensor-parallel text decoder and one-layer Qwen multi-token proposer."""
 
+import os
+
 import torch
 import torch.distributed as dist
 import torch.nn.functional as F
@@ -93,6 +95,7 @@ class Model:
         ssm_dtype=torch.float32,
         nz=True,
         kv_tokens=None,
+        mtp_prefill_kv=None,
     ):
         self.rank = dist.get_rank() if dist.is_initialized() else 0
         self.tp = dist.get_world_size() if dist.is_initialized() else 1
@@ -127,14 +130,24 @@ class Model:
             self.norm = RMS(w, "norm")
         head = "embed_tokens" if getattr(c, "tie_word_embeddings", False) else "lm_head"
         self.head = w.project((head, 0))
+        self.draft_head = self.head.proposal_head(nz=nz) if draft else None
         self.draft = draft
         self.graphs = {}
+        self.mtp_kv = None
         if draft:
             self.h_norm = RMS(w, "mtp.pre_fc_norm_hidden")
             self.e_norm = RMS(w, "mtp.pre_fc_norm_embedding")
             self.fc = w.project(("mtp.fc",))
             self.predictor = Layer(w, "mtp.layers.0.", "full_attention", self.layout)
             self.mtp_norm = RMS(w, "mtp.norm")
+            if mtp_prefill_kv is None:
+                mtp_prefill_kv = os.getenv("QWEN_MTP_PREFILL_KV", "0") == "1"
+            if mtp_prefill_kv:
+                # Repack once. Slicing the packed QKV matrix would break NZ layout.
+                p = "mtp.layers.0.self_attn."
+                self.mtp_kv = w.project(
+                    (p + "k_proj", 0, None, True), (p + "v_proj", 0, None, True)
+                )
 
     def forward(self, b):
         x = F.embedding(b.ids, self.embed)
@@ -144,8 +157,10 @@ class Model:
             x = layer(x, b)
         return self.norm(x)
 
-    def top1(self, h):
-        values, ids = self.head(h).max(-1)
+    def top1(self, h, *, proposal=False):
+        # Target prefill, verification and target graphs always use self.head.
+        head = self.draft_head if proposal else self.head
+        values, ids = head(h).max(-1)
         if self.tp == 1:
             return ids
         # Transfer two scalars per position per rank instead of the full vocabulary.
@@ -157,25 +172,39 @@ class Model:
         winner = tokens.gather(0, ranks).long() + ranks * (self.cfg.vocab_size // self.tp)
         return winner.reshape(ids.shape)
 
-    def predict_step(self, h, b, last):
+    def predict_step(self, h, b, last, *, kv_prefill=False):
         x = self.fc(torch.cat((self.e_norm(F.embedding(b.ids, self.embed)), self.h_norm(h)), -1))
+        if kv_prefill:
+            # A single-layer MTP reads earlier tokens only through its KV cache.
+            # Preserve the full FC shape and exactly the same shifted embeddings.
+            n = b.ids.size(1) - int(last is not None)
+            if n:
+                prefix = b if last is None else Batch(self.layout, b.ids[:, :n], b.rows, b.starts)
+                kv = self.mtp_kv(self.predictor.pre(x[:, :n]))
+                self.predictor.attn.write_kv(*kv.chunk(2, -1), prefix)
+            if last is None:
+                return None, None
+            if n:
+                b = Batch(self.layout, b.ids[:, -1:], b.rows, [end - 1 for end in b.lengths])
+                x = x[:, -1:].contiguous()
         y = self.predictor(x, b)
         if last is None:
             return None, None
         if b.ids.size(1) > 1:
             y = y.gather(1, last[:, None, None].expand(-1, 1, y.size(-1)))
         y = self.mtp_norm(y)
-        return y, self.top1(y)
+        return y, self.top1(y, proposal=True)
 
-    def propose(self, hidden, shifted, rows, starts, counts, *, prime_only=False):
+    def propose(self, hidden, shifted, rows, starts, counts, *, prime_only=False, prefill=False):
         # Overwrite speculative KV from the previous step with verified target features.
         # A row accepting m tokens reads position m-1. Later draft columns are invisible.
         b = Batch(self.layout, shifted, rows, starts)
         last = None if prime_only else torch.tensor(counts, device=self.device) - 1
         graph = self.graphs.get(("draft", *shifted.shape))
-        if graph is not None and not prime_only:
+        kv_prefill = prefill and self.mtp_kv is not None
+        if graph is not None and not prime_only and not kv_prefill:
             return graph.replay(b, hidden, last, counts)
-        h, ids = self.predict_step(hidden, b, last)
+        h, ids = self.predict_step(hidden, b, last, kv_prefill=kv_prefill)
         if prime_only:
             return None
         draft = [ids]
@@ -224,7 +253,13 @@ class Runner:
         if m.draft:
             shifted = torch.cat((ids[:, 1:], token), 1)
             drafts = m.propose(
-                h, shifted, rows, starts, [ids.size(1)] * len(rows), prime_only=next_ids is not None
+                h,
+                shifted,
+                rows,
+                starts,
+                [ids.size(1)] * len(rows),
+                prime_only=next_ids is not None,
+                prefill=True,
             )
             if drafts is not None:
                 pending = torch.cat((token, drafts), 1)

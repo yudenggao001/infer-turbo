@@ -1,6 +1,7 @@
 """Read only the text tower, slice on the host and pack local projections once."""
 
 import json
+import os
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -96,6 +97,42 @@ class Projection:
 
     def __call__(self, x):
         return linear(x, self.weight, self.scale)
+
+    @torch.no_grad()
+    def proposal_head(self, *, nz=True):
+        """Optionally prequantize this rank's vocabulary for drafting only."""
+        if os.getenv("QWEN_MTP_INT8", "0") != "1" or self.scale is not None:
+            return self
+        weight = self.weight
+        npu = weight.device.type == "npu"
+        if npu:
+            import torch_npu
+
+        codes = torch.empty_like(weight, dtype=torch.int8)
+        scales = torch.empty(
+            weight.size(0), device=weight.device, dtype=torch.bfloat16 if npu else torch.float32
+        )
+        # Each vocabulary row is one output channel. Bound scratch space and
+        # never modify the floating target head, including tied embeddings.
+        for start in range(0, weight.size(0), 4096):
+            rows = slice(start, start + 4096)
+            if npu:
+                q, step = torch_npu.npu_dynamic_quant(
+                    weight[rows].contiguous(), dst_type=torch.int8
+                )
+            else:
+                block = weight[rows].float()
+                step = block.abs().amax(-1) / 127
+                step = torch.where(step == 0, 1.0, step)
+                q = (block / step[:, None]).round().clamp(-127, 127).to(torch.int8)
+            codes[rows].copy_(q)
+            scales[rows].copy_(step.flatten())
+            del q, step
+        if npu:
+            # Release [vocab/TP, hidden] storage before the optional NZ cast.
+            # pack_weight sees a contiguous transpose and can reuse it directly.
+            codes = codes.t().contiguous().t()
+        return Projection(codes, scales, nz=nz)
 
 
 class Weights:

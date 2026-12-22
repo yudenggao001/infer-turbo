@@ -11,7 +11,7 @@ import torch.multiprocessing as mp
 from safetensors.torch import load_file, save_file
 
 from qwen_engine.attention import Batch
-from qwen_engine.model import Model
+from qwen_engine.model import Model, Runner
 from qwen_engine.weights import Weights
 from tests.tiny import tiny
 
@@ -33,6 +33,56 @@ def _run(model):
     return torch.cat(logits, 1), torch.cat(winners, 1), attn.k[:, :5], attn.v[:, :5]
 
 
+def _compare_mtp_prefill(path, *, pooled, final):
+    options = {"draft": 5, "slots": 2, "max_length": 240, "kv_tokens": 512 if pooled else None}
+    full = Runner(Model(path, mtp_prefill_kv=False, **options))
+    fast = Runner(Model(path, mtp_prefill_kv=True, **options))
+    for runner in (full, fast):
+        if pooled:
+            runner.model.layout.blocks.copy_(torch.tensor([[2, 0], [1, 3]], dtype=torch.int32))
+        attn = runner.model.predictor.attn
+        attn.k.zero_()
+        attn.v.zero_()
+
+    # Unequal starts, reversed slots, a chunk crossing page boundaries, and a
+    # prompt tail whose width may coincide with the captured verify graph.
+    widths = []
+    mlp = fast.model.predictor.mlp
+
+    def observe(x):
+        widths.append(x.size(1))
+        return mlp(x)
+
+    fast.model.predictor.mlp = observe
+    fast.model.graphs[("draft", 2, 6)] = object()
+    ids = (torch.arange(320).view(2, 160) % 125) + 3
+    for rows, starts, block, nxt in [
+        ([1], [0], ids[:1, :3], ids[:1, 3:4]),
+        ([1, 0], [3, 0], ids[:, 3:124], ids[:, 124:125]),
+        ([1, 0], [124, 121], ids[:, 124:133], ids[:, 133:134]),
+        ([1, 0], [133, 130], ids[:, 133 : 133 + final], None),
+    ]:
+        assert full.prefill(rows, block, starts, nxt) == fast.prefill(rows, block, starts, nxt)
+        normal, compact = full.model.predictor.attn, fast.model.predictor.attn
+        torch.testing.assert_close(compact.k, normal.k)
+        torch.testing.assert_close(compact.v, normal.v)
+        assert widths == ([] if nxt is not None else [1] * 5)
+    fast.model.graphs.clear()
+    torch.testing.assert_close(fast.pending, full.pending)
+    for _ in range(3):
+        assert fast.decode([0, 1]) == full.decode([0, 1])
+        torch.testing.assert_close(fast.pending, full.pending)
+
+
+@pytest.mark.parametrize("pooled", [False, True])
+@pytest.mark.parametrize("final", [1, 6])
+def test_mtp_prefill(tmp_path, pooled, final, monkeypatch):
+    path = tiny(tmp_path, mtp=True, quant=pooled)
+    monkeypatch.setenv("QWEN_MTP_PREFILL_KV", "1")
+    assert Model(path, draft=5).mtp_kv is not None
+    _compare_mtp_prefill(path, pooled=pooled, final=final)
+
+
 def _worker(rank, rendezvous, paths, backend="gloo"):
     torch.set_num_threads(1)
     expected = [_run(Model(path, slots=2, max_length=16)) for path in paths]
@@ -41,6 +91,7 @@ def _worker(rank, rendezvous, paths, backend="gloo"):
     )
     try:
         for path, (ref, ids, k, v) in zip(paths, expected):
+            _compare_mtp_prefill(path, pooled=True, final=6)
             model = Model(path, slots=2, max_length=16)
             actual, top1, local_k, local_v = _run(model)
             torch.testing.assert_close(top1, actual.argmax(-1))
@@ -92,9 +143,9 @@ def test_two_ranks(tmp_path):
                 raise
             target, workers = _threaded, 1
     paths = [
-        tiny(tmp_path / "replicated"),
-        tiny(tmp_path / "sharded", kv=2, moe=True),
-        tiny(tmp_path / "w8a8", quant=True, moe=True),
+        tiny(tmp_path / "replicated", mtp=True),
+        tiny(tmp_path / "sharded", kv=2, moe=True, mtp=True),
+        tiny(tmp_path / "w8a8", quant=True, moe=True, mtp=True),
     ]
     mp.spawn(target, args=((tmp_path / "pg").as_uri(), paths), nprocs=workers)
 

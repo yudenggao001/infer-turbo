@@ -174,14 +174,10 @@ class Attention:
             results.append(torch.cat(blocks))
         return torch.stack(results)
 
-    def __call__(self, x, b):
-        qg, k, v = self.qkv(x).split(
-            (self.heads * 2 * self.d, self.kv * self.d, self.kv * self.d), -1
-        )
-        q, gate = qg.unflatten(-1, (self.heads, 2 * self.d)).chunk(2, -1)
-        q = b.rope(self.qnorm(q))
+    def write_kv(self, k, v, b):
+        """Append projected keys and values, even when no query consumes them yet."""
         k = b.rope(self.knorm(k.unflatten(-1, (self.kv, self.d))))
-        if x.device.type == "npu":
+        if k.device.type == "npu":
             import torch_npu
 
             torch_npu.npu_scatter_pa_kv_cache(
@@ -195,6 +191,14 @@ class Attention:
         else:
             self.k.flatten(0, 1).index_copy_(0, b.offsets, k.flatten(0, 1))
             self.v.flatten(0, 1).index_copy_(0, b.offsets, v.reshape(-1, self.kv, self.d))
+
+    def __call__(self, x, b):
+        qg, k, v = self.qkv(x).split(
+            (self.heads * 2 * self.d, self.kv * self.d, self.kv * self.d), -1
+        )
+        q, gate = qg.unflatten(-1, (self.heads, 2 * self.d)).chunk(2, -1)
+        q = b.rope(self.qnorm(q))
+        self.write_kv(k, v, b)
         if self.indexer:
             out = self.indexer(x, q, self.k, self.v, b.rows, b.starts)
         elif x.device.type == "npu":

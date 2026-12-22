@@ -28,6 +28,14 @@ def traces(paths):
             yield path
 
 
+def task_type(kind, name):
+    # CANN Level0 often exports a literal N/A in Type, even for ACL graphs.
+    op = name if kind in ("", "N/A") else kind
+    if op.lower().startswith("hcom_"):
+        return op.split("__")[0].rstrip("_")
+    return op
+
+
 def summarize(path):
     times, counts = Counter(), Counter()
     communication = 0.0
@@ -48,7 +56,7 @@ def summarize(path):
             except (ValueError, IndexError):
                 skipped += 1
                 continue
-            op = row[kind].strip() or row[name].strip()
+            op = task_type(row[kind].strip(), row[name].strip())
             counts[op] += 1
             times[op] += us
             if row[core].strip().upper() == "COMMUNICATION" or re.search(
