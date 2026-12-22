@@ -19,6 +19,16 @@ from tests.coalesce_ab import Arrivals, checked_trial, report
 from tests.s4pack_replay import MODES, env, settings
 from tests.stream_profile import continuous
 
+ORDERED = {
+    "control": ("shortest", "fifo", 0, 2, 1, True, False),
+    "prefill": ("shortest", "fifo", 0, 2, 1, True, True),
+    "hold": ("shortest", "fifo", 0, 2, 1, False, True),
+    "fair": ("tier", "tier", 64, 1, 2, False, True),
+    "tier": ("tier", "tier", 32, 2, 1, False, True),
+    "fairbase": ("tier", "tier", 64, 1, 2, False, False),
+    "tierbase": ("tier", "tier", 32, 2, 1, False, False),
+}
+
 
 class Drive:
     """Replay relative first arrivals. A completed slot reopens after one owner step."""
@@ -137,6 +147,13 @@ def run(args, device):
     capture(m, list(range(1, n + 1)))
     if any(("prefill_draft", i, 7) not in m.graphs for i in range(1, n + 1)):
         raise RuntimeError("Missing prefill graph")
+    ops = [
+        (l.attn, l.attn.prefill_qk)
+        for l in m.layers
+        if getattr(l.attn, "prefill_qk", None) is not None
+    ]
+    if args.ordered and len(ops) != 16:
+        raise ValueError("Enable prefill QK")
     tokenizer = Tokenizer.from_file(str(args.model / "tokenizer.json")) if not m.rank else None
     warm = [{"prompt": r["prompt"][:32], "max_tokens": 8, "ignore_eos": True} for r in rows[:n]]
     for number in selected:
@@ -144,8 +161,21 @@ def run(args, device):
         baseline = None
         reference = None
         for mode in args.modes:
-            os.environ.update(settings("control" if mode == "lower" else mode))
-            m.overlap_threshold = 2048 if mode == "lower" else 4096
+            if args.ordered:
+                initial, refill, cap, burst, first, pair, pre = ORDERED[mode]
+                os.environ.update(QWEN_DECODE_BURST=str(burst), QWEN_DECODE_FIRST_ROUNDS=str(first))
+                for layer, op in ops:
+                    layer.prefill_qk = op if pre else None
+                os.environ.update(settings("both" if pair else "hold"))
+                os.environ.update(
+                    QWEN_COALESCE_ORDER=initial,
+                    QWEN_REFILL_ORDER=refill,
+                    QWEN_BURST_MAX_TOKENS=str(cap),
+                )
+                m.overlap_threshold = 4096
+            else:
+                os.environ.update(settings("control" if mode == "lower" else mode))
+                m.overlap_threshold = 2048 if mode == "lower" else 4096
             driver = Drive(flow, args.lag)
             runner = Runner(m)
             dispatch = Dispatch(runner)
@@ -200,10 +230,21 @@ def main():
     p.add_argument("--rounds", nargs="+", type=int)
     p.add_argument("--lag", type=int, choices=(0, 1), default=1)
     p.add_argument("--audit-last", action="store_true")
+    p.add_argument("--modes", nargs="+", choices=sorted(set(MODES) | set(ORDERED) | {"lower"}))
     p.add_argument(
-        "--modes", nargs="+", choices=[*MODES, "lower"], default=["control", "both", "control"]
+        "--ordered",
+        action="store_true",
+        help="Replay output-budget scheduling with optional prefill QK",
     )
     args = p.parse_args()
+    if args.modes is None:
+        args.modes = (
+            ["control", "prefill", "hold", "fair", "tier", "fairbase", "tierbase", "control"]
+            if args.ordered
+            else ["control", "both", "control"]
+        )
+    if set(args.modes) - (set(ORDERED) if args.ordered else set(MODES) | {"lower"}):
+        p.error("Choose modes for the requested scheduling experiment")
     if args.modes[0] != "control":
         p.error("The first mode must be control")
     import torch_npu  # noqa: F401

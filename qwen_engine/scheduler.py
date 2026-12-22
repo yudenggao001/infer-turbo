@@ -263,11 +263,14 @@ class Scheduler:
         if not isfinite(self.coalesce) or not 0 <= self.coalesce < TIMEOUT_MAX:
             raise ValueError("QWEN_COALESCE_MS must be a finite nonnegative queue timeout")
         self.initial_order = os.getenv("QWEN_COALESCE_ORDER", "fifo")
-        if self.initial_order not in ("fifo", "shortest"):
-            raise ValueError("QWEN_COALESCE_ORDER must be fifo or shortest")
+        if self.initial_order not in ("fifo", "shortest", "tier"):
+            raise ValueError("QWEN_COALESCE_ORDER must be fifo, shortest or tier")
         self.burst = int(os.getenv("QWEN_DECODE_BURST", "0"))
         if self.burst < 0:
             raise ValueError("QWEN_DECODE_BURST must be nonnegative")
+        self.burst_cap = int(os.getenv("QWEN_BURST_MAX_TOKENS", "0"))
+        if self.burst_cap < 0:
+            raise ValueError("QWEN_BURST_MAX_TOKENS must be nonnegative")
         self.recent = set()
         self.burst_left = 0
         self.first_decode_min = int(os.getenv("QWEN_DECODE_FIRST_MIN_TOKENS", "0"))
@@ -294,16 +297,26 @@ class Scheduler:
         self.priority_pair = int(os.getenv("QWEN_PREFILL_PAIR", "0"))
         if not 0 <= self.refill_rounds <= 2 or self.priority_pair not in (0, 1):
             raise ValueError("QWEN_PREFILL_REFILL must be 0..2 and QWEN_PREFILL_PAIR 0 or 1")
+        self.refill_order = os.getenv("QWEN_REFILL_ORDER", "fifo")
+        if self.refill_order not in ("fifo", "tier"):
+            raise ValueError("QWEN_REFILL_ORDER must be fifo or tier")
+        if self.refill_order != "fifo" and self.priority_pair:
+            raise ValueError("QWEN_REFILL_ORDER cannot be combined with pair priority")
+        self.refill_guard = None
         self.refill_pending = False
         self.refill_used = 0
         self.protected_head = False
         self.fixed_tile = int(os.getenv("QWEN_PREFILL_FIXED_TILE", "0"))
-        if (self.refill_rounds or self.priority_pair) and (not self.balance or self.fixed_tile):
+        if (self.refill_rounds or self.priority_pair or self.refill_order != "fifo") and (
+            not self.balance or self.fixed_tile
+        ):
             raise ValueError("Refill scheduling needs balanced prefill without fixed tiling")
         if not 0 <= self.fixed_tile <= chunk or self.fixed_tile % 128:
             raise ValueError("QWEN_PREFILL_FIXED_TILE must be 0 or a multiple of 128 up to --chunk")
 
     def _release(self, row):
+        if self.refill_guard is self.live[row]:
+            self.refill_guard = None
         self.recent.discard(row)
         self.decode_rounds[row] = 0
         del self.live[row]
@@ -315,7 +328,13 @@ class Scheduler:
             item = self.live[row]
             if item.generated:
                 self.decode_rounds[row] += 1
-            if self.burst and not item.generated:
+            # All live rows share the decode passes, but only qualifying
+            # fresh requests may keep those passes alive after cancellation.
+            if (
+                self.burst
+                and not item.generated
+                and (not self.burst_cap or item.limit <= self.burst_cap)
+            ):
                 self.recent.add(row)
                 self.burst_left = self.burst
             emit = []
@@ -391,7 +410,36 @@ class Scheduler:
         self._emit(rows, output)
         return True
 
+    def _priority(self, order, size, limit):
+        # Three short prompts can share one dispatch. Within a tier, prefer
+        # a smaller generation budget, then a shorter prompt. Ties are FIFO.
+        if order == "tier":
+            return size * 3 > self.chunk, limit, size
+        return size
+
     def _prefill(self, waiting, remaining):
+        if self.refill_order != "fifo":
+            # A fresh, oversubscribed queue may skip one head, once. Keep
+            # its request identity across arrivals and clear it on release.
+            old = waiting[0]
+            guard = self.refill_guard
+            self.refill_guard = None
+            if (
+                guard is not self.live[old]
+                and len(waiting) > 1
+                and max(remaining.values()) <= self.chunk < sum(remaining.values())
+                and not any(self.live[r].offset for r in waiting)
+            ):
+                head = min(
+                    waiting,
+                    key=lambda r: self._priority(
+                        self.refill_order, remaining[r], self.live[r].limit
+                    ),
+                )
+                if head != old:
+                    self.refill_guard = self.live[old]
+                    waiting = [head] + [r for r in waiting if r != head]
+
         if self.fixed_tile:
             # A long prompt always owns a single-row dispatch, including
             # its final remainder. This fixes the overlap split, attention
@@ -433,6 +481,7 @@ class Scheduler:
             and waiting
             and self.refill_used < self.refill_rounds
             and not self.protected_head
+            and self.refill_guard is not self.live[waiting[0]]
             and len(self.live) < self.slots
             and self.deferred is None
             and (not self.pool or self.pool.free)
@@ -482,7 +531,8 @@ class Scheduler:
     def step(self, *, block=False):
         # Only an empty scheduler may start a cohort. A deferred request
         # already waited for pages and must take priority without another wait.
-        idle = not self.live and self.deferred is None
+        deferred = self.deferred
+        idle = not self.live and deferred is None
         deadline = None
         for row, job in list(self.live.items()):
             if job.cancel.is_set():
@@ -514,15 +564,26 @@ class Scheduler:
             for row, job in list(self.live.items()):
                 if job.cancel.is_set():
                     self._release(row)
-        if idle and self.initial_order == "shortest" and len(self.live) > 1:
+        if idle and self.initial_order != "fifo" and len(self.live) > 1:
             # Page reservations and slot identities remain FIFO. Establish one
             # stable order for this cohort only. All refills append behind it.
-            self.live = dict(sorted(self.live.items(), key=lambda item: len(item[1].prompt)))
+            self.live = dict(
+                sorted(
+                    self.live.items(),
+                    key=lambda t: self._priority(self.initial_order, len(t[1].prompt), t[1].limit),
+                )
+            )
         if changed and self.pool:
             self.dispatch.update_blocks(self.pool.table)
         decoding = [r for r, j in self.live.items() if j.generated]
         remaining = {r: len(j.prompt) - j.offset for r, j in self.live.items() if not j.generated}
         waiting = list(remaining)
+        if self.refill_order != "fifo" and waiting:
+            head = self.live[waiting[0]]
+            # Honor the initial cohort's order for its first dispatch. A
+            # head that already waited for pages gets the same protection.
+            if idle or head is deferred:
+                self.refill_guard = head
         # Once a prompt completes, let its first few decode steps run before
         # another large prefill. All ready rows share these steps. Only a
         # completed prefill can replenish the budget, so waiting jobs progress.
