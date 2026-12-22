@@ -13,8 +13,8 @@ from vllm_ascend.worker.worker import NPUWorker
 
 class TurboNPUWorker(NPUWorker):
     def load_model(self) -> None:
-        if os.getenv("INFER_TURBO_ENABLE_SPECPILOT_TREE") == "1":
-            from .tree_decode import install
+        if os.getenv("INFER_TURBO_ENABLE_SPECPILOT_NATIVE") == "1":
+            from .native_tree import install
 
             install()
         if (self.vllm_config.additional_config or {}).get("lm_head_quantization") is None:
