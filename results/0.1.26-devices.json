@@ -1,0 +1,113 @@
+{
+  "measured_code": "fac6d6c",
+  "scope": "S2, TP4, single diagnostic round, 4 warmups excluded. HTTP stats include host trace. NPU event intervals in Runner.prefill, averaged by request over all four ranks, then by probe type. Coarse, detailed, detailed, coarse repeated 8 times. Late includes only requests 13..32. The compact layer includes its two waits. Not a new release measurement.",
+  "http": {
+    "round": 1,
+    "initial_admitted": 4,
+    "first_dispatch_ms": 28.377,
+    "prefill_calls": 32,
+    "prefill_host_ms": 36815.32,
+    "decode_calls": 525,
+    "decode_host_ms": 17045.972,
+    "refill_decodes": 0,
+    "pair_reorders": 0,
+    "wall_s": 54.07465340895578,
+    "effective_tok_s": 177.5323445422224,
+    "output_tokens": 9600,
+    "request_count": 32,
+    "same_output": 32,
+    "mean_ttft_ms": 1440.7302241161233,
+    "mean_tpot_ms": 17.7288562689953,
+    "repetitive": 0,
+    "outside_dispatch_ms": 213.36140895578137,
+    "prefill_ms_by_octet": [
+      1150.583625,
+      1151.326125,
+      1150.515625,
+      1149.489625
+    ],
+    "decode_by_width": {
+      "8": 504,
+      "32": 21
+    }
+  },
+  "prefill": {
+    "coarse": {
+      "requests": 16,
+      "means": {
+        "device_ms": 1145.6334319412708,
+        "host_ms": 1145.651324453125,
+        "rs_ms": 1128.8372854366899,
+        "head_ms": 1.2000179290771484,
+        "stage_ms": 0.07399177551269531,
+        "graph_ms": 7.865964889526367,
+        "post_ms": 3.026135951280594,
+        "host_rs_submit_ms": 631.808683421875,
+        "resolve_ms": 0.11103439062499999,
+        "skew_ms": 0.147944
+      },
+      "late_device_ms": 1145.777112007141,
+      "device_ms_per_request": [
+        1147.0333117246628,
+        1146.1653144359589,
+        1145.859968304634,
+        1142.8405897021294,
+        1146.674357175827,
+        1143.79024964571,
+        1145.53322827816,
+        1146.0512299537659,
+        1146.0704033970833,
+        1146.1113067269325,
+        1147.2373531460762,
+        1145.4827556610107,
+        1146.8385553956032,
+        1144.9775094985962,
+        1143.9910922646523,
+        1145.4776857495308
+      ]
+    },
+    "lanes": {
+      "requests": 16,
+      "means": {
+        "device_ms": 1146.4989447668195,
+        "host_ms": 1146.4508969375,
+        "rs_ms": 1129.7228439375758,
+        "main_ms": 1121.0388870313764,
+        "wait_ms": 8.683956906199455,
+        "head_ms": 1.1996803283691406,
+        "stage_ms": 0.07395553588867188,
+        "graph_ms": 7.862541198730469,
+        "post_ms": 3.0648493841290474,
+        "host_rs_submit_ms": 637.76348665625,
+        "resolve_ms": 2.990733265625,
+        "compact_ms": 7.24152946472168,
+        "skew_ms": 0.7135451875000001,
+        "lane_gdn_ms": 429.69172816723585,
+        "lane_wait_ms": 3.8675582855939865,
+        "lane_max_wait_ms": 1.1232557147741318,
+        "lane_mlp_ms": 440.6284565627575,
+        "lane_fia_ms": 248.28894448280334,
+        "lane_main_ms": 1118.6091292127967
+      },
+      "late_device_ms": 1145.9290285110474,
+      "device_ms_per_request": [
+        1147.4399641156197,
+        1144.1362810730934,
+        1147.2205680012703,
+        1146.639541208744,
+        1154.2149406075478,
+        1145.0415361523628,
+        1146.6900145411491,
+        1145.5473811030388,
+        1144.3340517878532,
+        1146.3034574389458,
+        1147.9416399002075,
+        1148.0855376720428,
+        1143.3258988261223,
+        1144.8353498578072,
+        1146.2535366415977,
+        1145.9734173417091
+      ]
+    }
+  }
+}

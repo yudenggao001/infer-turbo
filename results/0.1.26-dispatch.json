@@ -1,0 +1,242 @@
+{
+  "measured_code": "fac6d6c",
+  "scope": "Independent QwenInfer HTTP diagnostics. Standard service launch pins only the dispatch thread. Startup also binds before importing torch. Same per-rank CPU ranges, no other service options changed. Two rounds per process, dispatch first, then startup. Host timings include device waits. Output equality refers to this version's untraced single HTTP round.",
+  "cases": {
+    "S2": {
+      "dispatch": [
+        {
+          "round": 1,
+          "initial_admitted": 1,
+          "first_dispatch_ms": 28.164,
+          "prefill_calls": 32,
+          "prefill_host_ms": 37667.517,
+          "decode_calls": 529,
+          "decode_host_ms": 17240.425,
+          "refill_decodes": 0,
+          "pair_reorders": 0,
+          "wall_s": 55.12356340419501,
+          "effective_tok_s": 174.15419844337242,
+          "output_tokens": 9600,
+          "request_count": 32,
+          "same_output": 32,
+          "mean_ttft_ms": 1504.0088144596666,
+          "mean_tpot_ms": 17.961409930326667,
+          "repetitive": 0,
+          "outside_dispatch_ms": 215.62140419501156,
+          "prefill_ms_by_octet": [
+            1151.355625,
+            1174.599875,
+            1188.430625,
+            1194.0535
+          ],
+          "decode_by_width": {
+            "8": 510,
+            "32": 19
+          }
+        },
+        {
+          "round": 2,
+          "initial_admitted": 2,
+          "first_dispatch_ms": 22.315,
+          "prefill_calls": 32,
+          "prefill_host_ms": 37984.785,
+          "decode_calls": 527,
+          "decode_host_ms": 17163.498,
+          "refill_decodes": 0,
+          "pair_reorders": 0,
+          "wall_s": 55.363283668179065,
+          "effective_tok_s": 173.40011942820786,
+          "output_tokens": 9600,
+          "request_count": 32,
+          "same_output": 32,
+          "mean_ttft_ms": 1525.2414382412098,
+          "mean_tpot_ms": 17.980759399177984,
+          "repetitive": 0,
+          "outside_dispatch_ms": 215.0006681790619,
+          "prefill_ms_by_octet": [
+            1198.724625,
+            1225.181125,
+            1164.537625,
+            1159.65475
+          ],
+          "decode_by_width": {
+            "8": 506,
+            "32": 21
+          }
+        }
+      ],
+      "startup": [
+        {
+          "round": 1,
+          "initial_admitted": 3,
+          "first_dispatch_ms": 17.544,
+          "prefill_calls": 32,
+          "prefill_host_ms": 41692.851,
+          "decode_calls": 526,
+          "decode_host_ms": 16860.045,
+          "refill_decodes": 0,
+          "pair_reorders": 0,
+          "wall_s": 58.743835824076086,
+          "effective_tok_s": 163.4214018429054,
+          "output_tokens": 9600,
+          "request_count": 32,
+          "same_output": 32,
+          "mean_ttft_ms": 1645.6676501402399,
+          "mean_tpot_ms": 19.01587303751226,
+          "repetitive": 0,
+          "outside_dispatch_ms": 190.93982407608564,
+          "prefill_ms_by_octet": [
+            1279.873125,
+            1316.116125,
+            1313.081875,
+            1302.53525
+          ],
+          "decode_by_width": {
+            "8": 507,
+            "32": 19
+          }
+        },
+        {
+          "round": 2,
+          "initial_admitted": 3,
+          "first_dispatch_ms": 27.613,
+          "prefill_calls": 32,
+          "prefill_host_ms": 41829.404,
+          "decode_calls": 529,
+          "decode_host_ms": 16959.091,
+          "refill_decodes": 0,
+          "pair_reorders": 0,
+          "wall_s": 58.97710951603949,
+          "effective_tok_s": 162.7750169307496,
+          "output_tokens": 9600,
+          "request_count": 32,
+          "same_output": 32,
+          "mean_ttft_ms": 1670.377977687167,
+          "mean_tpot_ms": 19.01746558237285,
+          "repetitive": 0,
+          "outside_dispatch_ms": 188.61451603948808,
+          "prefill_ms_by_octet": [
+            1312.3854999999999,
+            1307.776,
+            1305.221375,
+            1303.292625
+          ],
+          "decode_by_width": {
+            "8": 510,
+            "32": 19
+          }
+        }
+      ]
+    },
+    "S4": {
+      "dispatch": [
+        {
+          "round": 1,
+          "initial_admitted": 8,
+          "first_dispatch_ms": 43.842,
+          "prefill_calls": 15,
+          "prefill_host_ms": 13648.18,
+          "decode_calls": 169,
+          "decode_host_ms": 5131.5,
+          "refill_decodes": 1,
+          "pair_reorders": 0,
+          "wall_s": 18.917048286180943,
+          "effective_tok_s": 137.38929883149848,
+          "output_tokens": 2599,
+          "request_count": 24,
+          "same_output": 24,
+          "mean_ttft_ms": 2379.656858955665,
+          "mean_tpot_ms": 42.9259744045738,
+          "repetitive": 0,
+          "outside_dispatch_ms": 137.36828618094296,
+          "quality_pct": 63.19146953049973,
+          "prefill_by_batch": {
+            "3": 2,
+            "1": 8,
+            "2": 5
+          }
+        },
+        {
+          "round": 2,
+          "initial_admitted": 8,
+          "first_dispatch_ms": 44.211,
+          "prefill_calls": 15,
+          "prefill_host_ms": 13562.666,
+          "decode_calls": 168,
+          "decode_host_ms": 5099.264,
+          "refill_decodes": 1,
+          "pair_reorders": 0,
+          "wall_s": 18.78995386697352,
+          "effective_tok_s": 138.31859398910908,
+          "output_tokens": 2599,
+          "request_count": 24,
+          "same_output": 24,
+          "mean_ttft_ms": 2362.296733423136,
+          "mean_tpot_ms": 42.688545766892375,
+          "repetitive": 0,
+          "outside_dispatch_ms": 128.02386697351994,
+          "quality_pct": 63.19146953049973,
+          "prefill_by_batch": {
+            "3": 2,
+            "1": 8,
+            "2": 5
+          }
+        }
+      ],
+      "startup": [
+        {
+          "round": 1,
+          "initial_admitted": 8,
+          "first_dispatch_ms": 34.48,
+          "prefill_calls": 15,
+          "prefill_host_ms": 13577.814,
+          "decode_calls": 168,
+          "decode_host_ms": 5062.55,
+          "refill_decodes": 1,
+          "pair_reorders": 0,
+          "wall_s": 18.768063634634018,
+          "effective_tok_s": 138.4799226279201,
+          "output_tokens": 2599,
+          "request_count": 24,
+          "same_output": 23,
+          "mean_ttft_ms": 2361.2843949813396,
+          "mean_tpot_ms": 42.27952471775404,
+          "repetitive": 0,
+          "outside_dispatch_ms": 127.69963463401746,
+          "quality_pct": 63.19146953049973,
+          "prefill_by_batch": {
+            "3": 2,
+            "1": 8,
+            "2": 5
+          }
+        },
+        {
+          "round": 2,
+          "initial_admitted": 8,
+          "first_dispatch_ms": 32.46,
+          "prefill_calls": 15,
+          "prefill_host_ms": 13514.258,
+          "decode_calls": 168,
+          "decode_host_ms": 4952.94,
+          "refill_decodes": 1,
+          "pair_reorders": 0,
+          "wall_s": 18.603938478045166,
+          "effective_tok_s": 139.7016015220178,
+          "output_tokens": 2599,
+          "request_count": 24,
+          "same_output": 24,
+          "mean_ttft_ms": 2347.076161240693,
+          "mean_tpot_ms": 41.81566971348742,
+          "repetitive": 0,
+          "outside_dispatch_ms": 136.74047804516613,
+          "quality_pct": 63.19146953049973,
+          "prefill_by_batch": {
+            "3": 2,
+            "1": 8,
+            "2": 5
+          }
+        }
+      ]
+    }
+  }
+}
