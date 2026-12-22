@@ -1,5 +1,5 @@
 <!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>QwenInfer 推理框架设计</title><style>*{box-sizing:border-box}html{font-size:17px;scroll-behavior:smooth}body{margin:0;color:#1d344a;background:#edf3f6;font-family:"Microsoft YaHei","PingFang SC",sans-serif;line-height:1.83}main{background:white;max-width:1040px;margin:26px auto 64px;padding:52px 80px;border-top:7px solid #0a756a}h1,h2,h3,h4{color:#173854;line-height:1.37;break-after:avoid;margin:1.5em 0 .6em;text-wrap:balance}h1{font-size:2.22rem;margin:0 0 14px}h2{font-size:1.64rem;padding-top:1em;border-top:1px solid #aec5d2}h3{font-size:1.34rem}h4,.lead{font-size:1.16rem;color:#006a60;font-weight:700}p{margin:.7em 0}a{color:#005f8b;text-decoration:underline;text-underline-offset:3px}a:hover{color:#a44718}.note,figcaption{font-size:.88em;color:#455f73}nav{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}nav a{padding:6px 0;font-weight:600}.scroll{overflow-x:auto;margin:20px 0}table{border-collapse:collapse;line-height:1.52;font-size:.91rem;width:100%}td,th{text-align:left;vertical-align:top;padding:10px 12px;border-bottom:1px solid #c0cfda;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}th{background:#e0ecf4;color:#173854}td:first-child{color:#006456;font-weight:600;min-width:4.5em}tr:nth-child(even){background:#f5f8fa}tr{break-inside:avoid}figure{margin:18px 0;break-inside:avoid}figcaption{text-align:center;line-height:1.6}img{max-width:100%;display:block;margin:0 auto 8px}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#edf4f8;padding:14px 18px;line-height:1.5;font-size:.9em;break-inside:avoid}code{font-family:Consolas,monospace}p{overflow-wrap:anywhere}h1:target,h2:target,h3:target{color:#007060}h2,h3,h4{scroll-margin-top:15px}@media(max-width:750px){main{padding:28px 18px;margin:0}html{font-size:16px}h1{font-size:1.7rem}nav{grid-template-columns:repeat(2,1fr)}table{min-width:610px}td,th{padding:8px}}@page{size:A4;margin:18mm 19mm}@media print{*{print-color-adjust:exact}main{padding:0;margin:0;border:0}body{background:white;line-height:1.56}html{font-size:11pt}h1{font-size:21pt}h2,h3,h4{padding-top:0;border:0;margin:10pt 0 5pt}.sheet>:first-child{margin-top:0}.sheet+.sheet{break-before:page}td,th{padding:4pt 5pt}table{font-size:9.6pt;line-height:1.39;min-width:0}.scroll{overflow:visible;margin:8pt 0}a{text-decoration:none}p{margin:6pt 0}figure{margin:8pt 0}img{width:96%}nav{grid-template-columns:repeat(2,1fr)}pre{padding:8pt}}
-</style></head><body><main>
+@media print{.sheet:nth-child(15) td,.sheet:nth-child(15) th{padding:2pt 4pt}.sheet:nth-child(15) p{margin:5pt 0}}</style></head><body><main>
 <section class="sheet">
 <h1 id="section1">QwenInfer 推理框架设计</h1>
 <p class="lead">面向 Qwen3.6、Qwen3.8 与 Qwen4 的单机推理方案</p>
@@ -12,18 +12,18 @@
 <tr><td>S4</td><td>8 路变长问答</td><td>1.791×</td><td>47.8%</td><td>76.1%</td></tr>
 <tr><td>S5</td><td>单路长输入</td><td>1.969×</td><td>48.4%</td><td>50.0%</td></tr>
 </tbody></table></div>
-<p class="note">版本 0.1.21　·　设计草案，尚未评审　·　2026 年 12 月 22 日　·　作者待确认</p>
+<p class="note">主版 0.1.21，含 0.1.22 验证　·　设计草案，尚未评审　·　2026 年 12 月 22 日　·　作者待确认</p>
 <p class="note">推理代码 <a href="https://github.com/yudenggao001/infer-turbo/blob/530d98343c2684556de53f1190da4f6a4bfb6bce/README.md">530d983</a>　/　正式数据 <a href="https://github.com/yudenggao001/infer-turbo/blob/ccbc6f596dc5d1b2509e4a6cc1cfdddb7a7a7067/results/0.1.21.json">ccbc6f5</a>　/　个人仓 infer-turbo 的 QwenInfer 分支</p>
 <p class="lead">从哪里看出加速原因</p>
-<p class="body">S5 的 8 条串行请求共节省 19.97 秒。首个 token 之前节省 9.33 秒，之后节省 10.63 秒，说明两个阶段都要优化。第 2.1 节拆解时间并列出五组对照，第 4.2 节解释 S4 的 TPOT 为何加速 4.184 倍，而吞吐只有 1.791 倍。</p>
+<p class="body">S5 的 8 条串行请求共节省 19.97 秒。首个 token 之前节省 9.33 秒，之后节省 10.63 秒，说明两个阶段都要优化。第 2.1 节拆解时间并列出五组对照，第 4.2 节解释 S4 的 TPOT 为何加速 4.184 倍，而吞吐只有 1.791 倍。第 4.3 节另列 0.1.22 的实测变化与质量回退。</p>
 <p class="lead">阅读索引</p>
 <nav aria-label="章节目录">
 <a href="#section2">1　需求与场景</a>
 <a href="#section6">2　性能收益与架构</a>
 <a href="#section17">3　模块与特性原理</a>
 <a href="#section32">4　验证与时延明细</a>
-<a href="#section40">5　依赖与风险</a>
-<a href="#section44">工程要求与评审</a>
+<a href="#section44">5　依赖与风险</a>
+<a href="#section48">工程要求与评审</a>
 </nav>
 </section>
 <section class="sheet">
@@ -250,8 +250,40 @@ checkpoint = len(committed) - 1</code></pre>
 <p class="body"><a href="https://github.com/yudenggao001/infer-turbo/blob/ccbc6f596dc5d1b2509e4a6cc1cfdddb7a7a7067/results/0.1.21-teacher.json">固定前缀检查</a>按 0.1.20 的 HTTP 记录定位请求，在本版另核对 S2 首四条的 1,200 个位置和 S5 八条的 2,400 个位置，单步与推测首选相同。<a href="https://github.com/yudenggao001/infer-turbo/blob/ccbc6f596dc5d1b2509e4a6cc1cfdddb7a7a7067/results/0.1.21-s2-s5.json">跨并发配对</a>却显示前四条完整输出不同、后四条一致。分批与分段影响舍入，逐位置通过不能证明跨框架或跨并发逐字一致。</p>
 </section>
 <section class="sheet">
-<h2 id="section40">5 设计依赖</h2>
-<h3 id="section41">5.1 风险识别</h3>
+<h3 id="section40">4.3 后续验证 · 0.1.22</h3>
+<p class="body">0.1.22 继续使用同一份原生存档和冻结输入。本节单独列出新版本，前文的“本版”均指 0.1.21。每项为一轮正式 HTTP 测量。差距按实际输出量不变时还需缩短的整轮用时计算。</p>
+<div class="scroll"><table><thead><tr><th scope="col">场景</th><th scope="col">原生 token/s</th><th scope="col">0.1.22 token/s</th><th scope="col">吞吐倍率</th><th scope="col">任务得分</th><th scope="col">距 2 倍差距</th></tr></thead><tbody>
+<tr><td>S1</td><td>775.98</td><td>1,743.18</td><td>2.246×</td><td>—</td><td>已达到</td></tr>
+<tr><td>S2</td><td>88.28</td><td>169.07</td><td>1.915×</td><td>—</td><td>2.411 s</td></tr>
+<tr><td>S3</td><td>423.17</td><td>1,018.51</td><td>2.407×</td><td>95.31</td><td>已达到</td></tr>
+<tr><td>S4</td><td>69.90</td><td>127.44</td><td>1.823×</td><td>52.58</td><td>1.804 s</td></tr>
+<tr><td>S5</td><td>59.16</td><td>117.74</td><td>1.990×</td><td>—</td><td>0.098 s</td></tr>
+</tbody></table></div>
+<h4 id="section41">0.1.22 与原生的平均时延</h4>
+<div class="scroll"><table><thead><tr><th scope="col">场景</th><th scope="col">原生 TTFT</th><th scope="col">新 TTFT</th><th scope="col">降低</th><th scope="col">原生 TPOT</th><th scope="col">新 TPOT</th><th scope="col">降低</th></tr></thead><tbody>
+<tr><td>S1</td><td>1,713.28</td><td>900.91</td><td>47.4%</td><td>9.97</td><td>4.23</td><td>57.6%</td></tr>
+<tr><td>S2</td><td>3,392.59</td><td>1,627.77</td><td>52.0%</td><td>33.89</td><td>18.20</td><td>46.3%</td></tr>
+<tr><td>S3</td><td>546.41</td><td>169.56</td><td>69.0%</td><td>14.55</td><td>7.12</td><td>51.1%</td></tr>
+<tr><td>S4</td><td>5,337.48</td><td>2,672.37</td><td>49.9%</td><td>158.24</td><td>45.21</td><td>71.4%</td></tr>
+<tr><td>S5</td><td>2,410.17</td><td>1,226.07</td><td>49.1%</td><td>8.90</td><td>4.42</td><td>50.3%</td></tr>
+</tbody></table></div>
+<h4 id="section42">0.1.22 与原生的 P95 时延</h4>
+<div class="scroll"><table><thead><tr><th scope="col">场景</th><th scope="col">原生 TTFT</th><th scope="col">新 TTFT</th><th scope="col">降低</th><th scope="col">原生 TPOT</th><th scope="col">新 TPOT</th><th scope="col">降低</th></tr></thead><tbody>
+<tr><td>S1</td><td>5,690.81</td><td>3,039.05</td><td>46.6%</td><td>10.97</td><td>6.42</td><td>41.5%</td></tr>
+<tr><td>S2</td><td>8,846.12</td><td>3,713.52</td><td>58.0%</td><td>55.43</td><td>29.35</td><td>47.0%</td></tr>
+<tr><td>S3</td><td>1,028.44</td><td>446.15</td><td>56.6%</td><td>17.37</td><td>8.27</td><td>52.4%</td></tr>
+<tr><td>S4</td><td>11,839.22</td><td>4,985.17</td><td>57.9%</td><td>391.80</td><td>120.74</td><td>69.2%</td></tr>
+<tr><td>S5</td><td>2,420.52</td><td>1,232.06</td><td>49.1%</td><td>11.16</td><td>5.86</td><td>47.5%</td></tr>
+</tbody></table></div>
+<p class="note">TTFT 为 ms，TPOT 为 ms/token。见<a href="https://github.com/yudenggao001/infer-turbo/blob/8188e113363affa194249e8b4475254be84750c4/results/0.1.22.json">正式数据</a>、<a href="https://github.com/yudenggao001/infer-turbo/blob/8188e113363affa194249e8b4475254be84750c4/LATENCY.md">版本时延表</a>与<a href="https://github.com/yudenggao001/infer-turbo/blob/8188e113363affa194249e8b4475254be84750c4/results/0.1.22-paired.json">按输入配对</a>。</p>
+<h4 id="section43">哪些改动值得保留</h4>
+<p class="body">S2、S5 对长输入合并 QKV 与门控拆分，保留原归一化和旋转编码的 BF16 舍入。下投影用两个缓冲轮换，在计算当前块时量化下一块。<a href="https://github.com/yudenggao001/infer-turbo/blob/8188e113363affa194249e8b4475254be84750c4/results/0.1.22-projection-checks.json">四卡对照</a>中，保留前一项再打开下投影融合，单条 20K 目标预填充中位数从 1,162.68 降到 1,147.29 ms。S5 的 8 条输出与上版完全一致，距 2 倍只差 98 ms，仍需重复验证候选。</p>
+<p class="body">S2 新增固定单条预填充，解码仍支持四路并发。与 S5 的前八条完整输出由 4/8 提至 8/8。S2 平均 TTFT 比上版增加 16.52 ms，但 P95 缩短 1,275.54 ms。服务可根据首 token 的尾部要求选择。</p>
+<p class="body">S4 将允许调整解码顺序的范围扩到前三轮，平均 TPOT 比上版增加 7.39 ms/token。<a href="https://github.com/yudenggao001/infer-turbo/blob/8188e113363affa194249e8b4475254be84750c4/results/0.1.22-s4-scores.json">逐任务拆解</a>中，两道 LCC 代码补全题合计拖低总分 6.43 分。得分 52.58 低于原生 52.95，建议暂时保留 0.1.21 的 S4 设置。此处不能按吞吐单独判定通过。</p>
+</section>
+<section class="sheet">
+<h2 id="section44">5 设计依赖</h2>
+<h3 id="section45">5.1 风险识别</h3>
 <div class="scroll"><table><thead><tr><th scope="col">编号</th><th scope="col">风险与影响</th><th scope="col">缓解与验证</th></tr></thead><tbody>
 <tr><td>K1</td><td>递归状态精度或归约顺序变化，首次分歧会影响后续全部输出</td><td>启用修正核和严格归约，先做 T2、T3，再复核完整任务</td></tr>
 <tr><td>K2</td><td>命中率偏低或图形状过多，宽验证增加无效计算及显存压力</td><td>记录逐宽度成本和有效提交，必要时收窄窗口和候选，重测 T4、T5</td></tr>
@@ -260,29 +292,29 @@ checkpoint = len(committed) - 1</code></pre>
 <tr><td>K5</td><td>两套环境和单轮波动影响归因，尤其是接近门槛的 S5</td><td>保留冻结历史与 T7 校验，候选多轮复验后再下稳定性结论</td></tr>
 </tbody></table></div>
 <p class="body">风险责任人和发生概率待评审确认。K1、K4 涉及结果正确性或可用性，应优先处理。当前没有生产服务等级承诺。</p>
-<h3 id="section42">5.2 外部依赖及风险</h3>
+<h3 id="section46">5.2 外部依赖及风险</h3>
 <p class="body">已测环境为 Linux aarch64、Python 3.12、匹配的 PyTorch 与 torch_npu、CANN 9.2.1、HCCL、safetensors 和 tokenizers。动态 W8A8 需要对应权重、配置及 tokenizer.json。不同驱动、编译器及量化格式需要重新验证。HCCL_DETERMINISTIC 应在进程组创建前设为 strict。</p>
 <p class="body"><a href="https://github.com/yudenggao001/infer-turbo/blob/530d98343c2684556de53f1190da4f6a4bfb6bce/README.md">安装与编译说明</a>要求在单独目录构建修正的 infer_ops 内核。预填充融合、双输出与残差分片另需匹配的<a href="https://github.com/yudenggao001/infer-turbo/tree/530d98343c2684556de53f1190da4f6a4bfb6bce/kernels">算子扩展</a>。如果缺少修正核，可用 FP32 递归状态重新建立功能对照，显存、数值与性能均需重新确认，不能直接套用本版成绩。</p>
-<h4 id="section43">后续验证顺序</h4>
+<h4 id="section47">后续验证顺序</h4>
 <p class="body">S2 分别对多行矩形批和单条长输入的投影及归约做同形状对照，检查预填充节省能否传到 HTTP。S4 先按输入长度分组查看等待，要求同时报告末位、首位和任务得分。S5 只差约 0.31 秒，先对 8 条完整输出逐位比较，再用多轮候选确认。上述为下一轮计划，未计入本版收益。</p>
 </section>
 <section class="sheet">
-<h2 id="section44">DFX设计</h2>
+<h2 id="section48">DFX设计</h2>
 <p class="body">可测试性依靠单步、推测、图回放三条执行路径交叉校验。变更预测层时保留目标全词表，变更预填充时核对隐藏值、接续首选与完整输出。性能诊断只改变一项，首尾运行同一对照。算子时间存在重叠，不能把跟踪中各项相加作为墙钟。</p>
 <p class="body">可观测性以<a href="https://github.com/yudenggao001/infer-turbo/blob/530d98343c2684556de53f1190da4f6a4bfb6bce/qwen_engine/bench.py">压测客户端</a>和<a href="https://github.com/yudenggao001/infer-turbo/blob/ccbc6f596dc5d1b2509e4a6cc1cfdddb7a7a7067/ITERATIONS.md">版本记录</a>为准。先保存模型与输入摘要、场景参数、轮次、输出量与用时，再报告吞吐、均值、P95、任务得分和异常。生成时延表只需离线读取结果，正式轮次关闭 profiler。</p>
-<h2 id="section45">安全设计</h2>
+<h2 id="section49">安全设计</h2>
 <p class="body">I3 经 I8 调用 I5～I7。服务默认仅监听本机，没有内置鉴权或 TLS。请求可能含敏感文本，单请求查找只允许读取本槽位已确认的历史。归还页改变逻辑所有权，不能据此保证物理内存擦除。对外部署前建议在网关增加鉴权、传输加密、请求大小和速率限制，按租户隔离进程。对外报告只保留汇总值与必要的配置摘要。</p>
-<h2 id="section46">可靠性设计</h2>
+<h2 id="section50">可靠性设计</h2>
 <p class="body">入口队列容量为 32 与槽位数乘 8 的较大值。慢客户端对应的事件队列没有硬上限，写失败才会标记取消。建议补充发送超时和队列上限。任一 rank 异常时，不应继续使用可能不一致的缓存。由外部监控重建整组进程并执行预热与探测，当前服务不自动恢复已发出的流。没有请求去重保证，重试可能重复输出。</p>
-<h2 id="section47">评审记录-遗留问题跟踪</h2>
+<h2 id="section51">评审记录-遗留问题跟踪</h2>
 <p class="body">尚未评审，暂无已确认评审问题。评审时需确认跨并发精度准则、质量容差、候选重复轮数及 3.8、4 系列真实权重验证排期。</p>
 <div class="scroll"><table><thead><tr><th scope="col">问题编号</th><th scope="col">来源与章节</th><th scope="col">问题及级别</th><th scope="col">责任人及期限</th><th scope="col">措施与状态</th><th scope="col">关闭依据</th></tr></thead><tbody>
 </tbody></table></div>
-<h2 id="section48">第一次评审纪要</h2>
+<h2 id="section52">第一次评审纪要</h2>
 <div class="scroll"><table><thead><tr><th scope="col">状态</th><th scope="col">日期、版本及参加人</th><th scope="col">范围与结论</th><th scope="col">后续行动</th></tr></thead><tbody>
 <tr><td>尚未评审</td><td>待确认</td><td>待确认</td><td>待确认</td></tr>
 </tbody></table></div>
-<h2 id="section49">第二次评审纪要</h2>
+<h2 id="section53">第二次评审纪要</h2>
 <div class="scroll"><table><thead><tr><th scope="col">状态</th><th scope="col">日期、版本及参加人</th><th scope="col">复核内容与结论</th><th scope="col">后续行动</th></tr></thead><tbody>
 <tr><td>尚未评审</td><td>待确认</td><td>待确认</td><td>待确认</td></tr>
 </tbody></table></div>
