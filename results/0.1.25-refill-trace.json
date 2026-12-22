@@ -1,0 +1,498 @@
+{
+  "case": "S4",
+  "purpose": "Instrumented HTTP observations, separate from formal results. Host duration includes device work and dispatch.",
+  "trace_code": "510abac",
+  "data_sha256": "7b38044a821e384587d07899e212ecfb27864a7c657375f42d74da42706bf162",
+  "observations": {
+    "0.1.24": [
+      {
+        "round": 1,
+        "same_output_as_formal": 24,
+        "output_tokens": 2607,
+        "wall_s": 19.159858824219555,
+        "tok_s": 136.06572072987035,
+        "score_pct": 55.02050991684651,
+        "prefill_calls": 16,
+        "decode_calls": 168,
+        "prefill_host_ms": 13839.4,
+        "decode_host_ms": 5190.152,
+        "prefill_shapes_sha256": "b8ea55543e6e1dbe78a763a6be82be78f47a4db76b6db9f2647159752e2e4425",
+        "first_dispatch_ms": 41.425,
+        "initial_admitted": 8,
+        "prefill_totals": [
+          {
+            "rows": 3,
+            "tokens": 14772,
+            "host_ms": 855.123
+          },
+          {
+            "rows": 2,
+            "tokens": 18143,
+            "host_ms": 1057.416
+          },
+          {
+            "rows": 1,
+            "tokens": 13965,
+            "host_ms": 850.085
+          },
+          {
+            "rows": 1,
+            "tokens": 14246,
+            "host_ms": 862.22
+          },
+          {
+            "rows": 1,
+            "tokens": 16033,
+            "host_ms": 966.841
+          },
+          {
+            "rows": 1,
+            "tokens": 18833,
+            "host_ms": 1142.688
+          },
+          {
+            "rows": 3,
+            "tokens": 12657,
+            "host_ms": 757.587
+          },
+          {
+            "rows": 1,
+            "tokens": 18815,
+            "host_ms": 1142.339
+          },
+          {
+            "rows": 2,
+            "tokens": 18745,
+            "host_ms": 1096.043
+          },
+          {
+            "rows": 1,
+            "tokens": 17296,
+            "host_ms": 1034.008
+          },
+          {
+            "rows": 1,
+            "tokens": 9308,
+            "host_ms": 566.224
+          },
+          {
+            "rows": 2,
+            "tokens": 7128,
+            "host_ms": 516.088
+          },
+          {
+            "rows": 1,
+            "tokens": 17078,
+            "host_ms": 1028.523
+          },
+          {
+            "rows": 1,
+            "tokens": 12436,
+            "host_ms": 765.698
+          },
+          {
+            "rows": 2,
+            "tokens": 15836,
+            "host_ms": 915.346
+          },
+          {
+            "rows": 1,
+            "tokens": 2126,
+            "host_ms": 283.171
+          }
+        ]
+      },
+      {
+        "round": 2,
+        "same_output_as_formal": 24,
+        "output_tokens": 2607,
+        "wall_s": 18.967962270136923,
+        "tok_s": 137.44228098262562,
+        "score_pct": 55.02050991684651,
+        "prefill_calls": 16,
+        "decode_calls": 168,
+        "prefill_host_ms": 13737.151,
+        "decode_host_ms": 5066.519,
+        "prefill_shapes_sha256": "b8ea55543e6e1dbe78a763a6be82be78f47a4db76b6db9f2647159752e2e4425",
+        "first_dispatch_ms": 43.634,
+        "initial_admitted": 8,
+        "prefill_totals": [
+          {
+            "rows": 3,
+            "tokens": 14772,
+            "host_ms": 855.76
+          },
+          {
+            "rows": 2,
+            "tokens": 18143,
+            "host_ms": 1042.988
+          },
+          {
+            "rows": 1,
+            "tokens": 13965,
+            "host_ms": 850.111
+          },
+          {
+            "rows": 1,
+            "tokens": 14246,
+            "host_ms": 860.034
+          },
+          {
+            "rows": 1,
+            "tokens": 16033,
+            "host_ms": 966.993
+          },
+          {
+            "rows": 1,
+            "tokens": 18833,
+            "host_ms": 1142.348
+          },
+          {
+            "rows": 3,
+            "tokens": 12657,
+            "host_ms": 750.043
+          },
+          {
+            "rows": 1,
+            "tokens": 18815,
+            "host_ms": 1135.094
+          },
+          {
+            "rows": 2,
+            "tokens": 18745,
+            "host_ms": 1087.998
+          },
+          {
+            "rows": 1,
+            "tokens": 17296,
+            "host_ms": 1028.852
+          },
+          {
+            "rows": 1,
+            "tokens": 9308,
+            "host_ms": 558.421
+          },
+          {
+            "rows": 2,
+            "tokens": 7128,
+            "host_ms": 480.762
+          },
+          {
+            "rows": 1,
+            "tokens": 17078,
+            "host_ms": 1025.641
+          },
+          {
+            "rows": 1,
+            "tokens": 12436,
+            "host_ms": 764.719
+          },
+          {
+            "rows": 2,
+            "tokens": 15836,
+            "host_ms": 909.747
+          },
+          {
+            "rows": 1,
+            "tokens": 2126,
+            "host_ms": 277.64
+          }
+        ]
+      }
+    ],
+    "0.1.25": [
+      {
+        "round": 1,
+        "same_output_as_formal": 23,
+        "output_tokens": 2607,
+        "wall_s": 19.107639716938138,
+        "tok_s": 136.43757358942673,
+        "score_pct": 55.02050991684651,
+        "prefill_calls": 15,
+        "decode_calls": 164,
+        "prefill_host_ms": 13823.849,
+        "decode_host_ms": 5131.25,
+        "refill_decodes": 3,
+        "pair_reorders": 0,
+        "prefill_shapes_sha256": "d94e995e17981f5c3e4ea5dc530d1a668c17b29011bda7775ef1e38e84c16514",
+        "first_dispatch_ms": 39.036,
+        "initial_admitted": 8,
+        "prefill_totals": [
+          {
+            "rows": 3,
+            "tokens": 14772,
+            "host_ms": 864.981
+          },
+          {
+            "rows": 2,
+            "tokens": 18143,
+            "host_ms": 1068.096
+          },
+          {
+            "rows": 1,
+            "tokens": 13965,
+            "host_ms": 854.642
+          },
+          {
+            "rows": 1,
+            "tokens": 14246,
+            "host_ms": 863.983
+          },
+          {
+            "rows": 1,
+            "tokens": 16033,
+            "host_ms": 967.497
+          },
+          {
+            "rows": 1,
+            "tokens": 18833,
+            "host_ms": 1143.223
+          },
+          {
+            "rows": 3,
+            "tokens": 12657,
+            "host_ms": 803.982
+          },
+          {
+            "rows": 1,
+            "tokens": 18815,
+            "host_ms": 1146.527
+          },
+          {
+            "rows": 1,
+            "tokens": 17296,
+            "host_ms": 1043.704
+          },
+          {
+            "rows": 2,
+            "tokens": 18745,
+            "host_ms": 1107.628
+          },
+          {
+            "rows": 3,
+            "tokens": 16436,
+            "host_ms": 944.42
+          },
+          {
+            "rows": 1,
+            "tokens": 12436,
+            "host_ms": 758.663
+          },
+          {
+            "rows": 1,
+            "tokens": 17078,
+            "host_ms": 1043.173
+          },
+          {
+            "rows": 2,
+            "tokens": 15836,
+            "host_ms": 927.036
+          },
+          {
+            "rows": 1,
+            "tokens": 2126,
+            "host_ms": 286.294
+          }
+        ]
+      },
+      {
+        "round": 2,
+        "same_output_as_formal": 24,
+        "output_tokens": 2607,
+        "wall_s": 18.978838284965605,
+        "tok_s": 137.36351829633205,
+        "score_pct": 55.02050991684651,
+        "prefill_calls": 16,
+        "decode_calls": 165,
+        "prefill_host_ms": 13756.159,
+        "decode_host_ms": 5070.312,
+        "refill_decodes": 2,
+        "pair_reorders": 1,
+        "prefill_shapes_sha256": "371c481ee4d53084b6ef2c89689c9f3f341c7bb84c88f08ec1716facc83f0091",
+        "first_dispatch_ms": 45.617,
+        "initial_admitted": 8,
+        "prefill_totals": [
+          {
+            "rows": 3,
+            "tokens": 14772,
+            "host_ms": 857.593
+          },
+          {
+            "rows": 2,
+            "tokens": 18143,
+            "host_ms": 1049.397
+          },
+          {
+            "rows": 1,
+            "tokens": 13965,
+            "host_ms": 845.172
+          },
+          {
+            "rows": 1,
+            "tokens": 14246,
+            "host_ms": 861.12
+          },
+          {
+            "rows": 1,
+            "tokens": 16033,
+            "host_ms": 973.014
+          },
+          {
+            "rows": 1,
+            "tokens": 18833,
+            "host_ms": 1144.739
+          },
+          {
+            "rows": 3,
+            "tokens": 12657,
+            "host_ms": 751.427
+          },
+          {
+            "rows": 1,
+            "tokens": 18815,
+            "host_ms": 1138.443
+          },
+          {
+            "rows": 1,
+            "tokens": 17296,
+            "host_ms": 1032.404
+          },
+          {
+            "rows": 2,
+            "tokens": 18745,
+            "host_ms": 1091.895
+          },
+          {
+            "rows": 1,
+            "tokens": 9308,
+            "host_ms": 555.83
+          },
+          {
+            "rows": 2,
+            "tokens": 7128,
+            "host_ms": 483.942
+          },
+          {
+            "rows": 1,
+            "tokens": 12436,
+            "host_ms": 745.606
+          },
+          {
+            "rows": 1,
+            "tokens": 17078,
+            "host_ms": 1029.858
+          },
+          {
+            "rows": 2,
+            "tokens": 15836,
+            "host_ms": 914.124
+          },
+          {
+            "rows": 1,
+            "tokens": 2126,
+            "host_ms": 281.595
+          }
+        ]
+      },
+      {
+        "round": 3,
+        "same_output_as_formal": 24,
+        "output_tokens": 2607,
+        "wall_s": 18.952870746143162,
+        "tok_s": 137.55172157919742,
+        "score_pct": 55.02050991684651,
+        "prefill_calls": 16,
+        "decode_calls": 165,
+        "prefill_host_ms": 13777.784,
+        "decode_host_ms": 5019.046,
+        "refill_decodes": 2,
+        "pair_reorders": 1,
+        "prefill_shapes_sha256": "371c481ee4d53084b6ef2c89689c9f3f341c7bb84c88f08ec1716facc83f0091",
+        "first_dispatch_ms": 44.088,
+        "initial_admitted": 8,
+        "prefill_totals": [
+          {
+            "rows": 3,
+            "tokens": 14772,
+            "host_ms": 861.009
+          },
+          {
+            "rows": 2,
+            "tokens": 18143,
+            "host_ms": 1042.702
+          },
+          {
+            "rows": 1,
+            "tokens": 13965,
+            "host_ms": 844.246
+          },
+          {
+            "rows": 1,
+            "tokens": 14246,
+            "host_ms": 867.419
+          },
+          {
+            "rows": 1,
+            "tokens": 16033,
+            "host_ms": 969.936
+          },
+          {
+            "rows": 1,
+            "tokens": 18833,
+            "host_ms": 1142.476
+          },
+          {
+            "rows": 3,
+            "tokens": 12657,
+            "host_ms": 759.365
+          },
+          {
+            "rows": 1,
+            "tokens": 18815,
+            "host_ms": 1147.195
+          },
+          {
+            "rows": 1,
+            "tokens": 17296,
+            "host_ms": 1034.102
+          },
+          {
+            "rows": 2,
+            "tokens": 18745,
+            "host_ms": 1097.232
+          },
+          {
+            "rows": 1,
+            "tokens": 9308,
+            "host_ms": 553.979
+          },
+          {
+            "rows": 2,
+            "tokens": 7128,
+            "host_ms": 491.105
+          },
+          {
+            "rows": 1,
+            "tokens": 12436,
+            "host_ms": 745.033
+          },
+          {
+            "rows": 1,
+            "tokens": 17078,
+            "host_ms": 1027.886
+          },
+          {
+            "rows": 2,
+            "tokens": 15836,
+            "host_ms": 909.563
+          },
+          {
+            "rows": 1,
+            "tokens": 2126,
+            "host_ms": 284.536
+          }
+        ]
+      }
+    ]
+  }
+}
