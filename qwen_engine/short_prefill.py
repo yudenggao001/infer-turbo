@@ -46,7 +46,12 @@ class ShortGraph:
         # The extension consumes raw pointers. Keep both the provider buffer
         # and the exact cu_seqlens from the bounded cache alive after eviction.
         self.workspace = get_ws(ids.device)
-        self.groups = _prefill_groups(ids.device, stream.npu_stream, (width,))
+        # Pass the budget positionally just as _mega does. Omitting even a
+        # default argument creates a distinct lru_cache entry, which would keep
+        # the wrong cu_seqlens alive when other widths evict the captured one.
+        self.groups = _prefill_groups(
+            ids.device, stream.npu_stream, (width,), layout.gdn_group_tokens
+        )
         self.graph = torch.npu.NPUGraph()
         # FIA lengths are constant for a fresh request at a fixed width. The
         # regular FIA call can be recorded without dynamic graph task updates.

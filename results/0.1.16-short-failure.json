@@ -1,0 +1,53 @@
+{
+  "measurement": "ec746d3, failed before HTTP",
+  "widths": [
+    {
+      "length": 48,
+      "hidden_errors": 0,
+      "cache_errors": 0,
+      "eager_ms": 177.40753572434187,
+      "replay_ms": 30.906270258128643,
+      "real_s3": false,
+      "graph_trace_equal": true,
+      "output_equal": true,
+      "single_step_top1_matches": 10,
+      "single_step_positions": 10
+    },
+    {
+      "length": 104,
+      "hidden_errors": 532480,
+      "cache_errors": 10657722,
+      "eager_ms": 146.57987793907523,
+      "replay_ms": 30.66236712038517,
+      "real_s3": true,
+      "graph_trace_equal": false,
+      "output_equal": false,
+      "single_step_top1_matches": 0,
+      "single_step_positions": 33
+    },
+    {
+      "length": 159,
+      "hidden_errors": 814080,
+      "cache_errors": 11108260,
+      "eager_ms": 155.25284130126238,
+      "replay_ms": 37.19946974888444,
+      "real_s3": false,
+      "graph_trace_equal": false,
+      "output_equal": false,
+      "single_step_top1_matches": 9,
+      "single_step_positions": 33
+    },
+    {
+      "length": 48,
+      "hidden_errors": 0,
+      "cache_errors": 0,
+      "eager_ms": 148.1792307458818,
+      "replay_ms": 29.910996090620756,
+      "real_s3": false,
+      "graph_trace_equal": true,
+      "output_equal": true,
+      "single_step_top1_matches": 10,
+      "single_step_positions": 10
+    }
+  ]
+}

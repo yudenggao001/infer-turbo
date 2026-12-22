@@ -1,11 +1,13 @@
 """Test exact-width graph routing and mutable page metadata without Ascend."""
 
+from contextlib import nullcontext
 from types import SimpleNamespace
 
 import pytest
 import torch
 
 from qwen_engine.attention import Batch
+from qwen_engine.gdn import _prefill_groups
 from qwen_engine.model import Model, Runner
 from qwen_engine.short_prefill import ShortGraph, configured_widths
 from tests.ascend_parity import verify_path
@@ -21,6 +23,31 @@ def test_parse_short_range(monkeypatch):
             configured_widths()
     monkeypatch.setenv("QWEN_SHORT_RANGE", "64-127")
     assert list(configured_widths()) == list(range(64, 128))
+
+
+@pytest.mark.parametrize("budget", [8192, 10240])
+def test_short_graph_owns_exact_captured_metadata(tmp_path, monkeypatch, budget):
+    m = Model(tiny(tmp_path), slots=2, max_length=256, kv_tokens=512)
+    m.layout.gdn_group_tokens = budget
+    stream = SimpleNamespace(npu_stream=12345)
+    captures = []
+
+    def forward(batch):
+        groups = _prefill_groups(batch.ids.device, stream.npu_stream, (batch.ids.size(1),), budget)
+        captures.append(groups[0][2].data_ptr())
+
+    monkeypatch.setattr(m, "forward", forward)
+    monkeypatch.setattr(
+        torch,
+        "npu",
+        SimpleNamespace(
+            synchronize=lambda: None, NPUGraph=object, graph=lambda *a, **k: nullcontext()
+        ),
+        raising=False,
+    )
+    graph = ShortGraph(m, 104, stream, None, lambda device: None)
+    _prefill_groups.cache_clear()
+    assert captures == [graph.groups[0][2].data_ptr()] * 2
 
 
 def simulate(model, width):

@@ -1,0 +1,148 @@
+{
+  "description": "QwenInfer only. Same four prompts from 0.1.15, generated afresh with single-row prefill and up to four simultaneous long decodes. Single-step ordinary target replay under identical accepted prefixes. The digest comparison uses 0.1.15 HTTP outputs for both runs.",
+  "0.1.15": {
+    "generated": {
+      "spec_steps": 1021,
+      "old_alerts": [
+        true,
+        true,
+        false,
+        false
+      ],
+      "full_sequence_matches": [
+        false,
+        false,
+        false,
+        false
+      ],
+      "max_token_share": [
+        0.055908203125,
+        0.300537109375,
+        0.1551513671875,
+        0.0458984375
+      ]
+    },
+    "teacher_forced": {
+      "positions": 32768,
+      "mismatches": 67,
+      "per_row": [
+        31,
+        26,
+        7,
+        3
+      ],
+      "first_indices": [
+        [
+          684,
+          712,
+          767,
+          794,
+          804,
+          858,
+          883,
+          904
+        ],
+        [
+          142,
+          198,
+          234,
+          264,
+          285,
+          316,
+          394,
+          451
+        ],
+        [
+          82,
+          123,
+          128,
+          143,
+          202,
+          210,
+          3260
+        ],
+        [
+          121,
+          177,
+          250
+        ]
+      ],
+      "teacher_forced_max_token_share": [
+        0.0560302734375,
+        0.3004150390625,
+        0.1551513671875,
+        0.0458984375
+      ]
+    }
+  },
+  "0.1.16": {
+    "generated": {
+      "spec_steps": 1150,
+      "old_alerts": [
+        true,
+        true,
+        false,
+        false
+      ],
+      "full_sequence_matches": [
+        false,
+        false,
+        false,
+        false
+      ],
+      "max_token_share": [
+        0.077880859375,
+        0.052001953125,
+        0.1044921875,
+        0.0845947265625
+      ]
+    },
+    "teacher_forced": {
+      "positions": 32768,
+      "mismatches": 79,
+      "per_row": [
+        0,
+        38,
+        35,
+        6
+      ],
+      "first_indices": [
+        [],
+        [
+          218,
+          268,
+          291,
+          311,
+          355,
+          411,
+          414,
+          450
+        ],
+        [
+          60,
+          98,
+          139,
+          141,
+          166,
+          188,
+          201,
+          284
+        ],
+        [
+          88,
+          157,
+          236,
+          245,
+          253,
+          256
+        ]
+      ],
+      "teacher_forced_max_token_share": [
+        0.077880859375,
+        0.052001953125,
+        0.1044921875,
+        0.0843505859375
+      ]
+    }
+  }
+}
