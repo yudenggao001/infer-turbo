@@ -8,7 +8,7 @@
 
 0.1.31 在 S1 按单查询分组验证 16 列，见[同前缀对照](S1PAR58.md)与[五组配置](profiles/910b4-tp4.json)。S3 沿用[逐条短图](SHORT30.md)，S4 沿用[投影前补齐](PAD29.md)。五组[同前缀逐步对照](results/0.1.31-parity.json)共 4,055 个位置，首选均一致。[S4 固定流复核](results/0.1.31-s4teacher.json)另核对 2,599 个位置。固定流与正式服务补位顺序可能不同。
 
-[S1 第五组的 65,536 个位置](results/0.1.31-s1-precheck.json)与单步首选均一致。完整回放另行统计。
+[S1 全量复核](results/0.1.31-s1teacher.json)完整复现 64 条正式输出，524,288 个位置与同前缀单步首选全部一致。
 
 S3 的[固定分组](results/0.1.31-s3teacher.json)和[连续补位](results/0.1.31-s3refill.json)各自复现 64/64 条正式输出，同一批 22,910 个位置均与单步首选一致。S2、S5 的[长输入复核](results/0.1.31-teacher.json)共核对 12,000 个位置。
 

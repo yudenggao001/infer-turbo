@@ -2861,6 +2861,10 @@ S5 串行输出量相同，首个 token 前共省 9.82 秒，之后共省 10.97 
 
 在上面的场景参数下运行 `tests.long_parity --mtp 31 --offset 0 --groups 8`，分别指定 `--case S2 --batch 4`、`--case S5 --batch 1`，并传 `--model`、`--inputs` 及对应客户端原始 JSON 的 `--candidate`。S4 另有[固定请求流核对](results/0.1.31-s4teacher.json)，覆盖 24 条、2,599 个位置。其补位时序独立于正式 HTTP，不能凭该项检查断定所有调度条件下逐字相同。
 
+### 长输出全量回放
+
+[长输出完整复核](results/0.1.31-s1teacher.json)采用 `tests.long_parity --case S1 --mtp 15 --batch 8 --offset 0 --groups 8 --tokens 8192`，逐条预填充 8,192 个 token，固定分组生成，每组八条。共 524,288 个生成位置与主模型在相同前缀下的单步首选一致，完整复现正式 HTTP 的 64/64 条。
+
 ### 数学问答的两种单步核验
 
 [第六组定位后](S3PAR54.md)，0.1.30 已用[单查询注意力分组](results/0.1.30-s3-precheck.json)将 0.1.29 的两处 S3 差异降到 0。本版沿用该配置，重新以正式 HTTP 的客户端文件核对两种独立回放。见[固定分组](results/0.1.31-s3teacher.json)与[连续补位](results/0.1.31-s3refill.json)。
