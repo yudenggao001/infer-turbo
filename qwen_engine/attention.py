@@ -32,6 +32,9 @@ class Layout:
         c = w.cfg
         self.q4 = c.q4
         self.slots, self.draft, self.backend, self.ssm_dtype = slots, draft, backend, ssm_dtype
+        self.gdn_fresh = os.getenv("QWEN_GDN_FRESH") == "1"
+        if self.gdn_fresh and backend != "infer_ops":
+            raise ValueError("QWEN_GDN_FRESH needs --gdn infer_ops")
         self.device = w.device
         self.capacity = math.ceil((max_length + draft * 2) / self.block) * self.block
         self.pooled = kv_tokens is not None
@@ -102,6 +105,7 @@ class Batch:
             )
         else:
             pos = self._packed(layout, accepted)
+        self.positions = pos
         self.cos = layout.cos.index_select(0, pos.flatten()).view(*ids.shape, 1, -1)
         self.sin = layout.sin.index_select(0, pos.flatten()).view(*ids.shape, 1, -1)
         pages = layout.pages.index_select(0, self.slots)
@@ -112,6 +116,21 @@ class Batch:
             self.fresh = torch.tensor(self.fresh, device=layout.device, dtype=torch.long)
         else:
             self.fresh = None
+        self.gdn_reads = None
+        if (
+            self.fresh is not None
+            and prefill
+            and accepted is None
+            and ids.size(1) > 1
+            and layout.gdn_fresh
+        ):
+            # Negative read means no initial conv or SSM state. Writes always
+            # target the real pages, including physical page zero.
+            self.gdn_reads = torch.tensor(
+                [-1 if pos == 0 else row * (1 + layout.draft) for row, pos in zip(rows, starts)],
+                dtype=torch.int32,
+                device=layout.device,
+            )
 
     def _packed(self, layout, accepted):
         rows, starts, sizes = self.rows, self.starts, self.sizes
@@ -166,6 +185,12 @@ class Attention:
         )
         self.o = w.project((p + "o_proj", 1))
         self.qnorm, self.knorm = RMS(w, p + "q_norm"), RMS(w, p + "k_norm")
+        self.fused_qk = None
+        mode = os.getenv("QWEN_QK_ROPE", "0")
+        if mode != "0" and not p.startswith("mtp."):
+            from .fused_qk import FusedQK
+
+            self.fused_qk = FusedQK(self, w, p, mode)
         shape = (
             (layout.num_blocks, layout.block) if layout.pooled else (layout.slots, layout.capacity)
         )
@@ -251,6 +276,9 @@ class Attention:
     def write_kv(self, k, v, b):
         """Append projected keys and values, even when no query consumes them yet."""
         k = b.rope(self.knorm(k.unflatten(-1, (self.kv, self.d))))
+        self.store_kv(k, v, b)
+
+    def store_kv(self, k, v, b):
         if k.device.type == "npu":
             import torch_npu
 
@@ -270,6 +298,12 @@ class Attention:
         return self.projected(self.qkv(x), b, x)
 
     def projected(self, qkv, b, x=None):
+        op = getattr(self, "fused_qk", None)
+        if op is not None and (not b.prefill or op.prefill):
+            q, k, v, gate = op(qkv, b.positions)
+            self.store_kv(k, v, b)
+            out = self.ascend(q, b)
+            return self.o((out * gate.sigmoid()).flatten(-2))
         qg, k, v = qkv.split((self.heads * 2 * self.d, self.kv * self.d, self.kv * self.d), -1)
         q, gate = qg.unflatten(-1, (self.heads, 2 * self.d)).chunk(2, -1)
         q = b.rope(self.qnorm(q))
@@ -296,6 +330,15 @@ class Delta:
         parts = (kdim, kdim, vdim)
         self.channels = sum(parts) // w.tp
         self.proj = w.project((p + "in_proj_qkv", 0, parts), (p + "in_proj_z", 0))
+        self.split_proj = None
+        if os.getenv("QWEN_GDN_SPLIT") == "1":
+            if self.proj.scale is None:
+                raise ValueError("QWEN_GDN_SPLIT requires W8A8 GDN projections")
+            from .gdn import SplitProjection
+
+            self.split_proj = SplitProjection(
+                w.project((p + "in_proj_qkv", 0, parts)), w.project((p + "in_proj_z", 0))
+            )
         self.ab = w.project((p + "in_proj_a", 0), (p + "in_proj_b", 0))
         self.ab_direct = os.getenv("QWEN_AB_DIRECT") == "1"
         self.output = w.project((p + "out_proj", 1))
@@ -334,18 +377,27 @@ class Delta:
             return ab.view(*x.shape[:2], -1)
         return self.ab(x)
 
+    def input_projection(self, b):
+        if self.split_proj is not None and b.prefill and b.ids.numel() >= 512:
+            return self.split_proj
+        return self.proj
+
     def __call__(self, x, b, *, qkvz=None):
-        if b.fresh is not None:
+        if b.fresh is not None and b.gdn_reads is None:
             self.history.index_fill_(0, b.fresh, 0)
             self.state.index_fill_(0, b.fresh, 0)
         if self.full is not None and not b.prefill and (b.accepted is not None or x.size(1) == 1):
             return self.output(self.full(x, b.pages, b.accepted))
         if qkvz is None:
-            qkvz = self.proj(x)
+            qkvz = self.input_projection(b)(x)
+        if isinstance(qkvz, tuple):
+            qkv, z = qkvz
+        else:
+            qkv, z = qkvz[..., : self.channels], qkvz[..., self.channels :]
         a, beta = self.project_ab(x, b).chunk(2, -1)
         y = gdn(
-            qkvz[..., : self.channels],
-            qkvz[..., self.channels :],
+            qkv,
+            z,
             a,
             beta,
             self.conv,
@@ -360,5 +412,6 @@ class Delta:
             accepted=b.accepted,
             gate=self.gate,
             sizes=b.sizes,
+            read_pages=b.gdn_reads,
         )
         return self.output(y)

@@ -8,6 +8,8 @@ import torch.distributed as dist
 import torch.nn.functional as F
 
 from .attention import RMS, Attention, Batch, Delta, Layout
+from .greedy import FlatTop1, TiledHead
+from .greedy import prepare as prepare_greedy
 from .linear import swiglu
 from .lookup import Lookup
 from .moe import routed_experts
@@ -208,6 +210,14 @@ class Model:
         self.p2p_prefill = os.getenv("QWEN_P2P_PREFILL", "0") == "1"
         if self.p2p_prefill and os.getenv("QWEN_P2P_DECODE") != "1":
             raise ValueError("QWEN_P2P_PREFILL needs QWEN_P2P_DECODE=1")
+        self.draft_window = None
+        window = int(os.getenv("QWEN_MTP_WINDOW", "0"))
+        if window:
+            if not self.mtp_tail or self.device.type != "npu" or not self.layout.pooled:
+                raise ValueError("QWEN_MTP_WINDOW needs NPU, paged KV and QWEN_MTP_TAIL")
+            from .draft_window import DraftWindow
+
+            self.draft_window = DraftWindow(self.layout, window)
         self.p2p = None
         if os.getenv("QWEN_P2P_DECODE") == "1":
             from .p2p import prepare
@@ -222,6 +232,11 @@ class Model:
             from .overlap import prepare_quant
 
             self.prefill_ops = prepare_quant(self)
+        self.flat_top1 = None
+        if self.tp > 1 and os.getenv("QWEN_FLAT_TOP1") == "1":
+            self.flat_top1 = FlatTop1(self.tp, slots * (1 + draft), self.device)
+        self.draft_index = os.getenv("QWEN_DRAFT_INDEX") == "1"
+        prepare_greedy(self, nz)
 
     def forward(self, b):
         x = F.embedding(b.ids, self.embed)
@@ -258,20 +273,22 @@ class Model:
     def top1(self, h, *, proposal=False):
         # Target prefill, verification and target graphs always use self.head.
         head = self.draft_head if proposal else self.head
-        values, ids = head(h).max(-1)
+        values, ids = head.top1(h) if isinstance(head, TiledHead) else head(h).max(-1)
         if self.tp == 1:
             return ids
+        vocab = self.draft_vocab if proposal else self.cfg.vocab_size
+        if self.flat_top1 is not None:
+            return self.flat_top1(values, ids, vocab // self.tp)
         # Transfer two scalars per position per rank instead of the full vocabulary.
         pair = torch.stack((values.float(), ids.float()), -1).reshape(-1, 2)
         full = pair.new_empty(self.tp * pair.size(0), 2)
         dist.all_gather_into_tensor(full, pair)
         scores, tokens = full.view(self.tp, -1, 2).unbind(-1)
         ranks = scores.argmax(0, keepdim=True)
-        vocab = self.draft_vocab if proposal else self.cfg.vocab_size
         winner = tokens.gather(0, ranks).long() + ranks * (vocab // self.tp)
         return winner.reshape(ids.shape)
 
-    def predict_step(self, h, b, last, *, kv_prefill=False, tail_counts=None):
+    def predict_step(self, h, b, last, *, kv_prefill=False, tail_counts=None, draft_table=None):
         x = self.fc(torch.cat((self.e_norm(F.embedding(b.ids, self.embed)), self.h_norm(h)), -1))
         if tail_counts is not None:
             # Only the last accepted query launches the full MTP layer. Earlier
@@ -281,15 +298,25 @@ class Model:
             self.predictor.attn.write_kv(*kv.chunk(2, -1), b)
             b = copy(b)
             batch, width = b.ids.shape
-            index = last[:, None]
-            b.ids = b.ids.gather(1, index)
             b.starts = [s + n - 1 for s, n in zip(b.starts, tail_counts, strict=True)]
             b.lengths = [s + 1 for s in b.starts]
             b.cumulative = list(range(1, batch + 1))
-            b.offsets = b.offsets.view(batch, width).gather(1, index).flatten()
-            b.cos = b.cos.gather(1, index[:, :, None, None].expand(-1, 1, 1, b.cos.size(-1)))
-            b.sin = b.sin.gather(1, index[:, :, None, None].expand(-1, 1, 1, b.sin.size(-1)))
-            x = x.gather(1, index[:, :, None].expand(-1, 1, x.size(-1)))
+            if self.draft_index and batch <= self.layout.steps.numel():
+                # Reuse one flattened row index for every tensor at the tail.
+                index = torch.add(last, self.layout.steps[:batch], alpha=width)
+
+                def select(t):
+                    return t.flatten(0, 1).index_select(0, index).unsqueeze(1)
+
+                b.ids, b.offsets = select(b.ids), b.offsets.index_select(0, index)
+                b.cos, b.sin, x = select(b.cos), select(b.sin), select(x)
+            else:
+                index = last[:, None]
+                b.ids = b.ids.gather(1, index)
+                b.offsets = b.offsets.view(batch, width).gather(1, index).flatten()
+                b.cos = b.cos.gather(1, index[:, :, None, None].expand(-1, 1, 1, b.cos.size(-1)))
+                b.sin = b.sin.gather(1, index[:, :, None, None].expand(-1, 1, 1, b.sin.size(-1)))
+                x = x.gather(1, index[:, :, None].expand(-1, 1, x.size(-1)))
         elif kv_prefill:
             # A single-layer MTP reads earlier tokens only through its KV cache.
             # Preserve the full FC shape and exactly the same shifted embeddings.
@@ -303,6 +330,8 @@ class Model:
             if n:
                 b = Batch(self.layout, b.ids[:, -1:], b.rows, [end - 1 for end in b.lengths])
                 x = x[:, -1:].contiguous()
+        if getattr(self, "draft_window", None) is not None and last is not None:
+            b = self.draft_window.bind(b, None, table_view=draft_table)
         if self.mtp_p2p and last is not None and b.ids.size(1) <= self.draft + 1:
             # The ring is sized for decode only. A long prefill without the
             # KV-only fast path keeps its regular HCCL reductions.

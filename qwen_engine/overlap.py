@@ -97,14 +97,22 @@ class _Half:
         )
         self.delta = None
         self.x = residual.view_as(self.x)
-        y = projection.from_quant(q, step, self.x.dtype).view(*self.x.shape[:2], -1)
+        result = projection.from_quant(q, step, self.x.dtype)
+        shape = (*self.x.shape[:2], -1)
+        y = (
+            tuple(t.view(shape) for t in result)
+            if isinstance(result, tuple)
+            else result.view(shape)
+        )
         return y, hidden[0].view_as(self.x) if hidden else None
 
     def attention(self, layer, ops):
         a = layer.attn
         if isinstance(a, Delta):
             # Keep A and B on the BF16 projection, only QKVZ consumes INT8.
-            y, x = self.quantized(layer.pre, a.proj, ops.gamma_add_rmsnorm_quant_dual)
+            y, x = self.quantized(
+                layer.pre, a.input_projection(self.batch), ops.gamma_add_rmsnorm_quant_dual
+            )
             return a(x, self.batch, qkvz=y)
         y, _ = self.quantized(layer.pre, a.qkv, ops.gamma_add_rmsnorm_quant)
         return a.projected(y, self.batch)

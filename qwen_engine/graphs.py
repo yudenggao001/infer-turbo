@@ -14,6 +14,22 @@ from .attention import Batch
 from .short_prefill import capture_short
 
 
+def rollout(layout, b, starts, last, steps):
+    """All later MTP positions are known when the first verified query launches."""
+    batch = starts.size(0)
+    extra = layout.steps[1:steps]
+    pos = (starts + last)[:, None] + extra
+    if layout.pooled:
+        offsets = layout.physical(b.block_table, pos).view_as(pos)
+    else:
+        base = b.offsets.view(batch, -1)[:, 0]
+        offsets = (base + last)[:, None] + extra
+    index = pos.t().contiguous().flatten()
+    cos = layout.cos.index_select(0, index).view(steps - 1, batch, 1, 1, -1)
+    sin = layout.sin.index_select(0, index).view_as(cos)
+    return offsets.t().contiguous(), cos, sin
+
+
 class DecodeInputs:
     """Static graph inputs for one exact batch size and verification width."""
 
@@ -60,6 +76,7 @@ class DecodeInputs:
 
 class DecodeGraph:
     def __init__(self, model, kind, batch, width, stream, update):
+        self.qk_positions = kind == "target" and os.getenv("QWEN_QK_ROPE", "0") != "0"
         self.tasks = []
         self.update = update
         self.workspace = {}
@@ -75,6 +92,7 @@ class DecodeGraph:
         if chain and self.inputs is None:
             raise ValueError("QWEN_GRAPH_CHAIN requires QWEN_GRAPH_INPUTS=1")
         self.verification = self.next_packet = None
+        self.window = None if target else getattr(model, "draft_window", None)
         self.tail = not target and model.mtp_tail and width > 1
         accepted = (
             torch.ones(batch, device=model.device, dtype=torch.int32)
@@ -106,24 +124,46 @@ class DecodeGraph:
                     self.b = self.inputs.build(model.layout)
                 # Capture the entire autoregressive draft chain. Each step's KV
                 # position is the verified prefix end plus the step number.
+                read = None
+                if self.window:
+                    read = self.window.rollout(
+                        self.b.block_table, self.positions + self.last, model.mtp_steps
+                    )
                 h, token = model.predict_step(
-                    self.hidden, self.b, self.last, tail_counts=[1] * batch if self.tail else None
+                    self.hidden,
+                    self.b,
+                    self.last,
+                    tail_counts=[1] * batch if self.tail else None,
+                    draft_table=read[0] if read is not None else None,
                 )
                 drafts = [token]
+                table = None
+                if model.draft_index and model.mtp_steps > 1:
+                    table = rollout(
+                        model.layout, self.b, self.positions, self.last, model.mtp_steps
+                    )
                 for step in range(1, model.mtp_steps):
-                    pos = self.positions + self.last + step
                     b = copy(self.b)
                     b.ids = token
-                    b.offsets = (
-                        model.layout.physical(b.block_table, pos[:, None])
-                        if model.layout.pooled
-                        else self.b.offsets.view(batch, width)[:, 0] + self.last + step
-                    )
-                    b.cos = model.layout.cos.index_select(0, pos)[:, None, None, :]
-                    b.sin = model.layout.sin.index_select(0, pos)[:, None, None, :]
+                    if table is not None:
+                        b.offsets, b.cos, b.sin = (t[step - 1] for t in table)
+                        if batch * (step - 1) % 4:
+                            # The KV scatter receives a 32-byte aligned int64 address.
+                            b.offsets = b.offsets.clone()
+                    else:
+                        pos = self.positions + self.last + step
+                        b.offsets = (
+                            model.layout.physical(b.block_table, pos[:, None])
+                            if model.layout.pooled
+                            else self.b.offsets.view(batch, width)[:, 0] + self.last + step
+                        )
+                        b.cos = model.layout.cos.index_select(0, pos)[:, None, None, :]
+                        b.sin = model.layout.sin.index_select(0, pos)[:, None, None, :]
                     b.cumulative = list(range(1, batch + 1))
                     b.lengths = [2 + step] * batch
-                    h, token = model.predict_step(h, b, self.last)
+                    h, token = model.predict_step(
+                        h, b, self.last, draft_table=read[step] if read is not None else None
+                    )
                     drafts.append(token)
                 if chain and not model.lookup:
                     # self.last is set only after the target verification read.
@@ -179,6 +219,8 @@ class DecodeGraph:
                 self.last.copy_(last)
                 self.positions.copy_(torch.tensor(b.starts, device=h.device))
             else:
+                if getattr(self, "qk_positions", False):
+                    self.b.positions.copy_(b.positions)
                 self.b.pages.copy_(b.pages)
                 if b.accepted is not None:
                     self.b.accepted.copy_(b.accepted)
@@ -197,6 +239,10 @@ class DecodeGraph:
                     if trim
                     else b.lengths
                 )
+                if getattr(self, "window", None) is not None:
+                    kwargs["actual_seq_lengths_kv"] = self.window.lengths(
+                        kwargs["actual_seq_lengths_kv"]
+                    )
                 torch.npu.graph_task_update_begin(self.update, handle)
                 torch_npu.npu_fused_infer_attention_score.out(**kwargs)
                 torch.npu.graph_task_update_end(self.update)

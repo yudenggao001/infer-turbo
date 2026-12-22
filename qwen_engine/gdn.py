@@ -15,6 +15,25 @@ from torch import Tensor
 from torch.nn import functional as F
 
 
+class SplitProjection:
+    """Materialize QKV and Z directly in the contiguous layouts read by MegaGDN."""
+
+    def __init__(self, qkv, z):
+        self.qkv = qkv
+        self.z = z
+
+    def from_quant(self, q, step, dtype):
+        return self.qkv.from_quant(q, step, dtype), self.z.from_quant(q, step, dtype)
+
+    def __call__(self, x):
+        if x.device.type != "npu":
+            return self.qkv(x), self.z(x)
+        import torch_npu
+
+        q, step = torch_npu.npu_dynamic_quant(x.flatten(0, 1).contiguous(), dst_type=torch.int8)
+        return tuple(t.view(*x.shape[:2], -1) for t in self.from_quant(q, step, x.dtype))
+
+
 @lru_cache(maxsize=2)
 def _provider(required):
     try:
@@ -58,7 +77,23 @@ def _prefill_groups(device, stream_id, sizes):
     return groups
 
 
-def _mega(ops, qkv, z, a, b, weight, log, bias, norm, conv, ssm, slots, accepted, sizes=None):
+def _mega(
+    ops,
+    qkv,
+    z,
+    a,
+    b,
+    weight,
+    log,
+    bias,
+    norm,
+    conv,
+    ssm,
+    slots,
+    accepted,
+    sizes=None,
+    read_pages=None,
+):
     batch, length, channels = qkv.shape
     heads = ssm.shape[1]
     stream = torch.npu.current_stream(qkv.device).npu_stream
@@ -95,6 +130,7 @@ def _mega(ops, qkv, z, a, b, weight, log, bias, norm, conv, ssm, slots, accepted
         counts = (length,) * batch if sizes is None else tuple(sizes)
         for seqs, rows, starts, tiles in _prefill_groups(qkv.device, stream, counts):
             indices = slots[seqs].contiguous()
+            initial = indices if read_pages is None else read_pages[seqs].contiguous()
             ops.mega_gdn_paged_prefill(
                 qkv[rows],
                 b[rows],
@@ -104,7 +140,7 @@ def _mega(ops, qkv, z, a, b, weight, log, bias, norm, conv, ssm, slots, accepted
                 conv,
                 log,
                 bias,
-                indices,
+                initial,
                 indices,
                 ssm,
                 starts,
@@ -258,6 +294,7 @@ def gdn(
     accepted: Tensor | None = None,
     gate: str = "silu",
     sizes: list[int] | None = None,
+    read_pages: Tensor | None = None,
 ) -> Tensor:
     """Return [B,T,Nv*Dv] and update the selected cache rows in place.
 
@@ -268,6 +305,8 @@ def gdn(
     then overwrites columns 0..T-1. Allocate Q+kernel-2 conv rows per slot.
     A call with [B,Q] and T=1 can commit the chosen prefix back to column 0.
     For packed prefill pass [1,sum(sizes),C] projections and one slot per size.
+    MegaGDN prefill accepts read_pages with -1 for fresh requests and the
+    corresponding physical write page for continuations.
     """
     batch, length, channels = qkv.shape
     capacity, heads, dk, dv = ssm_state.shape
@@ -302,6 +341,15 @@ def gdn(
     requests = batch if sizes is None else len(sizes)
     if slots.ndim not in (1, 2) or slots.size(0) != requests or slots.dtype != torch.int32:
         raise ValueError("slots must be int32 [B] or [B,Q]")
+    if read_pages is not None and (
+        backend != "infer_ops"
+        or length <= 1
+        or slots.ndim != 1
+        or read_pages.shape != slots.shape
+        or read_pages.dtype != torch.int32
+        or read_pages.device != slots.device
+    ):
+        raise ValueError("Initial pages require one int32 index per MegaGDN prefill request")
     pages = slots.size(1) if slots.ndim == 2 else 1
     if slots.ndim == 2 and (length > pages or pages > 17):
         raise ValueError("Verification requires T <= Q <= 17")
@@ -362,9 +410,11 @@ def gdn(
                 if gate == "sigmoid":
                     # The kernel always multiplies by SiLU(z). Pass a constant
                     # gate and undo SiLU(1) before applying Qwen4's sigmoid.
-                    y = _mega(ops, qkv, torch.ones_like(z), *args[2:], sizes=sizes)
+                    y = _mega(
+                        ops, qkv, torch.ones_like(z), *args[2:], sizes=sizes, read_pages=read_pages
+                    )
                     return (y.float() * (1 + 1 / math.e) * z.float().sigmoid()).to(z.dtype)
-                return _mega(ops, *args, sizes=sizes)
+                return _mega(ops, *args, sizes=sizes, read_pages=read_pages)
         elif backend == "infer_ops":
             raise ValueError("MegaGDN requires compatible BF16 NPU inputs, cache, heads and kernel")
     if sizes is not None:

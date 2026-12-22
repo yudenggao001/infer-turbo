@@ -6,6 +6,7 @@ import json
 import math
 import re
 from collections import Counter
+from decimal import Decimal, InvalidOperation
 from pathlib import Path
 
 
@@ -36,6 +37,22 @@ def task_type(kind, name):
     return op
 
 
+def timeline(events):
+    """Partition the observed span by active task types, counting each instant once."""
+    if not events:
+        return None
+    counts = [0, 0]
+    totals = [Decimal(0)] * 4
+    last = min(events)[0]
+    for stamp, group, change in sorted(events):
+        state = int(counts[0] > 0) + 2 * int(counts[1] > 0)
+        totals[state] += stamp - last
+        counts[group] += change
+        last = stamp
+    names = ("gap_ms", "other_only_ms", "comm_only_ms", "overlap_ms")
+    return {k: round(float(t / 1000), 6) for k, t in zip(names, totals, strict=True)}
+
+
 def summarize(path):
     times, counts = Counter(), Counter()
     communication = 0.0
@@ -48,6 +65,15 @@ def summarize(path):
         else:
             columns = ("type", "name", "accelerator core", "duration(us)")
         kind, name, core, duration = map(header.index, columns)
+        stamp = next(
+            (
+                header.index(key)
+                for key in ("start time(us)", "task start time(us)")
+                if key in header
+            ),
+            None,
+        )
+        events = []
         for row in reader:
             try:
                 us = float(row[duration])
@@ -59,10 +85,22 @@ def summarize(path):
             op = task_type(row[kind].strip(), row[name].strip())
             counts[op] += 1
             times[op] += us
-            if row[core].strip().upper() == "COMMUNICATION" or re.search(
-                "hccl|hcom", op + " " + row[name], re.IGNORECASE
-            ):
+            is_comm = row[core].strip().upper() == "COMMUNICATION" or bool(
+                re.search("hccl|hcom", op + " " + row[name], re.IGNORECASE)
+            )
+            if is_comm:
                 communication += us
+            if stamp is not None:
+                try:
+                    # CANN exports fractional microseconds even at epoch-scale times.
+                    begin = Decimal(row[stamp].strip())
+                    if not begin.is_finite():
+                        raise ValueError
+                    end = begin + Decimal(row[duration].strip())
+                    events.extend(((begin, int(is_comm), 1), (end, int(is_comm), -1)))
+                except (InvalidOperation, ValueError, IndexError):
+                    # A partial timeline would mistake missing tasks for idle gaps.
+                    stamp = None
     total = sum(times.values())
     if not total:
         raise ValueError(f"No positive task duration in {path}")
@@ -76,6 +114,7 @@ def summarize(path):
         "total_ms": round(total / 1000, 6),
         "hccl_ms": round(communication / 1000, 6),
         "hccl_pct": round(100 * communication / total, 3),
+        "timeline": timeline(events) if stamp is not None else None,
         "top10": [
             {
                 "type": op,
@@ -97,7 +136,9 @@ def main():
         "note": (
             "Each file is separate. Percentages use summed task duration, including overlapping "
             "streams. HCCL includes COMMUNICATION, hcom and hccl rows. These shares do not "
-            "measure exposed communication latency or wall-clock speedup."
+            "measure exposed communication latency or wall-clock speedup. Timeline values "
+            "partition the observed span using task intervals. Fused P2P belongs to other. "
+            "Gaps cover intervals without exported tasks, including possible profiler overhead."
         ),
         "reports": [summarize(path) for path in traces(args.paths)],
     }
