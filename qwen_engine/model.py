@@ -364,6 +364,31 @@ class Model:
             )
         ):
             raise ValueError("QWEN_FIA_ROWS=20 requires the TP4 Qwen3 GQA layout")
+        self.fia_wide = int(os.getenv("QWEN_FIA_WIDE", "0"))
+        if self.fia_wide not in (0, 8) or (
+            self.fia_wide
+            and not (
+                self.fia_step == 2
+                and self.fia_rows == 20
+                and self.draft == 31
+                and self.expand
+                and self.mtp_steps == 7
+                and self.layout.backend == "infer_ops"
+            )
+        ):
+            raise ValueError("QWEN_FIA_WIDE requires 8, TP4, step two, MTP7 and 32-column graphs")
+        self.fia_narrow = int(os.getenv("QWEN_FIA_NARROW", "0"))
+        if self.fia_narrow not in (0, 4) or (
+            self.fia_narrow
+            and not (
+                self.fia_step == 2
+                and self.fia_rows == 20
+                and self.draft in (7, 31)
+                and self.mtp_steps == 7
+                and self.layout.backend == "infer_ops"
+            )
+        ):
+            raise ValueError("QWEN_FIA_NARROW requires 4, TP4, step two and MTP7")
         self.flat_top1 = None
         if self.tp > 1 and os.getenv("QWEN_FLAT_TOP1") == "1":
             self.flat_top1 = FlatTop1(self.tp, slots * (1 + draft), self.device)
@@ -419,7 +444,15 @@ class Model:
     def _forward(self, b):
         x = F.embedding(b.ids, self.embed)
         if getattr(self, "fia_rows", 0) and not b.prefill and b.sizes is None:
-            b.prepare_fia(self.fia_rows, self.fia_step)
+            step = self.fia_step
+            # Only change the grouping inside a verified packet. The proposal
+            # width, physical pages and causal mask retain their original roles.
+            if b.ids.size(0) in (3, 4) and b.accepted is not None:
+                if b.ids.size(1) == 32:
+                    step = getattr(self, "fia_wide", 0) or step
+                elif b.ids.size(1) == 8:
+                    step = getattr(self, "fia_narrow", 0) or step
+            b.prepare_fia(self.fia_rows, step)
         if self.p2p is not None and (
             not b.prefill or (self.p2p_prefill and self.p2p.fits_prompt(b))
         ):
