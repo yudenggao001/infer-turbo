@@ -1,0 +1,426 @@
+{
+  "step18probe": [
+    {
+      "phase": "setup",
+      "steps": [
+        1,
+        2,
+        4,
+        8,
+        16
+      ],
+      "tokens": 8192,
+      "batch": 4,
+      "stride": 129,
+      "old_alerts": [
+        true,
+        true,
+        false,
+        false
+      ],
+      "check_every": 16,
+      "offset": 0
+    },
+    {
+      "phase": "result",
+      "fia_step": 1,
+      "capture_ms": 1944.196,
+      "prefill_ms": 2485.627,
+      "decode_ms": 32473.822,
+      "alloc_mib": 16974.117,
+      "complete": true,
+      "matches_step1": null,
+      "positions": 32768,
+      "per_row": [
+        8192,
+        8192,
+        8192,
+        8192
+      ],
+      "spec_steps": 842,
+      "steps_by_batch": {
+        "4": 534,
+        "3": 56,
+        "2": 3,
+        "1": 249
+      },
+      "observed_mismatches": null,
+      "first_divergence": null,
+      "first_indices": [
+        null,
+        null,
+        null,
+        null
+      ],
+      "max_token_share": [
+        0.0372314453125,
+        0.1287841796875,
+        0.067626953125,
+        0.08837890625
+      ],
+      "ms_per_step": 38.5675,
+      "decode_tokens_s": 1008.936
+    },
+    {
+      "phase": "result",
+      "fia_step": 2,
+      "capture_ms": 1619.47,
+      "prefill_ms": 2413.062,
+      "decode_ms": 30001.303,
+      "alloc_mib": 17008.717,
+      "complete": true,
+      "matches_step1": true,
+      "positions": 32768,
+      "per_row": [
+        8192,
+        8192,
+        8192,
+        8192
+      ],
+      "spec_steps": 842,
+      "steps_by_batch": {
+        "4": 534,
+        "3": 56,
+        "2": 3,
+        "1": 249
+      },
+      "observed_mismatches": 0,
+      "first_divergence": null,
+      "first_indices": [
+        null,
+        null,
+        null,
+        null
+      ],
+      "ms_per_step": 35.631,
+      "decode_tokens_s": 1092.086
+    },
+    {
+      "phase": "result",
+      "fia_step": 4,
+      "capture_ms": 1443.719,
+      "prefill_ms": 2417.115,
+      "decode_ms": 6459.493,
+      "alloc_mib": 17008.68,
+      "complete": false,
+      "matches_step1": false,
+      "positions": 6868,
+      "per_row": [
+        1965,
+        1558,
+        878,
+        2467
+      ],
+      "spec_steps": 176,
+      "steps_by_batch": {
+        "4": 176
+      },
+      "observed_mismatches": 1,
+      "first_divergence": {
+        "row": 1,
+        "index": 1557,
+        "spec_step": 176
+      },
+      "first_indices": [
+        null,
+        1557,
+        null,
+        null
+      ],
+      "ms_per_step": null,
+      "decode_tokens_s": null
+    },
+    {
+      "phase": "result",
+      "fia_step": 8,
+      "capture_ms": 1430.144,
+      "prefill_ms": 2416.369,
+      "decode_ms": 5960.302,
+      "alloc_mib": 17008.68,
+      "complete": false,
+      "matches_step1": false,
+      "positions": 6041,
+      "per_row": [
+        1745,
+        1293,
+        792,
+        2211
+      ],
+      "spec_steps": 160,
+      "steps_by_batch": {
+        "4": 160
+      },
+      "observed_mismatches": 1,
+      "first_divergence": {
+        "row": 1,
+        "index": 1117,
+        "spec_step": 148
+      },
+      "first_indices": [
+        null,
+        1117,
+        null,
+        null
+      ],
+      "ms_per_step": null,
+      "decode_tokens_s": null
+    },
+    {
+      "phase": "result",
+      "fia_step": 16,
+      "capture_ms": 1523.504,
+      "prefill_ms": 2413.247,
+      "decode_ms": 8428.643,
+      "alloc_mib": 17008.68,
+      "complete": false,
+      "matches_step1": false,
+      "positions": 9215,
+      "per_row": [
+        2650,
+        2286,
+        1044,
+        3235
+      ],
+      "spec_steps": 224,
+      "steps_by_batch": {
+        "4": 224
+      },
+      "observed_mismatches": 1,
+      "first_divergence": {
+        "row": 1,
+        "index": 2158,
+        "spec_step": 214
+      },
+      "first_indices": [
+        null,
+        2158,
+        null,
+        null
+      ],
+      "ms_per_step": null,
+      "decode_tokens_s": null
+    },
+    {
+      "phase": "summary",
+      "reference": 1,
+      "equal_steps": [
+        2
+      ],
+      "rejected_steps": [
+        4,
+        8,
+        16
+      ]
+    }
+  ],
+  "b818": [
+    {
+      "phase": "setup",
+      "steps": [
+        1,
+        2
+      ],
+      "tokens": 8192,
+      "batch": 8,
+      "offset": 4,
+      "stride": 129,
+      "old_alerts": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "check_every": 16
+    },
+    {
+      "phase": "result",
+      "fia_step": 1,
+      "capture_ms": 3577.926,
+      "prefill_ms": 4945.82,
+      "decode_ms": 38625.691,
+      "alloc_mib": 18721.119,
+      "complete": true,
+      "matches_step1": null,
+      "positions": 65536,
+      "per_row": [
+        8192,
+        8192,
+        8192,
+        8192,
+        8192,
+        8192,
+        8192,
+        8192
+      ],
+      "spec_steps": 741,
+      "steps_by_batch": {
+        "8": 523,
+        "7": 3,
+        "6": 5,
+        "5": 6,
+        "4": 31,
+        "3": 9,
+        "2": 22,
+        "1": 142
+      },
+      "observed_mismatches": null,
+      "first_divergence": null,
+      "first_indices": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "max_token_share": [
+        0.1383056640625,
+        0.1480712890625,
+        0.0660400390625,
+        0.0706787109375,
+        0.0723876953125,
+        0.10693359375,
+        0.0804443359375,
+        0.0740966796875
+      ],
+      "ms_per_step": 52.1264,
+      "decode_tokens_s": 1696.487
+    },
+    {
+      "phase": "result",
+      "fia_step": 2,
+      "capture_ms": 3058.126,
+      "prefill_ms": 4853.537,
+      "decode_ms": 35046.277,
+      "alloc_mib": 18755.25,
+      "complete": true,
+      "matches_step1": true,
+      "positions": 65536,
+      "per_row": [
+        8192,
+        8192,
+        8192,
+        8192,
+        8192,
+        8192,
+        8192,
+        8192
+      ],
+      "spec_steps": 741,
+      "steps_by_batch": {
+        "8": 523,
+        "7": 3,
+        "6": 5,
+        "5": 6,
+        "4": 31,
+        "3": 9,
+        "2": 22,
+        "1": 142
+      },
+      "observed_mismatches": 0,
+      "first_divergence": null,
+      "first_indices": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "ms_per_step": 47.2959,
+      "decode_tokens_s": 1869.756
+    },
+    {
+      "phase": "summary",
+      "reference": 1,
+      "equal_steps": [
+        2
+      ],
+      "rejected_steps": []
+    }
+  ],
+  "single18audit": {
+    "batch": 8,
+    "offset": 4,
+    "step": 2,
+    "gate16": "div",
+    "qkv17": true,
+    "observations": [
+      {
+        "spec_steps": 741,
+        "old_alerts": [
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false
+        ],
+        "full_sequence_matches": [
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false
+        ],
+        "max_token_share": [
+          0.1383056640625,
+          0.1480712890625,
+          0.0660400390625,
+          0.0706787109375,
+          0.0723876953125,
+          0.10693359375,
+          0.0804443359375,
+          0.0740966796875
+        ]
+      },
+      {
+        "positions": 65536,
+        "mismatches": 0,
+        "per_row": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "first_indices": [
+          [],
+          [],
+          [],
+          [],
+          [],
+          [],
+          [],
+          []
+        ],
+        "teacher_forced_max_token_share": [
+          0.1383056640625,
+          0.1480712890625,
+          0.0660400390625,
+          0.0706787109375,
+          0.0723876953125,
+          0.10693359375,
+          0.0804443359375,
+          0.0740966796875
+        ]
+      }
+    ]
+  }
+}

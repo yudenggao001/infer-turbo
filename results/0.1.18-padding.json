@@ -1,0 +1,116 @@
+[
+  {
+    "case": "single",
+    "lengths": [
+      16033
+    ],
+    "layers": 64,
+    "rs_rows": [
+      7936,
+      8097
+    ],
+    "gate_rows": [
+      7936,
+      8192
+    ],
+    "samples_ms": {
+      "base": [
+        977.1723022460938,
+        980.8740844726562
+      ],
+      "pad": [
+        965.3992919921875,
+        966.8096313476562
+      ]
+    },
+    "median_ms": {
+      "base": 979.023193359375,
+      "pad": 966.1044616699219
+    },
+    "prefill_saving_pct": 1.3195531808725014,
+    "max_differences": {
+      "prefill_hidden": 0,
+      "continuation_hidden": 0,
+      "prefill_top1": 0,
+      "continuation_top1": 0
+    },
+    "peak_mib": 12555
+  },
+  {
+    "case": "packed",
+    "lengths": [
+      2912,
+      5103,
+      8081
+    ],
+    "layers": 64,
+    "rs_rows": [
+      8015,
+      8081
+    ],
+    "gate_rows": [
+      8064,
+      8192
+    ],
+    "samples_ms": {
+      "base": [
+        976.39111328125,
+        975.1363525390625
+      ],
+      "pad": [
+        928.0638427734375,
+        933.9320678710938
+      ]
+    },
+    "median_ms": {
+      "base": 975.7637329101562,
+      "pad": 930.9979553222656
+    },
+    "prefill_saving_pct": 4.587768132596959,
+    "max_differences": {
+      "prefill_hidden": 0,
+      "continuation_hidden": 0,
+      "prefill_top1": 0,
+      "continuation_top1": 0
+    },
+    "peak_mib": 12589
+  },
+  {
+    "case": "pair",
+    "lengths": [
+      4860,
+      10976
+    ],
+    "layers": 64,
+    "rs_rows": [
+      7932,
+      7904
+    ],
+    "gate_rows": [
+      7936,
+      7936
+    ],
+    "samples_ms": {
+      "base": [
+        913.7517700195312,
+        909.6846313476562
+      ],
+      "pad": [
+        877.9285888671875,
+        885.0469970703125
+      ]
+    },
+    "median_ms": {
+      "base": 911.7182006835938,
+      "pad": 881.48779296875
+    },
+    "prefill_saving_pct": 3.3157622269882725,
+    "max_differences": {
+      "prefill_hidden": 0,
+      "continuation_hidden": 0,
+      "prefill_top1": 0,
+      "continuation_top1": 0
+    },
+    "peak_mib": 12589
+  }
+]

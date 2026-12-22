@@ -1,0 +1,1556 @@
+{
+  "syn": {
+    "args": {
+      "rows": [
+        1,
+        3,
+        4,
+        8,
+        16,
+        24,
+        31,
+        32
+      ],
+      "cores": [
+        10,
+        17
+      ],
+      "device": 0,
+      "rank": 0,
+      "batch": 0,
+      "layer": 0,
+      "rotate": 4,
+      "mtp": false,
+      "inputs": 3,
+      "rounds": 5,
+      "iters": 20,
+      "warmup": 3,
+      "graph": true
+    },
+    "weights": "synthetic",
+    "device": "Ascend910B4",
+    "torch": "2.10.0+cpu",
+    "torch_npu": "2.10.0.post7",
+    "backend": "queue",
+    "trials": [
+      {
+        "rows": 1,
+        "batch": 1,
+        "matched": [
+          10,
+          17
+        ],
+        "timings": {
+          "us": {
+            "original": 58.60174894332886,
+            "div10": 56.79299831390381,
+            "div17": 52.4245023727417
+          },
+          "saved_us": {
+            "div10": 1.8087506294250488,
+            "div17": 6.177246570587158
+          },
+          "samples_us": {
+            "original": [
+              59.063249826431274,
+              58.57599973678589,
+              58.521997928619385,
+              58.62075090408325,
+              58.60174894332886
+            ],
+            "div10": [
+              56.815749406814575,
+              56.76724910736084,
+              56.85549974441528,
+              56.79299831390381,
+              56.71225190162659
+            ],
+            "div17": [
+              52.443498373031616,
+              52.41075158119202,
+              52.39199995994568,
+              52.4245023727417,
+              52.426499128341675
+            ]
+          }
+        },
+        "parity": {
+          "10_0": {
+            "dequant_bad": 0,
+            "bf16_bad": 0,
+            "downstream_int8_bad": 0,
+            "downstream_step_bad": 0
+          },
+          "17_0": {
+            "dequant_bad": 0,
+            "bf16_bad": 0,
+            "downstream_int8_bad": 0,
+            "downstream_step_bad": 0
+          },
+          "10_1": {
+            "dequant_bad": 0,
+            "bf16_bad": 0,
+            "downstream_int8_bad": 0,
+            "downstream_step_bad": 0
+          },
+          "17_1": {
+            "dequant_bad": 0,
+            "bf16_bad": 0,
+            "downstream_int8_bad": 0,
+            "downstream_step_bad": 0
+          },
+          "10_2": {
+            "dequant_bad": 0,
+            "bf16_bad": 0,
+            "downstream_int8_bad": 0,
+            "downstream_step_bad": 0
+          },
+          "17_2": {
+            "dequant_bad": 0,
+            "bf16_bad": 0,
+            "downstream_int8_bad": 0,
+            "downstream_step_bad": 0
+          }
+        }
+      },
+      {
+        "rows": 3,
+        "batch": 3,
+        "matched": [
+          10,
+          17
+        ],
+        "timings": {
+          "us": {
+            "original": 59.0007483959198,
+            "div10": 56.555747985839844,
+            "div17": 52.596497535705566
+          },
+          "saved_us": {
+            "div10": 2.445000410079956,
+            "div17": 6.404250860214233
+          },
+          "samples_us": {
+            "original": [
+              59.21275019645691,
+              59.0007483959198,
+              58.97799730300903,
+              59.08799767494202,
+              58.909499645233154
+            ],
+            "div10": [
+              56.555747985839844,
+              56.50225281715393,
+              56.80750012397766,
+              56.837499141693115,
+              56.49225115776062
+            ],
+            "div17": [
+              52.622997760772705,
+              52.581751346588135,
+              52.59450078010559,
+              52.61800289154053,
+              52.596497535705566
+            ]
+          }
+        },
+        "parity": {
+          "10_0": {
+            "dequant_bad": 0,
+            "bf16_bad": 0,
+            "downstream_int8_bad": 0,
+            "downstream_step_bad": 0
+          },
+          "17_0": {
+            "dequant_bad": 0,
+            "bf16_bad": 0,
+            "downstream_int8_bad": 0,
+            "downstream_step_bad": 0
+          },
+          "10_1": {
+            "dequant_bad": 0,
+            "bf16_bad": 0,
+            "downstream_int8_bad": 0,
+            "downstream_step_bad": 0
+          },
+          "17_1": {
+            "dequant_bad": 0,
+            "bf16_bad": 0,
+            "downstream_int8_bad": 0,
+            "downstream_step_bad": 0
+          },
+          "10_2": {
+            "dequant_bad": 0,
+            "bf16_bad": 0,
+            "downstream_int8_bad": 0,
+            "downstream_step_bad": 0
+          },
+          "17_2": {
+            "dequant_bad": 0,
+            "bf16_bad": 0,
+            "downstream_int8_bad": 0,
+            "downstream_step_bad": 0
+          }
+        }
+      },
+      {
+        "rows": 4,
+        "batch": 4,
+        "matched": [
+          10,
+          17
+        ],
+        "timings": {
+          "us": {
+            "original": 59.21974778175354,
+            "div10": 56.655752658843994,
+            "div17": 53.0037522315979
+          },
+          "saved_us": {
+            "div10": 2.563995122909546,
+            "div17": 6.21599555015564
+          },
+          "samples_us": {
+            "original": [
+              59.30975079536438,
+              59.21974778175354,
+              59.24274921417236,
+              59.12799835205078,
+              59.13825035095215
+            ],
+            "div10": [
+              56.60650134086609,
+              56.655752658843994,
+              56.60250186920166,
+              56.92149996757507,
+              56.689250469207764
+            ],
+            "div17": [
+              53.140997886657715,
+              53.03599834442139,
+              53.0037522315979,
+              52.74525284767151,
+              52.75999903678894
+            ]
+          }
+        },
+        "parity": {
+          "10_0": {
+            "dequant_bad": 0,
+            "bf16_bad": 0,
+            "downstream_int8_bad": 0,
+            "downstream_step_bad": 0
+          },
+          "17_0": {
+            "dequant_bad": 0,
+            "bf16_bad": 0,
+            "downstream_int8_bad": 0,
+            "downstream_step_bad": 0
+          },
+          "10_1": {
+            "dequant_bad": 0,
+            "bf16_bad": 0,
+            "downstream_int8_bad": 0,
+            "downstream_step_bad": 0
+          },
+          "17_1": {
+            "dequant_bad": 0,
+            "bf16_bad": 0,
+            "downstream_int8_bad": 0,
+            "downstream_step_bad": 0
+          },
+          "10_2": {
+            "dequant_bad": 0,
+            "bf16_bad": 0,
+            "downstream_int8_bad": 0,
+            "downstream_step_bad": 0
+          },
+          "17_2": {
+            "dequant_bad": 0,
+            "bf16_bad": 0,
+            "downstream_int8_bad": 0,
+            "downstream_step_bad": 0
+          }
+        }
+      },
+      {
+        "rows": 8,
+        "batch": 1,
+        "matched": [
+          10,
+          17
+        ],
+        "timings": {
+          "us": {
+            "original": 59.776002168655396,
+            "div10": 56.792497634887695,
+            "div17": 52.86074876785278
+          },
+          "saved_us": {
+            "div10": 2.9835045337677,
+            "div17": 6.915253400802612
+          },
+          "samples_us": {
+            "original": [
+              60.04825234413147,
+              59.673500061035156,
+              59.88600254058838,
+              59.776002168655396,
+              59.72124934196472
+            ],
+            "div10": [
+              56.792497634887695,
+              56.967997550964355,
+              56.989502906799316,
+              56.78750276565552,
+              56.76475167274475
+            ],
+            "div17": [
+              52.995502948760986,
+              52.94075012207031,
+              52.848249673843384,
+              52.655500173568726,
+              52.86074876785278
+            ]
+          }
+        },
+        "parity": {
+          "10_0": {
+            "dequant_bad": 0,
+            "bf16_bad": 0,
+            "downstream_int8_bad": 0,
+            "downstream_step_bad": 0
+          },
+          "17_0": {
+            "dequant_bad": 0,
+            "bf16_bad": 0,
+            "downstream_int8_bad": 0,
+            "downstream_step_bad": 0
+          },
+          "10_1": {
+            "dequant_bad": 0,
+            "bf16_bad": 0,
+            "downstream_int8_bad": 0,
+            "downstream_step_bad": 0
+          },
+          "17_1": {
+            "dequant_bad": 0,
+            "bf16_bad": 0,
+            "downstream_int8_bad": 0,
+            "downstream_step_bad": 0
+          },
+          "10_2": {
+            "dequant_bad": 0,
+            "bf16_bad": 0,
+            "downstream_int8_bad": 0,
+            "downstream_step_bad": 0
+          },
+          "17_2": {
+            "dequant_bad": 0,
+            "bf16_bad": 0,
+            "downstream_int8_bad": 0,
+            "downstream_step_bad": 0
+          }
+        }
+      },
+      {
+        "rows": 16,
+        "batch": 2,
+        "matched": [
+          10,
+          17
+        ],
+        "timings": {
+          "us": {
+            "original": 61.13499999046326,
+            "div10": 57.154250144958496,
+            "div17": 52.85074710845947
+          },
+          "saved_us": {
+            "div10": 3.9807498455047607,
+            "div17": 8.284252882003784
+          },
+          "samples_us": {
+            "original": [
+              61.132001876831055,
+              60.98350286483765,
+              61.169999837875366,
+              61.13499999046326,
+              61.23499870300293
+            ],
+            "div10": [
+              57.4102520942688,
+              56.985002756118774,
+              56.98375105857849,
+              57.154250144958496,
+              57.26550221443176
+            ],
+            "div17": [
+              52.85074710845947,
+              52.84150242805481,
+              52.88125276565552,
+              52.8344988822937,
+              53.049999475479126
+            ]
+          }
+        },
+        "parity": {
+          "10_0": {
+            "dequant_bad": 0,
+            "bf16_bad": 0,
+            "downstream_int8_bad": 0,
+            "downstream_step_bad": 0
+          },
+          "17_0": {
+            "dequant_bad": 0,
+            "bf16_bad": 0,
+            "downstream_int8_bad": 0,
+            "downstream_step_bad": 0
+          },
+          "10_1": {
+            "dequant_bad": 0,
+            "bf16_bad": 0,
+            "downstream_int8_bad": 0,
+            "downstream_step_bad": 0
+          },
+          "17_1": {
+            "dequant_bad": 0,
+            "bf16_bad": 0,
+            "downstream_int8_bad": 0,
+            "downstream_step_bad": 0
+          },
+          "10_2": {
+            "dequant_bad": 0,
+            "bf16_bad": 0,
+            "downstream_int8_bad": 0,
+            "downstream_step_bad": 0
+          },
+          "17_2": {
+            "dequant_bad": 0,
+            "bf16_bad": 0,
+            "downstream_int8_bad": 0,
+            "downstream_step_bad": 0
+          }
+        }
+      },
+      {
+        "rows": 24,
+        "batch": 3,
+        "matched": [
+          10,
+          17
+        ],
+        "timings": {
+          "us": {
+            "original": 63.526999950408936,
+            "div10": 57.93824791908264,
+            "div17": 53.364747762680054
+          },
+          "saved_us": {
+            "div10": 5.588752031326294,
+            "div17": 10.162252187728882
+          },
+          "samples_us": {
+            "original": [
+              63.50725293159485,
+              63.526999950408936,
+              63.703250885009766,
+              63.723498582839966,
+              63.41549754142761
+            ],
+            "div10": [
+              57.76525139808655,
+              57.93725252151489,
+              57.93824791908264,
+              58.257997035980225,
+              57.94975161552429
+            ],
+            "div17": [
+              53.58325242996216,
+              53.62499952316284,
+              53.3347487449646,
+              53.21325063705444,
+              53.364747762680054
+            ]
+          }
+        },
+        "parity": {
+          "10_0": {
+            "dequant_bad": 0,
+            "bf16_bad": 0,
+            "downstream_int8_bad": 0,
+            "downstream_step_bad": 0
+          },
+          "17_0": {
+            "dequant_bad": 0,
+            "bf16_bad": 0,
+            "downstream_int8_bad": 0,
+            "downstream_step_bad": 0
+          },
+          "10_1": {
+            "dequant_bad": 0,
+            "bf16_bad": 0,
+            "downstream_int8_bad": 0,
+            "downstream_step_bad": 0
+          },
+          "17_1": {
+            "dequant_bad": 0,
+            "bf16_bad": 0,
+            "downstream_int8_bad": 0,
+            "downstream_step_bad": 0
+          },
+          "10_2": {
+            "dequant_bad": 0,
+            "bf16_bad": 0,
+            "downstream_int8_bad": 0,
+            "downstream_step_bad": 0
+          },
+          "17_2": {
+            "dequant_bad": 0,
+            "bf16_bad": 0,
+            "downstream_int8_bad": 0,
+            "downstream_step_bad": 0
+          }
+        }
+      },
+      {
+        "rows": 31,
+        "batch": 1,
+        "matched": [
+          10,
+          17
+        ],
+        "timings": {
+          "us": {
+            "original": 64.82225060462952,
+            "div10": 58.136749267578125,
+            "div17": 53.6502480506897
+          },
+          "saved_us": {
+            "div10": 6.685501337051392,
+            "div17": 11.17200255393982
+          },
+          "samples_us": {
+            "original": [
+              64.97899889945984,
+              64.82225060462952,
+              64.86150026321411,
+              64.76724743843079,
+              64.69724774360657
+            ],
+            "div10": [
+              58.10074806213379,
+              57.972252368927,
+              58.14350247383118,
+              58.136749267578125,
+              58.14949870109558
+            ],
+            "div17": [
+              53.77274751663208,
+              53.6502480506897,
+              53.666502237319946,
+              53.40474843978882,
+              53.40700149536133
+            ]
+          }
+        },
+        "parity": {
+          "10_0": {
+            "dequant_bad": 0,
+            "bf16_bad": 0,
+            "downstream_int8_bad": 0,
+            "downstream_step_bad": 0
+          },
+          "17_0": {
+            "dequant_bad": 0,
+            "bf16_bad": 0,
+            "downstream_int8_bad": 0,
+            "downstream_step_bad": 0
+          },
+          "10_1": {
+            "dequant_bad": 0,
+            "bf16_bad": 0,
+            "downstream_int8_bad": 0,
+            "downstream_step_bad": 0
+          },
+          "17_1": {
+            "dequant_bad": 0,
+            "bf16_bad": 0,
+            "downstream_int8_bad": 0,
+            "downstream_step_bad": 0
+          },
+          "10_2": {
+            "dequant_bad": 0,
+            "bf16_bad": 0,
+            "downstream_int8_bad": 0,
+            "downstream_step_bad": 0
+          },
+          "17_2": {
+            "dequant_bad": 0,
+            "bf16_bad": 0,
+            "downstream_int8_bad": 0,
+            "downstream_step_bad": 0
+          }
+        }
+      },
+      {
+        "rows": 32,
+        "batch": 4,
+        "matched": [
+          10,
+          17
+        ],
+        "timings": {
+          "us": {
+            "original": 65.0974988937378,
+            "div10": 57.66124725341797,
+            "div17": 53.421998023986816
+          },
+          "saved_us": {
+            "div10": 7.436251640319824,
+            "div17": 11.675500869750977
+          },
+          "samples_us": {
+            "original": [
+              65.1437520980835,
+              64.9512529373169,
+              65.0974988937378,
+              64.95925188064575,
+              65.28074741363525
+            ],
+            "div10": [
+              57.66124725341797,
+              57.85700082778931,
+              57.62525200843811,
+              57.64924883842468,
+              57.682251930236816
+            ],
+            "div17": [
+              53.421998023986816,
+              53.4107506275177,
+              53.62750291824341,
+              53.430747985839844,
+              53.403252363204956
+            ]
+          }
+        },
+        "parity": {
+          "10_0": {
+            "dequant_bad": 0,
+            "bf16_bad": 0,
+            "downstream_int8_bad": 0,
+            "downstream_step_bad": 0
+          },
+          "17_0": {
+            "dequant_bad": 0,
+            "bf16_bad": 0,
+            "downstream_int8_bad": 0,
+            "downstream_step_bad": 0
+          },
+          "10_1": {
+            "dequant_bad": 0,
+            "bf16_bad": 0,
+            "downstream_int8_bad": 0,
+            "downstream_step_bad": 0
+          },
+          "17_1": {
+            "dequant_bad": 0,
+            "bf16_bad": 0,
+            "downstream_int8_bad": 0,
+            "downstream_step_bad": 0
+          },
+          "10_2": {
+            "dequant_bad": 0,
+            "bf16_bad": 0,
+            "downstream_int8_bad": 0,
+            "downstream_step_bad": 0
+          },
+          "17_2": {
+            "dequant_bad": 0,
+            "bf16_bad": 0,
+            "downstream_int8_bad": 0,
+            "downstream_step_bad": 0
+          }
+        }
+      }
+    ],
+    "exact_all_rows": [
+      10,
+      17
+    ]
+  },
+  "real": {
+    "args": {
+      "rows": [
+        1,
+        4,
+        8,
+        16,
+        24,
+        32
+      ],
+      "cores": [
+        10,
+        17
+      ],
+      "device": 0,
+      "rank": 0,
+      "batch": 0,
+      "layer": 0,
+      "rotate": 8,
+      "mtp": false,
+      "inputs": 3,
+      "rounds": 5,
+      "iters": 20,
+      "warmup": 3,
+      "graph": true
+    },
+    "weights": "model",
+    "device": "Ascend910B4",
+    "torch": "2.10.0+cpu",
+    "torch_npu": "2.10.0.post7",
+    "backend": "queue",
+    "trials": [
+      {
+        "rows": 1,
+        "batch": 1,
+        "matched": [
+          10,
+          17
+        ],
+        "timings": {
+          "us": {
+            "original": 62.27937340736389,
+            "div10": 61.95474863052368,
+            "div17": 59.618377685546875
+          },
+          "saved_us": {
+            "div10": 0.32462477684020996,
+            "div17": 2.6609957218170166
+          },
+          "samples_us": {
+            "original": [
+              62.25724816322327,
+              62.27937340736389,
+              62.447500228881836,
+              62.17062473297119,
+              62.39962577819824
+            ],
+            "div10": [
+              61.80049777030945,
+              61.95474863052368,
+              61.94712519645691,
+              61.97274923324585,
+              62.154752016067505
+            ],
+            "div17": [
+              59.65412259101868,
+              59.618377685546875,
+              59.54800248146057,
+              59.63587760925293,
+              59.4923734664917
+            ]
+          }
+        },
+        "parity": {
+          "10_0": {
+            "dequant_bad": 0,
+            "bf16_bad": 0,
+            "downstream_int8_bad": 0,
+            "downstream_step_bad": 0
+          },
+          "17_0": {
+            "dequant_bad": 0,
+            "bf16_bad": 0,
+            "downstream_int8_bad": 0,
+            "downstream_step_bad": 0
+          },
+          "10_1": {
+            "dequant_bad": 0,
+            "bf16_bad": 0,
+            "downstream_int8_bad": 0,
+            "downstream_step_bad": 0
+          },
+          "17_1": {
+            "dequant_bad": 0,
+            "bf16_bad": 0,
+            "downstream_int8_bad": 0,
+            "downstream_step_bad": 0
+          },
+          "10_2": {
+            "dequant_bad": 0,
+            "bf16_bad": 0,
+            "downstream_int8_bad": 0,
+            "downstream_step_bad": 0
+          },
+          "17_2": {
+            "dequant_bad": 0,
+            "bf16_bad": 0,
+            "downstream_int8_bad": 0,
+            "downstream_step_bad": 0
+          }
+        }
+      },
+      {
+        "rows": 4,
+        "batch": 4,
+        "matched": [
+          10,
+          17
+        ],
+        "timings": {
+          "us": {
+            "original": 62.70487308502197,
+            "div10": 62.43100166320801,
+            "div17": 59.672749042510986
+          },
+          "saved_us": {
+            "div10": 0.27387142181396484,
+            "div17": 3.0321240425109863
+          },
+          "samples_us": {
+            "original": [
+              62.70487308502197,
+              62.694501876831055,
+              62.6916229724884,
+              62.83312439918518,
+              62.79100179672241
+            ],
+            "div10": [
+              62.32150197029114,
+              62.43100166320801,
+              62.41162419319153,
+              62.66487240791321,
+              62.57249712944031
+            ],
+            "div17": [
+              59.6473753452301,
+              59.70412492752075,
+              59.628498554229736,
+              59.98412370681763,
+              59.672749042510986
+            ]
+          }
+        },
+        "parity": {
+          "10_0": {
+            "dequant_bad": 0,
+            "bf16_bad": 0,
+            "downstream_int8_bad": 0,
+            "downstream_step_bad": 0
+          },
+          "17_0": {
+            "dequant_bad": 0,
+            "bf16_bad": 0,
+            "downstream_int8_bad": 0,
+            "downstream_step_bad": 0
+          },
+          "10_1": {
+            "dequant_bad": 0,
+            "bf16_bad": 0,
+            "downstream_int8_bad": 0,
+            "downstream_step_bad": 0
+          },
+          "17_1": {
+            "dequant_bad": 0,
+            "bf16_bad": 0,
+            "downstream_int8_bad": 0,
+            "downstream_step_bad": 0
+          },
+          "10_2": {
+            "dequant_bad": 0,
+            "bf16_bad": 0,
+            "downstream_int8_bad": 0,
+            "downstream_step_bad": 0
+          },
+          "17_2": {
+            "dequant_bad": 0,
+            "bf16_bad": 0,
+            "downstream_int8_bad": 0,
+            "downstream_step_bad": 0
+          }
+        }
+      },
+      {
+        "rows": 8,
+        "batch": 1,
+        "matched": [
+          10,
+          17
+        ],
+        "timings": {
+          "us": {
+            "original": 63.69699835777283,
+            "div10": 62.23512291908264,
+            "div17": 59.779250621795654
+          },
+          "saved_us": {
+            "div10": 1.4618754386901855,
+            "div17": 3.917747735977173
+          },
+          "samples_us": {
+            "original": [
+              63.84124755859375,
+              63.684749603271484,
+              63.62462639808655,
+              63.72799873352051,
+              63.69699835777283
+            ],
+            "div10": [
+              62.185126543045044,
+              62.28337287902832,
+              62.208497524261475,
+              62.250375747680664,
+              62.23512291908264
+            ],
+            "div17": [
+              59.836626052856445,
+              59.779250621795654,
+              59.734249114990234,
+              59.814125299453735,
+              59.76399779319763
+            ]
+          }
+        },
+        "parity": {
+          "10_0": {
+            "dequant_bad": 0,
+            "bf16_bad": 0,
+            "downstream_int8_bad": 0,
+            "downstream_step_bad": 0
+          },
+          "17_0": {
+            "dequant_bad": 0,
+            "bf16_bad": 0,
+            "downstream_int8_bad": 0,
+            "downstream_step_bad": 0
+          },
+          "10_1": {
+            "dequant_bad": 0,
+            "bf16_bad": 0,
+            "downstream_int8_bad": 0,
+            "downstream_step_bad": 0
+          },
+          "17_1": {
+            "dequant_bad": 0,
+            "bf16_bad": 0,
+            "downstream_int8_bad": 0,
+            "downstream_step_bad": 0
+          },
+          "10_2": {
+            "dequant_bad": 0,
+            "bf16_bad": 0,
+            "downstream_int8_bad": 0,
+            "downstream_step_bad": 0
+          },
+          "17_2": {
+            "dequant_bad": 0,
+            "bf16_bad": 0,
+            "downstream_int8_bad": 0,
+            "downstream_step_bad": 0
+          }
+        }
+      },
+      {
+        "rows": 16,
+        "batch": 2,
+        "matched": [
+          10,
+          17
+        ],
+        "timings": {
+          "us": {
+            "original": 65.09125232696533,
+            "div10": 62.49837279319763,
+            "div17": 59.874749183654785
+          },
+          "saved_us": {
+            "div10": 2.5928795337677,
+            "div17": 5.216503143310547
+          },
+          "samples_us": {
+            "original": [
+              65.12712240219116,
+              65.08362293243408,
+              65.06537795066833,
+              65.09125232696533,
+              65.24525284767151
+            ],
+            "div10": [
+              62.65249848365784,
+              62.497127056121826,
+              62.49837279319763,
+              62.4577522277832,
+              62.50012516975403
+            ],
+            "div17": [
+              59.874749183654785,
+              59.921252727508545,
+              59.755247831344604,
+              59.87587571144104,
+              59.81162786483765
+            ]
+          }
+        },
+        "parity": {
+          "10_0": {
+            "dequant_bad": 0,
+            "bf16_bad": 0,
+            "downstream_int8_bad": 0,
+            "downstream_step_bad": 0
+          },
+          "17_0": {
+            "dequant_bad": 0,
+            "bf16_bad": 0,
+            "downstream_int8_bad": 0,
+            "downstream_step_bad": 0
+          },
+          "10_1": {
+            "dequant_bad": 0,
+            "bf16_bad": 0,
+            "downstream_int8_bad": 0,
+            "downstream_step_bad": 0
+          },
+          "17_1": {
+            "dequant_bad": 0,
+            "bf16_bad": 0,
+            "downstream_int8_bad": 0,
+            "downstream_step_bad": 0
+          },
+          "10_2": {
+            "dequant_bad": 0,
+            "bf16_bad": 0,
+            "downstream_int8_bad": 0,
+            "downstream_step_bad": 0
+          },
+          "17_2": {
+            "dequant_bad": 0,
+            "bf16_bad": 0,
+            "downstream_int8_bad": 0,
+            "downstream_step_bad": 0
+          }
+        }
+      },
+      {
+        "rows": 24,
+        "batch": 3,
+        "matched": [
+          10,
+          17
+        ],
+        "timings": {
+          "us": {
+            "original": 66.87837243080139,
+            "div10": 62.744373083114624,
+            "div17": 60.24374961853027
+          },
+          "saved_us": {
+            "div10": 4.133999347686768,
+            "div17": 6.634622812271118
+          },
+          "samples_us": {
+            "original": [
+              66.88724756240845,
+              66.85150265693665,
+              66.83812737464905,
+              66.87837243080139,
+              66.94375276565552
+            ],
+            "div10": [
+              62.8059983253479,
+              62.735748291015625,
+              62.73387670516968,
+              62.83612251281738,
+              62.744373083114624
+            ],
+            "div17": [
+              60.25400161743164,
+              60.259127616882324,
+              60.11675000190735,
+              60.16474962234497,
+              60.24374961853027
+            ]
+          }
+        },
+        "parity": {
+          "10_0": {
+            "dequant_bad": 0,
+            "bf16_bad": 0,
+            "downstream_int8_bad": 0,
+            "downstream_step_bad": 0
+          },
+          "17_0": {
+            "dequant_bad": 0,
+            "bf16_bad": 0,
+            "downstream_int8_bad": 0,
+            "downstream_step_bad": 0
+          },
+          "10_1": {
+            "dequant_bad": 0,
+            "bf16_bad": 0,
+            "downstream_int8_bad": 0,
+            "downstream_step_bad": 0
+          },
+          "17_1": {
+            "dequant_bad": 0,
+            "bf16_bad": 0,
+            "downstream_int8_bad": 0,
+            "downstream_step_bad": 0
+          },
+          "10_2": {
+            "dequant_bad": 0,
+            "bf16_bad": 0,
+            "downstream_int8_bad": 0,
+            "downstream_step_bad": 0
+          },
+          "17_2": {
+            "dequant_bad": 0,
+            "bf16_bad": 0,
+            "downstream_int8_bad": 0,
+            "downstream_step_bad": 0
+          }
+        }
+      },
+      {
+        "rows": 32,
+        "batch": 4,
+        "matched": [
+          10,
+          17
+        ],
+        "timings": {
+          "us": {
+            "original": 68.72087717056274,
+            "div10": 63.22525143623352,
+            "div17": 60.84049940109253
+          },
+          "saved_us": {
+            "div10": 5.495625734329224,
+            "div17": 7.880377769470215
+          },
+          "samples_us": {
+            "original": [
+              68.6991274356842,
+              68.72087717056274,
+              68.72674822807312,
+              68.71724724769592,
+              68.77074837684631
+            ],
+            "div10": [
+              63.238877058029175,
+              63.20300102233887,
+              63.22925090789795,
+              63.22525143623352,
+              63.16699981689453
+            ],
+            "div17": [
+              60.83662509918213,
+              60.84275245666504,
+              60.84049940109253,
+              60.79699993133545,
+              61.00375056266785
+            ]
+          }
+        },
+        "parity": {
+          "10_0": {
+            "dequant_bad": 0,
+            "bf16_bad": 0,
+            "downstream_int8_bad": 0,
+            "downstream_step_bad": 0
+          },
+          "17_0": {
+            "dequant_bad": 0,
+            "bf16_bad": 0,
+            "downstream_int8_bad": 0,
+            "downstream_step_bad": 0
+          },
+          "10_1": {
+            "dequant_bad": 0,
+            "bf16_bad": 0,
+            "downstream_int8_bad": 0,
+            "downstream_step_bad": 0
+          },
+          "17_1": {
+            "dequant_bad": 0,
+            "bf16_bad": 0,
+            "downstream_int8_bad": 0,
+            "downstream_step_bad": 0
+          },
+          "10_2": {
+            "dequant_bad": 0,
+            "bf16_bad": 0,
+            "downstream_int8_bad": 0,
+            "downstream_step_bad": 0
+          },
+          "17_2": {
+            "dequant_bad": 0,
+            "bf16_bad": 0,
+            "downstream_int8_bad": 0,
+            "downstream_step_bad": 0
+          }
+        }
+      }
+    ],
+    "exact_all_rows": [
+      10,
+      17
+    ]
+  },
+  "mtp": {
+    "args": {
+      "rows": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "cores": [
+        10,
+        17
+      ],
+      "device": 0,
+      "rank": 0,
+      "batch": 0,
+      "layer": 0,
+      "rotate": 1,
+      "mtp": true,
+      "inputs": 3,
+      "rounds": 5,
+      "iters": 20,
+      "warmup": 3,
+      "graph": true
+    },
+    "weights": "model",
+    "device": "Ascend910B4",
+    "torch": "2.10.0+cpu",
+    "torch_npu": "2.10.0.post7",
+    "backend": "queue",
+    "trials": [
+      {
+        "rows": 1,
+        "batch": 1,
+        "matched": [
+          10,
+          17
+        ],
+        "timings": {
+          "us": {
+            "original": 41.8069988489151,
+            "div10": 40.665000677108765,
+            "div17": 29.72699999809265
+          },
+          "saved_us": {
+            "div10": 1.1419981718063354,
+            "div17": 12.079998850822449
+          },
+          "samples_us": {
+            "original": [
+              42.419999837875366,
+              41.8069988489151,
+              41.797998547554016,
+              41.749998927116394,
+              41.843000054359436
+            ],
+            "div10": [
+              41.098999977111816,
+              40.665000677108765,
+              40.63200056552887,
+              40.77099859714508,
+              40.64500033855438
+            ],
+            "div17": [
+              29.618999361991882,
+              29.72699999809265,
+              29.767999053001404,
+              29.701000452041626,
+              29.74500060081482
+            ]
+          }
+        },
+        "parity": {
+          "10_0": {
+            "dequant_bad": 0,
+            "bf16_bad": 0,
+            "downstream_int8_bad": 0,
+            "downstream_step_bad": 0
+          },
+          "17_0": {
+            "dequant_bad": 0,
+            "bf16_bad": 0,
+            "downstream_int8_bad": 0,
+            "downstream_step_bad": 0
+          },
+          "10_1": {
+            "dequant_bad": 0,
+            "bf16_bad": 0,
+            "downstream_int8_bad": 0,
+            "downstream_step_bad": 0
+          },
+          "17_1": {
+            "dequant_bad": 0,
+            "bf16_bad": 0,
+            "downstream_int8_bad": 0,
+            "downstream_step_bad": 0
+          },
+          "10_2": {
+            "dequant_bad": 0,
+            "bf16_bad": 0,
+            "downstream_int8_bad": 0,
+            "downstream_step_bad": 0
+          },
+          "17_2": {
+            "dequant_bad": 0,
+            "bf16_bad": 0,
+            "downstream_int8_bad": 0,
+            "downstream_step_bad": 0
+          }
+        }
+      },
+      {
+        "rows": 2,
+        "batch": 2,
+        "matched": [
+          10,
+          17
+        ],
+        "timings": {
+          "us": {
+            "original": 42.12200045585632,
+            "div10": 41.870999336242676,
+            "div17": 32.34100043773651
+          },
+          "saved_us": {
+            "div10": 0.25100111961364746,
+            "div17": 9.781000018119812
+          },
+          "samples_us": {
+            "original": [
+              43.132999539375305,
+              42.24799871444702,
+              42.12200045585632,
+              41.9869989156723,
+              41.9840008020401
+            ],
+            "div10": [
+              41.94000065326691,
+              41.936999559402466,
+              41.83399975299835,
+              41.870999336242676,
+              41.85799956321716
+            ],
+            "div17": [
+              32.34100043773651,
+              32.23699927330017,
+              32.29199945926666,
+              32.42799937725067,
+              32.40500092506409
+            ]
+          }
+        },
+        "parity": {
+          "10_0": {
+            "dequant_bad": 0,
+            "bf16_bad": 0,
+            "downstream_int8_bad": 0,
+            "downstream_step_bad": 0
+          },
+          "17_0": {
+            "dequant_bad": 0,
+            "bf16_bad": 0,
+            "downstream_int8_bad": 0,
+            "downstream_step_bad": 0
+          },
+          "10_1": {
+            "dequant_bad": 0,
+            "bf16_bad": 0,
+            "downstream_int8_bad": 0,
+            "downstream_step_bad": 0
+          },
+          "17_1": {
+            "dequant_bad": 0,
+            "bf16_bad": 0,
+            "downstream_int8_bad": 0,
+            "downstream_step_bad": 0
+          },
+          "10_2": {
+            "dequant_bad": 0,
+            "bf16_bad": 0,
+            "downstream_int8_bad": 0,
+            "downstream_step_bad": 0
+          },
+          "17_2": {
+            "dequant_bad": 0,
+            "bf16_bad": 0,
+            "downstream_int8_bad": 0,
+            "downstream_step_bad": 0
+          }
+        }
+      },
+      {
+        "rows": 3,
+        "batch": 3,
+        "matched": [
+          10,
+          17
+        ],
+        "timings": {
+          "us": {
+            "original": 42.54299998283386,
+            "div10": 41.7930006980896,
+            "div17": 32.287999987602234
+          },
+          "saved_us": {
+            "div10": 0.7499992847442627,
+            "div17": 10.254999995231628
+          },
+          "samples_us": {
+            "original": [
+              43.533000349998474,
+              42.541998624801636,
+              42.465001344680786,
+              42.54299998283386,
+              42.55000054836273
+            ],
+            "div10": [
+              41.75800085067749,
+              41.95399880409241,
+              41.77899956703186,
+              41.7930006980896,
+              41.901999711990356
+            ],
+            "div17": [
+              32.287999987602234,
+              32.23499953746796,
+              32.2160005569458,
+              32.429999113082886,
+              32.3199987411499
+            ]
+          }
+        },
+        "parity": {
+          "10_0": {
+            "dequant_bad": 0,
+            "bf16_bad": 0,
+            "downstream_int8_bad": 0,
+            "downstream_step_bad": 0
+          },
+          "17_0": {
+            "dequant_bad": 0,
+            "bf16_bad": 0,
+            "downstream_int8_bad": 0,
+            "downstream_step_bad": 0
+          },
+          "10_1": {
+            "dequant_bad": 0,
+            "bf16_bad": 0,
+            "downstream_int8_bad": 0,
+            "downstream_step_bad": 0
+          },
+          "17_1": {
+            "dequant_bad": 0,
+            "bf16_bad": 0,
+            "downstream_int8_bad": 0,
+            "downstream_step_bad": 0
+          },
+          "10_2": {
+            "dequant_bad": 0,
+            "bf16_bad": 0,
+            "downstream_int8_bad": 0,
+            "downstream_step_bad": 0
+          },
+          "17_2": {
+            "dequant_bad": 0,
+            "bf16_bad": 0,
+            "downstream_int8_bad": 0,
+            "downstream_step_bad": 0
+          }
+        }
+      },
+      {
+        "rows": 4,
+        "batch": 4,
+        "matched": [
+          10,
+          17
+        ],
+        "timings": {
+          "us": {
+            "original": 42.57200062274933,
+            "div10": 41.822999715805054,
+            "div17": 32.33200013637543
+          },
+          "saved_us": {
+            "div10": 0.7490009069442749,
+            "div17": 10.240000486373901
+          },
+          "samples_us": {
+            "original": [
+              43.55500042438507,
+              42.57200062274933,
+              46.91799879074097,
+              42.35700070858002,
+              42.54499971866608
+            ],
+            "div10": [
+              41.75400137901306,
+              42.21400022506714,
+              41.822999715805054,
+              41.8179988861084,
+              41.88799858093262
+            ],
+            "div17": [
+              32.37299919128418,
+              32.33200013637543,
+              32.260000705718994,
+              32.33700096607208,
+              32.22799897193909
+            ]
+          }
+        },
+        "parity": {
+          "10_0": {
+            "dequant_bad": 0,
+            "bf16_bad": 0,
+            "downstream_int8_bad": 0,
+            "downstream_step_bad": 0
+          },
+          "17_0": {
+            "dequant_bad": 0,
+            "bf16_bad": 0,
+            "downstream_int8_bad": 0,
+            "downstream_step_bad": 0
+          },
+          "10_1": {
+            "dequant_bad": 0,
+            "bf16_bad": 0,
+            "downstream_int8_bad": 0,
+            "downstream_step_bad": 0
+          },
+          "17_1": {
+            "dequant_bad": 0,
+            "bf16_bad": 0,
+            "downstream_int8_bad": 0,
+            "downstream_step_bad": 0
+          },
+          "10_2": {
+            "dequant_bad": 0,
+            "bf16_bad": 0,
+            "downstream_int8_bad": 0,
+            "downstream_step_bad": 0
+          },
+          "17_2": {
+            "dequant_bad": 0,
+            "bf16_bad": 0,
+            "downstream_int8_bad": 0,
+            "downstream_step_bad": 0
+          }
+        }
+      }
+    ],
+    "exact_all_rows": [
+      10,
+      17
+    ]
+  }
+}
