@@ -332,6 +332,11 @@ class Attention:
             for j in range(0, query.size(0), 256):
                 qi = query[j : j + 256].transpose(0, 1)
                 end = start + j + qi.size(1)
+                if self.layout.pooled and query.size(0) == 1:
+                    # Draft windows compact only the read view. The absolute
+                    # start still addresses RoPE and KV writes, and may reach
+                    # unused table columns or stale positions in a tail page.
+                    end = b.lengths[i]
                 mask = None
                 if qi.size(1) > 1:
                     steps = self.layout.steps
