@@ -20,6 +20,7 @@ class DecodeInputs:
     def __init__(self, layout, batch, width, target):
         self.target = target
         self.width = width
+        self.overlap = layout.device.type == "npu" and os.getenv("QWEN_GRAPH_CHAIN") == "1"
         self.meta = torch.ones((3, batch), dtype=torch.long, device=layout.device)
         self.meta[0].copy_(torch.arange(batch, device=layout.device))
         if not target:
@@ -43,7 +44,12 @@ class DecodeInputs:
         # A single ordered H2D copy supplies rows, absolute starts, and either
         # the *previous* GDN acceptance or the *current* final MTP query index.
         indices = counts if self.target else [n - 1 for n in counts]
-        self.meta.copy_(torch.tensor([rows, starts, indices], dtype=torch.long, device="cpu"))
+        # A new pinned source per transfer lets the allocator keep it alive
+        # until DMA completes, even across a decode followed by a prefill.
+        meta = torch.tensor(
+            [rows, starts, indices], dtype=torch.long, device="cpu", pin_memory=self.overlap
+        )
+        self.meta.copy_(meta, non_blocking=self.overlap)
         self.tokens.copy_(ids)
         b = self.batch
         b.rows, b.starts = rows, starts
@@ -65,6 +71,10 @@ class DecodeGraph:
             if os.getenv("QWEN_GRAPH_INPUTS") == "1"
             else None
         )
+        chain = os.getenv("QWEN_GRAPH_CHAIN") == "1"
+        if chain and self.inputs is None:
+            raise ValueError("QWEN_GRAPH_CHAIN requires QWEN_GRAPH_INPUTS=1")
+        self.verification = self.next_packet = None
         self.tail = not target and model.mtp_tail and width > 1
         accepted = (
             torch.ones(batch, device=model.device, dtype=torch.int32)
@@ -78,7 +88,12 @@ class DecodeGraph:
                 if self.inputs is not None:
                     self.b = self.inputs.build(model.layout)
                 x = model.forward(self.b)
-                return x, model.top1(x)
+                token = model.top1(x)
+                if chain and model.draft:
+                    # The host still checks the contiguous verified prefix before
+                    # choosing actual KV lengths for the draft attention tasks.
+                    self.verification = torch.stack((token, self.b.ids))
+                return x, token
         else:
             self.hidden = model.embed.new_zeros((batch, width, model.cfg.hidden_size))
             self.last = torch.zeros(batch, device=model.device, dtype=torch.long)
@@ -110,6 +125,11 @@ class DecodeGraph:
                     b.lengths = [2 + step] * batch
                     h, token = model.predict_step(h, b, self.last)
                     drafts.append(token)
+                if chain and not model.lookup:
+                    # self.last is set only after the target verification read.
+                    first = self.b.ids.gather(1, self.last[:, None])
+                    self.next_packet = torch.cat((first, *drafts), 1)
+                    return self.next_packet[:, 1:]
                 return torch.cat(drafts, 1)
 
         # The only state active during warmup is scratch state from capture().

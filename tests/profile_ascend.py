@@ -249,7 +249,10 @@ def run(args, device):
             k: os.environ[k]
             for k in (
                 "HCCL_DETERMINISTIC",
+                "QWEN_P2P_PREFILL",
                 "QWEN_GRAPH_INPUTS",
+                "QWEN_GRAPH_CHAIN",
+                "QWEN_LOCAL_CONTROL",
                 "QWEN_LOOKUP",
                 "QWEN_LOOKUP_WINDOW",
                 "QWEN_LOOKUP_ANCHOR",

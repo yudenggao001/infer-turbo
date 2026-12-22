@@ -184,6 +184,17 @@ class DecodeRings:
         y, _ = self.reduce(layer.mlp(h), residual, model.mtp_norm)
         return y
 
+    @staticmethod
+    def fits_prompt(batch):
+        # The ring is indexed by the total number of tokens. Ragged prompts
+        # are already flattened. Do not switch reducers inside longer requests.
+        return (
+            batch.prefill
+            and batch.accepted is None
+            and not any(batch.starts)
+            and batch.ids.numel() <= _MAX_TOKENS
+        )
+
     def forward(self, model, x, batch):
         # Carry the BF16 residual across layers. Each MLP reduction produces
         # the normalized input of the next attention, or the final RMS output.

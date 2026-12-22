@@ -28,13 +28,31 @@ class Dispatch:
         self.model = m = runner.model
         # Packed prefill adds a query length per slot to the usual row and start.
         self.size = 4 + 3 * m.layout.slots
+        self.control = None
+        if (
+            m.tp > 1
+            and os.getenv("QWEN_LOCAL_CONTROL") == "1"
+            and getattr(m.device, "type", None) == "npu"
+        ):
+            from .control import LocalControl
+
+            # Profilers create several dispatch wrappers for one runner. Only
+            # the first construction is collective across the TP group.
+            if getattr(runner, "_control", None) is None:
+                runner._control = LocalControl.connect(m, self.size)
+            self.control = runner._control
         self.command = (
             torch.empty(self.size, dtype=torch.int32, device=m.device)
-            if m.tp > 1 and os.getenv("QWEN_GRAPH_INPUTS") == "1"
+            if self.control is None and m.tp > 1 and os.getenv("QWEN_GRAPH_INPUTS") == "1"
             else None
         )
 
     def _header(self, values=None):
+        if self.control is not None:
+            if values is None:
+                return self.control.receive()
+            self.control.send(values)
+            return
         if self.command is not None:
             # The owner serializes commands. Followers consume each command
             # with tolist() before issuing another broadcast on this buffer.
@@ -53,7 +71,15 @@ class Dispatch:
 
     def stop(self):
         if self.model.tp > 1:
-            self._header([0])
+            try:
+                self._header([0])
+            finally:
+                self._close_control()
+
+    def _close_control(self):
+        if self.control is not None:
+            self.control.close()
+            self.runner._control = None
 
     def update_blocks(self, table):
         self.model.layout.blocks.copy_(table)
@@ -89,8 +115,17 @@ class Dispatch:
         return self.runner.decode(rows)
 
     def follow(self):
+        try:
+            self._receive()
+        finally:
+            self._close_control()
+
+    def _receive(self):
         while True:
-            op, count, width, more, *metadata = self._header().tolist()
+            header = self._header()
+            op, count, width, more, *metadata = (
+                header if self.control is not None else header.tolist()
+            )
             rows = metadata[:count]
             if op == 0:
                 break

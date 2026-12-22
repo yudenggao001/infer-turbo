@@ -11,6 +11,52 @@ import torch.distributed as dist
 from qwen_engine.attention import Batch
 from qwen_engine.graphs import capture
 from qwen_engine.model import Model, Runner
+from qwen_engine.scheduler import Dispatch
+
+
+def control_parity(model, prompts):
+    """Compare direct TP calls with uninterrupted rank-zero dispatch, including slot reuse."""
+    data = prompts[:2, :252].tolist()
+
+    def issue(runner, dispatch=None):
+        def prefill(rows, batch):
+            starts = [0] * len(rows)
+            if dispatch is None:
+                return runner.prefill(rows, torch.tensor(batch, device=model.device), starts)
+            return dispatch.prefill(rows, starts, batch, False)
+
+        decode = (dispatch or runner).decode
+        results = [prefill([1, 0], data)]
+        for _ in range(4):
+            results.append(decode([1, 0]))
+        results.append(decode([0]))
+        results.append(prefill([1], [data[0][:52]]))
+        for _ in range(4):
+            results.append(decode([0, 1]))
+        return results
+
+    initial = Runner(model)
+    reference = issue(initial)
+    runner = Runner(model)
+    dispatch = Dispatch(runner)
+    if model.rank:
+        dispatch.follow()
+        failed = False
+    else:
+        try:
+            dispatch.update_blocks(model.layout.blocks.clone())
+            # A second wrapper emulates the leader's timed profiler dispatch.
+            failed = issue(runner, Dispatch(runner)) != reference
+        finally:
+            dispatch.stop()
+    failed |= runner.counts != initial.counts or runner.positions != initial.positions
+    failed |= not torch.equal(runner.pending[:2], initial.pending[:2])
+    flag = torch.tensor([int(failed)], dtype=torch.int32, device=model.device)
+    dist.all_reduce(flag)
+    if flag.item():
+        raise AssertionError("Local command stream changed output, positions or next candidates")
+    if not model.rank:
+        print(json.dumps({"control": "local", "dispatch_trace_equal": True}), flush=True)
 
 
 def verify_path(model, prompts, steps, graphs, sizes=None):
@@ -135,6 +181,8 @@ def run(args, device):
             )
     if mismatch:
         raise AssertionError("Graph, eager speculation or single-step target predictions differ")
+    if os.getenv("QWEN_LOCAL_CONTROL") == "1" and model.tp > 1:
+        control_parity(model, prompts)
 
 
 def main():

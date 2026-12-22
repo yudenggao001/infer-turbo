@@ -205,6 +205,9 @@ class Model:
                     (p + "k_proj", 0, None, True), (p + "v_proj", 0, None, True)
                 )
 
+        self.p2p_prefill = os.getenv("QWEN_P2P_PREFILL", "0") == "1"
+        if self.p2p_prefill and os.getenv("QWEN_P2P_DECODE") != "1":
+            raise ValueError("QWEN_P2P_PREFILL needs QWEN_P2P_DECODE=1")
         self.p2p = None
         if os.getenv("QWEN_P2P_DECODE") == "1":
             from .p2p import prepare
@@ -222,7 +225,9 @@ class Model:
 
     def forward(self, b):
         x = F.embedding(b.ids, self.embed)
-        if self.p2p is not None and not b.prefill:
+        if self.p2p is not None and (
+            not b.prefill or (self.p2p_prefill and self.p2p.fits_prompt(b))
+        ):
             return self.p2p.forward(self, x, b)
         if (
             self.overlap_threshold
@@ -378,9 +383,11 @@ class Model:
         return torch.cat(draft, 1)
 
 
-def verify(proposals, predictions):
+def verify(proposals, predictions, packet=None):
     """Copy one small packet. Accept only the contiguous matching prefix."""
-    targets, drafts = torch.stack((predictions, proposals)).tolist()
+    if packet is None:
+        packet = torch.stack((predictions, proposals))
+    targets, drafts = packet.tolist()
     counts = [
         next((i + 1 for i, (a, b) in enumerate(zip(out, draft[1:])) if a != b), len(out))
         for out, draft in zip(targets, drafts)
@@ -493,7 +500,7 @@ class Runner:
         else:
             hidden, predicted = graph.replay(b)
         if m.draft:
-            output, counts = verify(ids, predicted)
+            output, counts = verify(ids, predicted, getattr(graph, "verification", None))
             if self.lookup:
                 # A padding zero may match a real target zero. Accept no more
                 # than the true proposed prefix plus one target correction.
@@ -509,18 +516,23 @@ class Runner:
                 pending = self._lookup_packet(rows, output, counts, drafts)
             else:
                 draft_graph = m.graphs.get(("draft", *ids.shape))
-                end = (
-                    draft_graph.last
-                    if getattr(draft_graph, "inputs", None) is not None
-                    else torch.tensor(counts, device=m.device) - 1
-                )
-                last = predicted.gather(1, end[:, None])
-                pending = torch.cat((last, drafts), 1)
+                pending = getattr(draft_graph, "next_packet", None)
+                if pending is None:
+                    end = (
+                        draft_graph.last
+                        if getattr(draft_graph, "inputs", None) is not None
+                        else torch.tensor(counts, device=m.device) - 1
+                    )
+                    last = predicted.gather(1, end[:, None])
+                    pending = torch.cat((last, drafts), 1)
         else:
             counts = [1] * len(rows)
             output = predicted.tolist()
             pending = predicted
-        self.pending.index_copy_(0, idx, pending)
+        if getattr(graph, "verification", None) is not None and rows == list(range(len(rows))):
+            self.pending[: len(rows)].copy_(pending)
+        else:
+            self.pending.index_copy_(0, idx, pending)
         for row, n in zip(rows, counts):
             self.positions[row] += n
             self.counts[row] = n
