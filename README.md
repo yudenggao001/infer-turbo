@@ -1,6 +1,6 @@
 # QwenInfer
 
-面向 Ascend 910B4 的独立 Qwen 文本推理框架。目标是在相同模型、精度、卡数和冻结输入下，S1～S5 各自的输出吞吐达到原生 vLLM Ascend 的 2 倍。**当前未达标。** 场景、质量指标和历史数据复算见 [BENCHMARK.md](BENCHMARK.md)。
+面向 Ascend 910B4 的独立 Qwen 文本推理框架。目标是在相同模型、精度、卡数和冻结输入下，S1～S5 各自的输出吞吐达到原生 vLLM Ascend 的 2 倍。**当前未达标。** 见 [910B4 实测](PERFORMANCE.md)及[压测说明](BENCHMARK.md)。
 
 ## 适配范围
 
@@ -41,7 +41,7 @@ torchrun --standalone --nproc-per-node=4 -m qwen_engine generate \
 ```bash
 torchrun --standalone --nproc-per-node=4 -m qwen_engine serve \
   --model "$MODEL" --name qwen36 --port 8000 \
-  --slots 8 --max-length 75808 --chunk 16384 --kv-tokens 196608 \
+  --slots 8 --max-length 75808 --chunk 8192 --kv-tokens 196608 \
   --mtp 5 --ssm bf16 --gdn infer_ops --graph-batches 1 2 3 4 5 6 7 8
 ```
 
@@ -51,6 +51,7 @@ curl -N http://127.0.0.1:8000/v1/completions \
   -d '{"model":"qwen36","prompt":"The capital of France is","temperature":0,"stream":true,"max_tokens":24}'
 ```
 
+- `--chunk` 是一次调度的预填充 token 总预算。S1 使用 8,192。S2～S5 还测了 16,384，该值曾使 S1 的 8 路长输入预热耗尽 910B4 显存。切换场景时需同时考虑 KV、激活和算子工作区。
 - 无融合算子时去掉 `--graph-batches`，使用 `--gdn torch` 验证功能。CPU 小模型可以直接用 `python -m qwen_engine generate --device cpu --model "$MODEL"`。缺少 MTP 权重时去掉 `--mtp 5`。
 - 回放仅适用于显式使用 infer_ops 的 Qwen3.x 稠密模型。未捕获的 batch 走即时执行。Qwen4 请去掉 `--mtp`、`--kv-tokens` 和 `--graph-batches`，根据显存选择并发和上下文。PLE 默认通过 CPU 映射权重查表，`QWEN_PLE_DEVICE=tp` 可将表按行切到各 rank，需提前核算容量。
 - 关闭页池时为每个槽位分配完整上限，增加并发和上下文会线性提高显存占用。默认 SSM 状态为 FP32，实测 3.6 命令使用 BF16 对齐存档。TP 需整除查询头、GDN 头、词表和前馈中间维度，KV 头不足时按组复制。
