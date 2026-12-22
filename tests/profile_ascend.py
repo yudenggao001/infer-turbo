@@ -64,6 +64,8 @@ class TimedDispatch(Dispatch):
                 watch(
                     self.runner, "_extend" if self.model.expand else "_lookup_packet", "lookup_ms"
                 )
+            if self.model.post_lead:
+                watch(self.runner, "_stage_post", "post_lead_ms")
             watch(engine, "verify", "verify_ms")
             for (kind, _, _), graph in self.model.graphs.items():
                 if kind in ("target", "short"):
@@ -81,7 +83,15 @@ class TimedDispatch(Dispatch):
         }
         self.calls.append(call)
         with measure(call, "dispatch_ms"):
-            return super().prefill(rows, starts, ids, more)
+            out = super().prefill(rows, starts, ids, more)
+        self._post_hits(call, rows)
+        return out
+
+    def _post_hits(self, call, rows):
+        # These next-packet lookups may be discarded on EOS, cancellation,
+        # slot reuse or a change to narrow width. Count actual accepts below.
+        if "post_lead_ms" in call:
+            call["post_hits"] = sum(bool(self.runner.lookup.post[row]) for row in rows)
 
     def decode(self, rows):
         call = {"phase": "decode", "batch": len(rows)}
@@ -92,6 +102,7 @@ class TimedDispatch(Dispatch):
         self.calls.append(call)
         with measure(call, "dispatch_ms"):
             out = super().decode(rows)
+        self._post_hits(call, rows)
         call["width"] = self.runner.last_width
         if self.model.direct:
             # Skips generate the NEXT packet. Current accepts may include
@@ -113,7 +124,8 @@ class TimedDispatch(Dispatch):
                     start, end = value
                     call[key] = start.elapsed_time(end)
             call["draft_ms"] = sum(
-                call.get(key, 0) for key in ("mtp_ms", "lookup_ms", "refresh_ms", "direct_ms")
+                call.get(key, 0)
+                for key in ("mtp_ms", "lookup_ms", "refresh_ms", "direct_ms", "post_lead_ms")
             )
 
 
@@ -126,6 +138,11 @@ def summarize(calls, draft, mtp_steps=None):
         data = result[phase] = {"calls": len(rows)}
         for name in ("dispatch_ms", "target_ms", "draft_ms", "mtp_ms", "lookup_ms", "verify_ms"):
             data[name] = sum(r.get(name, 0) for r in rows)
+        post = [r for r in rows if "post_lead_ms" in r]
+        if post:
+            data["post_lead_ms"] = sum(r["post_lead_ms"] for r in post)
+            data["post_rows"] = sum(r["batch"] for r in post)
+            data["post_hits"] = sum(r["post_hits"] for r in post)
         if phase == "prefill":
             data["prompt_tokens"] = sum(
                 sum(r["lengths"]) if "lengths" in r else r["batch"] * r["width"] for r in rows
@@ -294,6 +311,7 @@ def run(args, device):
                 "QWEN_DRAFT_INDEX",
                 "QWEN_FLAT_TOP1",
                 "QWEN_GDN_FRESH",
+                "QWEN_GDN_GROUP_TOKENS",
                 "QWEN_GDN_SPLIT",
                 "QWEN_HEAD_TILE",
                 "QWEN_LOOKUP_EXPAND_BATCH",
@@ -307,6 +325,8 @@ def run(args, device):
                 "QWEN_LOOKUP",
                 "QWEN_LOOKUP_EXPAND",
                 "QWEN_LOOKUP_DIRECT",
+                "QWEN_LOOKUP_DIRECT_FULL",
+                "QWEN_LOOKUP_POST_LEAD",
                 "QWEN_LOOKUP_WINDOW",
                 "QWEN_LOOKUP_ANCHOR",
                 "QWEN_SHORT_RANGE",
@@ -319,11 +339,14 @@ def run(args, device):
                 "QWEN_MTP_PREFILL_KV",
                 "QWEN_PACKED_PREFILL",
                 "QWEN_PREFILL_BALANCE",
+                "QWEN_PREFILL_FIXED_TILE",
                 "QWEN_GDN_FULL",
                 "QWEN_SEQUENCE_MIN_TOKENS",
                 "QWEN_OVERLAP_MIN_TOKENS",
                 "QWEN_OVERLAP_SERIAL",
+                "QWEN_OVERLAP_TILE",
                 "QWEN_PREFILL_QUANT",
+                "QWEN_RS_PREFILL",
                 "QWEN_P2P_DECODE",
                 "QWEN_P2P_QUANT",
                 "QWEN_W8A8_PACKED",

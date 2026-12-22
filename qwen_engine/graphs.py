@@ -289,6 +289,8 @@ def capture(model, batches):
         or model.layout.backend != "infer_ops"
     ):
         raise ValueError("Graph replay needs dense Qwen3.x on NPU and --gdn infer_ops")
+    if getattr(model, "draft", 0) == 31 and os.getenv("QWEN_GRAPH_INPUTS") != "1":
+        raise ValueError("Two verification windows require QWEN_GRAPH_INPUTS=1 for capture")
     if min(batches) < 1 or max(batches) > model.layout.slots:
         raise ValueError("graph batch sizes must fit --slots")
     stream, update = torch.npu.Stream(), torch.npu.Stream()

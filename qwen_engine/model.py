@@ -137,6 +137,9 @@ class Model:
         self.expand = os.getenv("QWEN_LOOKUP_EXPAND") == "1"
         self.expand_batch = int(os.getenv("QWEN_LOOKUP_EXPAND_BATCH", "2"))
         self.expand_percent = int(os.getenv("QWEN_LOOKUP_EXPAND_PERCENT", "0"))
+        self.post_lead = int(os.getenv("QWEN_LOOKUP_POST_LEAD", "0"))
+        if self.post_lead and not (self.expand and 1 <= self.post_lead <= 16):
+            raise ValueError("QWEN_LOOKUP_POST_LEAD needs 1..16 and QWEN_LOOKUP_EXPAND=1")
         if self.expand:
             if not (2 <= self.expand_batch <= 8 and 0 <= self.expand_percent <= 100):
                 raise ValueError(
@@ -150,13 +153,22 @@ class Model:
                 )
         if self.lookup and (c.q4 or c.vocab_size > 0x110000):
             raise ValueError("QWEN_LOOKUP needs Qwen3.x, vocab <= 0x110000")
-        if not 0 <= draft <= 16 or (
-            mtp_steps
-            and (
-                c.q4
-                or "mtp.fc.weight" not in w.names
-                or getattr(c, "mtp_use_dedicated_embeddings", False)
-            )
+        if draft == 31:
+            if (
+                not self.expand
+                or mtp_steps > 15
+                or self.expand_batch > 4
+                or os.getenv("QWEN_GDN_FULL") == "1"
+            ):
+                raise ValueError(
+                    "31 drafts require dynamic width, at most 15 MTP steps, <=4 wide rows and ordinary GDN"
+                )
+        elif not 0 <= draft <= 16:
+            raise ValueError("MTP needs 0..16 drafts or two verification windows")
+        if mtp_steps and (
+            c.q4
+            or "mtp.fc.weight" not in w.names
+            or getattr(c, "mtp_use_dedicated_embeddings", False)
         ):
             raise ValueError("MTP needs Qwen3.5-compatible shared embeddings and mtp.* weights")
         self.layout = Layout(w, slots, max_length, draft, gdn_backend, ssm_dtype, kv_tokens)
@@ -229,6 +241,9 @@ class Model:
                 "QWEN_LOOKUP_DIRECT needs 1 (16) or 8..16, QWEN_LOOKUP_EXPAND=1 "
                 "and QWEN_MTP_PREFILL_KV=1"
             )
+        self.direct_full = os.getenv("QWEN_LOOKUP_DIRECT_FULL", "0") == "1"
+        if self.direct_full and not self.direct:
+            raise ValueError("QWEN_LOOKUP_DIRECT_FULL needs QWEN_LOOKUP_DIRECT")
 
         self.p2p_prefill = os.getenv("QWEN_P2P_PREFILL", "0") == "1"
         if self.p2p_prefill and os.getenv("QWEN_P2P_DECODE") != "1":
@@ -258,6 +273,11 @@ class Model:
             from .overlap import prepare_quant
 
             self.prefill_ops = prepare_quant(self)
+        self.rs_prefill = os.getenv("QWEN_RS_PREFILL", "0")
+        if self.rs_prefill != "0":
+            from .rs_prefill import prepare
+
+            prepare(self)
         self.flat_top1 = None
         if self.tp > 1 and os.getenv("QWEN_FLAT_TOP1") == "1":
             self.flat_top1 = FlatTop1(self.tp, slots * (1 + draft), self.device)
@@ -284,7 +304,10 @@ class Model:
             and b.ids.numel() >= self.overlap_threshold
             and (len(b.rows) > 1 or b.ids.size(1) >= 256)
         ):
-            from .overlap import forward
+            if self.rs_prefill != "0":
+                from .rs_prefill import forward
+            else:
+                from .overlap import forward
 
             return forward(self, x, b)
         if (
@@ -515,6 +538,12 @@ class Runner:
                         return widths[1]
         return widths[0]
 
+    def _stage_post(self, rows, pending):
+        # Read one contiguous packet per batch, including graph-chain replay.
+        # All ranks see the same global MTP IDs. Rank zero still broadcasts
+        # the width, which can narrow immediately on a change in admissions.
+        self.lookup.stage_post(rows, pending.tolist(), self.model.mtp_steps, self.model.post_lead)
+
     def _extend(self, rows, width):
         # The active batch is known only now. A new admission can shrink
         # verification immediately after a prior full-width acceptance.
@@ -597,6 +626,8 @@ class Runner:
             output = token.tolist()
             self.lookup.commit(rows, output, [1] * len(rows))
             pending = torch.cat((token, drafts, self.padding[: len(rows)]), 1)
+            if m.post_lead and len(rows) <= m.expand_batch:
+                self._stage_post(rows, pending)
             self.pending.index_copy_(0, b.slots, pending)
             return output
         if self.lookup:
@@ -653,7 +684,10 @@ class Runner:
                 # clocks or future admissions, to choose a collective path.
                 self.lookup.commit(rows, output, counts)
                 if m.direct:
-                    direct = self.lookup.direct(rows, m.direct)
+                    # A fully verified, non-padded wide packet qualifies
+                    # only after the target correction has been committed.
+                    if not m.direct_full or min(counts) == m.draft + 1:
+                        direct = self.lookup.direct(rows, m.direct)
                     self.last_skipped = direct is not None
                     for row in rows:
                         self.direct_pending[row] = self.last_skipped
@@ -681,6 +715,8 @@ class Runner:
                     if m.expand:
                         parts += (self.padding[: len(rows)],)
                     pending = torch.cat(parts, 1)
+                if m.post_lead and len(rows) <= m.expand_batch:
+                    self._stage_post(rows, pending)
         else:
             counts = [1] * len(rows)
             output = predicted.tolist()
@@ -691,5 +727,9 @@ class Runner:
             self.pending.index_copy_(0, idx, pending)
         for row, n in zip(rows, counts):
             self.positions[row] += n
+            if m.draft == 31:
+                # The old physical half containing the accepted state becomes
+                # the beginning of this iteration's logical page table.
+                n = 1 + ((n - 1) ^ ((self.counts[row] - 1) & 16))
             self.counts[row] = n
         return [p[:n] for p, n in zip(output, counts)]

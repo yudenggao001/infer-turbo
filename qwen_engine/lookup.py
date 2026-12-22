@@ -34,6 +34,9 @@ class Lookup:
         self.prefix = [""] * slots
         self.lengths = [0] * slots
         self.leads = [0] * slots
+        # None = no lead-aware query, [] = a real miss. Never concatenate
+        # these guesses onto committed history, even for an all-hit batch.
+        self.post = [None] * slots
         self.anchor = int(os.getenv("QWEN_LOOKUP_ANCHOR", "0"))
         if self.anchor < 0:
             raise ValueError("QWEN_LOOKUP_ANCHOR must be nonnegative")
@@ -49,20 +52,38 @@ class Lookup:
                 self.prefix[row] = ""
                 self.lengths[row] = 0
                 self.leads[row] = 0
+                self.post[row] = None
             if start != len(self.prefix[row]):
                 raise ValueError("Non-contiguous lookup prompt")
             self.prefix[row] += "".join(map(chr, chunk))
 
     def commit(self, rows, outputs, counts):
         for row, tokens, count in zip(rows, outputs, counts, strict=True):
+            self.post[row] = None
             self.prefix[row] += "".join(map(chr, tokens[:count]))
 
+    def stage_post(self, rows, packets, steps, minimum):
+        """Use the global MTP top-1s only for querying the next optional tail."""
+        for row, packet in zip(rows, packets, strict=True):
+            # The first column is already committed. Graph-chain padding
+            # after the last MTP position must never influence a lookup.
+            query = self.prefix[row] + "".join(map(chr, packet[1 : steps + 1]))
+            if len(query) <= minimum or query.rfind(query[-minimum:], 0, -1) < 0:
+                self.post[row] = []
+                continue
+            self.post[row] = continuation(query, self.width - steps, self.window, minimum=minimum)
+
     def repeated(self, row):
-        # Decisions use committed tokens only, never the unverified MTP lead.
+        # A tentative lead can only affect verification width and guesses.
+        # The direct MTP-skip decision still uses committed history alone.
+        if self.post[row] is not None:
+            return bool(self.post[row])
         prefix = self.prefix[row]
         return len(prefix) > 8 and prefix.rfind(prefix[-8:], 0, -1) >= 0
 
     def tail(self, row, steps):
+        if self.post[row] is not None:
+            return self.post[row]
         # Leave all MTP positions intact. Only a prediction at the same
         # absolute offset in an earlier continuation may fill the extension.
         return continuation(self.prefix[row], self.width, self.window, minimum=8)[steps:]

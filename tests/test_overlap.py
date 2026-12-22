@@ -12,8 +12,10 @@ import torch.distributed as dist
 import torch.multiprocessing as mp
 
 from qwen_engine.attention import Batch
+from qwen_engine.gdn import _prefill_groups
 from qwen_engine.model import Model, Runner
 from qwen_engine.overlap import _split, forward
+from tests.test_stable_prefill import compare_arrivals
 from tests.tiny import tiny
 
 
@@ -43,6 +45,58 @@ def test_singleton_uses_aligned_continuation(tmp_path, size):
     assert left.lengths == right.starts == [cut] and right.lengths == [size]
     torch.testing.assert_close(torch.cat((left.offsets, right.offsets)), batch.offsets)
     torch.testing.assert_close(torch.cat((left.cos, right.cos), 1), batch.cos)
+
+
+@pytest.mark.parametrize("sizes", [(2023, 371, 97), (431, 2003, 104), (17, 451, 1937)])
+def test_packed_cut_preserves_every_slot_and_position(tmp_path, monkeypatch, sizes):
+    monkeypatch.setenv("QWEN_OVERLAP_TILE", "1")
+    layout = Model(tiny(tmp_path), slots=3, max_length=2560, kv_tokens=7680).layout
+    layout.blocks.copy_(torch.arange(60).view(20, 3).T)
+    layout.gdn_fresh = True
+    rows, starts = [2, 0, 1], [0, 129, 0]
+    ids = torch.arange(sum(sizes))[None]
+    b = Batch(layout, ids, rows, starts, prefill=True, lengths=sizes)
+    dim, cut, a, c = _split(layout, b)
+    assert dim == 1 and abs(2 * cut - ids.numel()) <= 128
+    assert a.rows[-1] == c.rows[0] and a.sizes[-1] % 128 == 0
+    assert a.lengths[-1] == c.starts[0]
+    assert a.rows + c.rows[1:] == rows and b.starts == [0, 129, 0]
+    assert a.sizes[-1] + c.sizes[0] == sizes[rows.index(c.rows[0])]
+    if c.gdn_reads is not None:
+        assert c.gdn_reads[0] == c.pages[0]
+    for name, axis in (("ids", 1), ("cos", 1), ("positions", 0), ("offsets", 0)):
+        joined = torch.cat((getattr(a, name), getattr(c, name)), axis)
+        torch.testing.assert_close(joined, getattr(b, name))
+
+
+def test_disjoint_cut_by_default_and_when_already_balanced(tmp_path, monkeypatch):
+    monkeypatch.delenv("QWEN_OVERLAP_TILE", raising=False)
+    layout = Model(tiny(tmp_path), slots=2, max_length=1024).layout
+    assert not layout.overlap_tile and layout.gdn_group_tokens == 8192
+    ids = torch.arange(1024)[None]
+    for enabled, sizes in ((False, [107, 917]), (True, [422, 602])):
+        layout.overlap_tile = enabled
+        b = Batch(layout, ids, [1, 0], [0, 0], prefill=True, lengths=sizes)
+        _, cut, a, c = _split(layout, b)
+        assert cut == sizes[0] and a.rows == [1] and c.rows == [0]
+
+
+def test_group_budget_does_not_rebatch_streamed_singletons(tmp_path, monkeypatch):
+    monkeypatch.setenv("QWEN_GDN_GROUP_TOKENS", "10240")
+    layout = Model(tiny(tmp_path)).layout
+    sizes = (5120, 5120, 9, 9050, 120, 6000, 4097)
+    default = _prefill_groups("cpu", 0, sizes)
+    larger = _prefill_groups("cpu", 0, sizes, layout.gdn_group_tokens)
+    assert len(default) == 5
+    assert [(cu.tolist(), tiles) for _, _, cu, tiles in larger] == [
+        ([0, 5120, 10240], 80),
+        ([0, 9], 1),
+        ([0, 9050], 71),
+        ([0, 120, 6120, 10217], 81),
+    ]
+    monkeypatch.setenv("QWEN_GDN_GROUP_TOKENS", "0")
+    with pytest.raises(ValueError, match="QWEN_GDN_GROUP_TOKENS"):
+        Model(tiny(tmp_path))
 
 
 @pytest.mark.parametrize("failure", [False, True])
@@ -90,18 +144,19 @@ def _run(path, mode):
     model.overlap_serial = mode == "serial"
     runner = Runner(model)
     layout = model.layout
+    layout.overlap_tile = mode == "tile"
     layout.blocks.copy_(torch.arange(15).view(5, 3).T)
     delta, attn, mtp = model.layers[0].attn, model.layers[1].attn, model.predictor.attn
     caches = [delta.history, delta.state, attn.k, attn.v, mtp.k, mtp.v]
     for t in caches:
         t.zero_()
-    ids = torch.arange(3 * 500).view(3, -1) % 123 + 3
+    ids = torch.arange(3 * 768).view(3, -1) % 123 + 3
     rows = [2, 0, 1]
     # Split a single sequence, then resume it with two fresh slots and
     # finish at three distinct sequence lengths in permuted physical pages.
     runner.prefill([2], ids[:1, :264], [0], ids[:1, 264:265])
     runner.prefill(rows, ids[:, 264:333], [264, 0, 0], ids[:, 333:334])
-    sizes = [47, 116, 7]
+    sizes = [47, 354, 7]
     tails = torch.cat([ids[i, 333 : 333 + n] for i, n in enumerate(sizes)]).view(1, -1)
     output = runner.prefill(rows, tails, [333, 69, 69], lengths=sizes)
     snapshots = [t.clone() for t in caches] + [runner.pending.clone()]
@@ -119,11 +174,12 @@ def _worker(rank, rendezvous, paths, backend="gloo"):
     try:
         for path in paths:
             expected, states = _run(path, "serial")
-            for mode in ("async", "unsplit"):
+            for mode in ("async", "unsplit", "tile"):
                 out, observed = _run(path, mode)
                 assert out == expected
                 atol, rtol = (0, 0) if mode == "async" else (2e-6, 2e-5)
                 torch.testing.assert_close(observed, states, atol=atol, rtol=rtol)
+        compare_arrivals(paths[-1])
     finally:
         dist.destroy_process_group()
 
@@ -150,6 +206,7 @@ def _threaded(_, rendezvous, paths):
 @pytest.mark.skipif(not dist.is_gloo_available(), reason="Gloo is unavailable")
 def test_tp4_prefill_and_mtp(tmp_path, monkeypatch):
     monkeypatch.setenv("QWEN_OVERLAP_MIN_TOKENS", "128")
+    monkeypatch.setenv("QWEN_PREFILL_FIXED_TILE", "256")
     target, workers = _worker, 4
     if sys.platform == "win32":
         try:

@@ -170,6 +170,9 @@ def switch_parity(model, prompts):
             with (
                 patch.object(runner.lookup, "tail", lambda row, steps, data=tails: data[row]),
                 patch.object(runner.lookup, "direct", direct),
+                # The forced skip needs a mixed rejection to check each
+                # row's KV prefix. Exercise the full-hit gate separately.
+                patch.object(model, "direct_full", model.direct_full and not skip),
             ):
                 packets = runner.decode(rows, width=width)
             for seq, ids in zip(out, packets, strict=True):
@@ -330,7 +333,7 @@ def main():
     parser.add_argument("--inputs", type=Path, required=True)
     parser.add_argument("--steps", type=int, default=12, choices=range(1, 129))
     parser.add_argument("--ssm", choices=("bf16", "fp32"), default="bf16")
-    parser.add_argument("--mtp", type=int, choices=range(1, 17), default=5)
+    parser.add_argument("--mtp", type=int, choices=(*range(1, 17), 31), default=5)
     parser.add_argument("--wide", action="store_true", help="Also check TP4 batches 4 and 8")
     parser.add_argument("--packed", action="store_true", help="Also verify ragged prompt lengths")
     args = parser.parse_args()

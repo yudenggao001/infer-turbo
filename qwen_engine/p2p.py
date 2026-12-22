@@ -243,13 +243,18 @@ def prepare(model):
         or c.num_experts
         or c.hidden_size != 5120
         or model.embed.dtype != torch.bfloat16
-        or model.layout.slots * (model.draft + 1) > _MAX_TOKENS
+        or (
+            model.layout.slots * (model.draft + 1) > _MAX_TOKENS
+            and (model.draft != 31 or model.layout.slots * (model.mtp_steps + 1) > _MAX_TOKENS)
+        )
     ):
         raise ValueError(
             "QWEN_P2P_DECODE requires local TP4, dense BF16 Qwen3.x "
             "on NPU, hidden size 5120 and slots * (draft + 1) <= 160"
         )
     mode = os.getenv("QWEN_P2P_QUANT", "0")
+    if model.draft == 31 and mode != "0":
+        raise ValueError("Two verification windows currently support unquantized P2P reductions")
     if mode not in ("0", "1", "attn", "dual"):
         raise ValueError("QWEN_P2P_QUANT must be 0, 1, attn or dual")
     quant = mode != "0"

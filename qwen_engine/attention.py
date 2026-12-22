@@ -32,6 +32,10 @@ class Layout:
         c = w.cfg
         self.q4 = c.q4
         self.slots, self.draft, self.backend, self.ssm_dtype = slots, draft, backend, ssm_dtype
+        self.overlap_tile = os.getenv("QWEN_OVERLAP_TILE") == "1"
+        self.gdn_group_tokens = int(os.getenv("QWEN_GDN_GROUP_TOKENS", "8192"))
+        if self.gdn_group_tokens < 1:
+            raise ValueError("QWEN_GDN_GROUP_TOKENS must be positive")
         self.gdn_fresh = os.getenv("QWEN_GDN_FRESH") == "1"
         if self.gdn_fresh and backend != "infer_ops":
             raise ValueError("QWEN_GDN_FRESH needs --gdn infer_ops")
@@ -111,6 +115,24 @@ class Batch:
         pages = layout.pages.index_select(0, self.slots)
         self.pages = pages if accepted is not None else pages[:, 0].contiguous()
         self.accepted = accepted
+        self.verify_pair = None
+        if accepted is not None and layout.draft == 31:
+            # Roll the two checkpoint banks together, keeping the convolution
+            # slot and SSM page for the prior accepted token in the same bank.
+            second = accepted > 16
+            alt = torch.cat((pages[:, 16:], pages[:, :16]), -1)
+            physical = torch.where(second[:, None], alt, pages)
+            self.pages = physical[:, :16].contiguous()
+            self.accepted = torch.where(second, accepted - 16, accepted)
+            if length > 16:
+                # Column 16 reads the first packet's final SSM checkpoint.
+                # The sixteen writes use only the other bank.
+                nxt = torch.cat((physical[:, 16:], physical[:, 15:16]), -1)
+                self.verify_pair = (
+                    nxt,
+                    torch.full_like(accepted, 17),
+                    nxt[:, 0].long().contiguous(),
+                )
         self.fresh = [s * (1 + layout.draft) for s, start in zip(rows, starts) if start == 0]
         if self.fresh:
             self.fresh = torch.tensor(self.fresh, device=layout.device, dtype=torch.long)
@@ -208,8 +230,8 @@ class Attention:
         # Keep verification on the short-query FIA path. A 17-query call
         # can select a different reduction at long contexts. K/V are already
         # written, so shorten the visible prefix by one for the first call.
-        if b.accepted is not None and q.size(1) == 17:
-            first = self._ascend(q[:, :16], b, trim=1)
+        if b.accepted is not None and q.size(1) > 16:
+            first = self._ascend(q[:, :16], b, trim=q.size(1) - 16)
             tail = self._ascend(q[:, 16:], b, trim=0)
             return torch.cat((first, tail), 1)
         return self._ascend(q, b)
@@ -349,7 +371,9 @@ class Delta:
         self.norm = w.tensor(p + "norm.weight")
         pages = layout.slots * (1 + layout.draft)
         self.history = torch.empty(
-            (pages, conv.size(-1) - 1 + layout.draft, self.channels), device=w.device, dtype=w.dtype
+            (pages, conv.size(-1) - 1 + min(layout.draft, 16), self.channels),
+            device=w.device,
+            dtype=w.dtype,
         )
         self.state = torch.empty((pages, heads, dk, dv), device=w.device, dtype=layout.ssm_dtype)
         self.full = prepare_full(self)
@@ -382,7 +406,7 @@ class Delta:
             return self.split_proj
         return self.proj
 
-    def __call__(self, x, b, *, qkvz=None):
+    def __call__(self, x, b, *, qkvz=None, ab=None):
         if b.fresh is not None and b.gdn_reads is None:
             self.history.index_fill_(0, b.fresh, 0)
             self.state.index_fill_(0, b.fresh, 0)
@@ -394,7 +418,38 @@ class Delta:
             qkv, z = qkvz
         else:
             qkv, z = qkvz[..., : self.channels], qkvz[..., self.channels :]
-        a, beta = self.project_ab(x, b).chunk(2, -1)
+        if ab is None:
+            ab = self.project_ab(x, b)
+        a, beta = ab.chunk(2, -1)
+        if getattr(b, "verify_pair", None) is not None:
+            other, bridge, index = b.verify_pair
+
+            def window(lo, hi, pages, accepted):
+                return gdn(
+                    qkv[:, lo:hi],
+                    z[:, lo:hi],
+                    a[:, lo:hi],
+                    beta[:, lo:hi],
+                    self.conv,
+                    self.a_log,
+                    self.dt,
+                    self.norm,
+                    self.history,
+                    self.state,
+                    pages,
+                    eps=self.eps,
+                    backend=self.layout.backend,
+                    accepted=accepted,
+                    gate=self.gate,
+                )
+
+            left = window(0, 16, b.pages, b.accepted)
+            # The right bank's read cursor is column 16. Seed only the raw
+            # convolution halo, keeping both left-bank checkpoints and history.
+            taps = self.conv.size(-1) - 1
+            self.history[:, 16 : 16 + taps].index_copy_(0, index, qkv[:, 16 - taps : 16])
+            right = window(16, qkv.size(1), other, bridge)
+            return self.output(torch.cat((left, right), dim=1))
         y = gdn(
             qkv,
             z,
@@ -413,5 +468,6 @@ class Delta:
             gate=self.gate,
             sizes=b.sizes,
             read_pages=b.gdn_reads,
+            group_tokens=self.layout.gdn_group_tokens,
         )
         return self.output(y)

@@ -266,6 +266,9 @@ class Scheduler:
         if self.balance and not self.packed:
             raise ValueError("QWEN_PREFILL_BALANCE needs a model supporting QWEN_PACKED_PREFILL=1")
         self.overlap_threshold = getattr(m, "overlap_threshold", 0)
+        self.fixed_tile = int(os.getenv("QWEN_PREFILL_FIXED_TILE", "0"))
+        if not 0 <= self.fixed_tile <= chunk or self.fixed_tile % 128:
+            raise ValueError("QWEN_PREFILL_FIXED_TILE must be 0 or a multiple of 128 up to --chunk")
 
     def _release(self, row):
         self.recent.discard(row)
@@ -294,6 +297,17 @@ class Scheduler:
             if reason:
                 self._release(row)
 
+    def _rectangular(self, rows, width, more):
+        jobs = [self.live[r] for r in rows]
+        starts = [j.offset for j in jobs]
+        # The extra token primes the MTP cache without advancing the offset.
+        data = [j.prompt[j.offset : j.offset + width + int(more)] for j in jobs]
+        output = self.dispatch.prefill(rows, starts, data, more)
+        for j in jobs:
+            j.offset += width
+        if output is not None:
+            self._emit(rows, output)
+
     def _pack(self, waiting, remaining):
         if self.balance:
             head = waiting[0]
@@ -311,13 +325,7 @@ class Scheduler:
             if length > self.chunk:
                 neighbor = remaining[waiting[1]] if len(waiting) > 1 else 0
                 width = _prompt_width(length, self.chunk, neighbor)
-                job = self.live[head]
-                start = job.offset
-                # The final input is the MTP lookahead, not a consumed token.
-                self.dispatch.prefill(
-                    [head], [start], [job.prompt[start : start + width + 1]], True
-                )
-                job.offset += width
+                self._rectangular([head], width, True)
                 return True
             # MegaGDN bounds its own workspace on sequence boundaries, so
             # the dispatch can use the entire configured token budget.
@@ -344,6 +352,36 @@ class Scheduler:
             j.offset = len(j.prompt)
         self._emit(rows, output)
         return True
+
+    def _prefill(self, waiting, remaining):
+        if self.fixed_tile:
+            # A long prompt always owns a single-row dispatch, including
+            # its final remainder. This fixes the overlap split, attention
+            # and GDN shapes even when arrivals change during the prompt.
+            for i, row in enumerate(waiting):
+                if len(self.live[row].prompt) < self.fixed_tile:
+                    continue
+                if i == 0:
+                    self.bypassed = False
+                    width = min(self.fixed_tile, remaining[row])
+                    self._rectangular([row], width, remaining[row] > width)
+                    return
+                # The existing short-prompt scheduler may pack the FIFO
+                # prefix, but cannot bypass or partly consume this long job.
+                waiting = waiting[:i]
+                remaining = {r: remaining[r] for r in waiting}
+                break
+        if self._pack(waiting, remaining):
+            return
+        group = waiting[: self.chunk]
+        width = min(self.chunk // len(group), remaining[group[0]])
+        more = remaining[group[0]] > width
+        rows = (
+            [r for r in group if remaining[r] > width]
+            if more
+            else [r for r in group if remaining[r] == width]
+        )
+        self._rectangular(rows, width, more)
 
     def step(self, *, block=False):
         for row, job in list(self.live.items()):
@@ -379,24 +417,8 @@ class Scheduler:
             waiting = []
             if not self.burst_left:
                 self.recent.clear()
-        if waiting and not self._pack(waiting, remaining):
-            # Group equal-width chunks. Every row either finishes or primes the MTP cache.
-            group = waiting[: self.chunk]
-            width = min(self.chunk // len(group), remaining[group[0]])
-            more = remaining[group[0]] > width
-            rows = (
-                [r for r in group if remaining[r] > width]
-                if more
-                else [r for r in group if remaining[r] == width]
-            )
-            jobs = [self.live[r] for r in rows]
-            starts = [j.offset for j in jobs]
-            data = [j.prompt[j.offset : j.offset + width + int(more)] for j in jobs]
-            output = self.dispatch.prefill(rows, starts, data, more)
-            for j in jobs:
-                j.offset += width
-            if output is not None:
-                self._emit(rows, output)
+        if waiting:
+            self._prefill(waiting, remaining)
         if decoding:
             self._emit(decoding, self.dispatch.decode(decoding))
 

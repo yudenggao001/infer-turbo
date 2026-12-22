@@ -5,6 +5,8 @@ their activations, GDN updates and KV writes on the caller's stream in
 causal order. Only the reductions of distinct projection outputs overlap.
 """
 
+from bisect import bisect_left
+
 import torch
 import torch.distributed as dist
 
@@ -54,11 +56,36 @@ def _split(layout, batch):
         second = Batch(layout, ids[cut:], rows[cut:], starts[cut:], prefill=True)
         return 0, cut, first, second
 
-    # Packed prompt tails use a flat token axis. Split only between requests
-    # and rebuild local query lengths and per-sequence block tables.
+    # Keep disjoint state if a sequence boundary is within one GDN tile
+    # of the midpoint. Otherwise a single slot can span both halves.
     ends = batch.cumulative
     n = min(range(1, len(rows)), key=lambda i: abs(2 * ends[i - 1] - ends[-1]))
     cut = ends[n - 1]
+    if layout.overlap_tile and abs(2 * cut - ends[-1]) > 256:
+        i = bisect_left(ends, ends[-1] // 2)
+        base = ends[i] - batch.sizes[i]
+        # Align within this sequence's current chunk. Packed neighbours
+        # can end on arbitrary offsets in the flat input.
+        width = (ends[-1] - 2 * base + 128) // 256 * 128
+        if 0 < width < batch.sizes[i]:
+            cut = base + width
+            first = Batch(
+                layout,
+                ids[:, :cut],
+                rows[: i + 1],
+                starts[: i + 1],
+                prefill=True,
+                lengths=[*batch.sizes[:i], width],
+            )
+            second = Batch(
+                layout,
+                ids[:, cut:],
+                rows[i:],
+                [starts[i] + width, *starts[i + 1 :]],
+                prefill=True,
+                lengths=[batch.sizes[i] - width, *batch.sizes[i + 1 :]],
+            )
+            return 1, cut, first, second
     first = Batch(layout, ids[:, :cut], rows[:n], starts[:n], prefill=True, lengths=batch.sizes[:n])
     second = Batch(
         layout, ids[:, cut:], rows[n:], starts[n:], prefill=True, lengths=batch.sizes[n:]

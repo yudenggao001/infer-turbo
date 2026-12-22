@@ -58,16 +58,17 @@ _decode_starts = cache(_starts)
 
 
 @lru_cache(maxsize=64)
-def _prefill_groups(device, stream_id, sizes):
-    """Bound A2 workspace without cutting a request. A2 streams long singletons."""
+def _prefill_groups(device, stream_id, sizes, group_tokens=8192):
+    """Bound multi-sequence workspace. Leave A2's streamed singletons intact."""
     groups = []
     begin = offset = 0
     while begin < len(sizes):
         end = begin + 1
         total = sizes[begin]
-        while end < len(sizes) and total + sizes[end] <= 8192:
-            total += sizes[end]
-            end += 1
+        if total <= 8192:
+            while end < len(sizes) and sizes[end] <= 8192 and total + sizes[end] <= group_tokens:
+                total += sizes[end]
+                end += 1
         group = sizes[begin:end]
         starts = torch.tensor([0, *accumulate(group)], device=device, dtype=torch.int32)
         # Every request owns separate 128-token tiles, even for a partial tail.
@@ -93,6 +94,7 @@ def _mega(
     accepted,
     sizes=None,
     read_pages=None,
+    group_tokens=8192,
 ):
     batch, length, channels = qkv.shape
     heads = ssm.shape[1]
@@ -128,7 +130,7 @@ def _mega(
             )
     else:
         counts = (length,) * batch if sizes is None else tuple(sizes)
-        for seqs, rows, starts, tiles in _prefill_groups(qkv.device, stream, counts):
+        for seqs, rows, starts, tiles in _prefill_groups(qkv.device, stream, counts, group_tokens):
             indices = slots[seqs].contiguous()
             initial = indices if read_pages is None else read_pages[seqs].contiguous()
             ops.mega_gdn_paged_prefill(
@@ -295,6 +297,7 @@ def gdn(
     gate: str = "silu",
     sizes: list[int] | None = None,
     read_pages: Tensor | None = None,
+    group_tokens: int = 8192,
 ) -> Tensor:
     """Return [B,T,Nv*Dv] and update the selected cache rows in place.
 
@@ -414,7 +417,9 @@ def gdn(
                         ops, qkv, torch.ones_like(z), *args[2:], sizes=sizes, read_pages=read_pages
                     )
                     return (y.float() * (1 + 1 / math.e) * z.float().sigmoid()).to(z.dtype)
-                return _mega(ops, *args, sizes=sizes, read_pages=read_pages)
+                return _mega(
+                    ops, *args, sizes=sizes, read_pages=read_pages, group_tokens=group_tokens
+                )
         elif backend == "infer_ops":
             raise ValueError("MegaGDN requires compatible BF16 NPU inputs, cache, heads and kernel")
     if sizes is not None:
