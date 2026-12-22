@@ -281,8 +281,10 @@ class _Half:
             return attn(None, b, qkvz=qkvz, ab=ab)
         return attn.projected(attn.qkv.from_quant(q, step, self.x.dtype).view(shape), b)
 
-    def mlp(self, layer):
+    def mlp(self, layer, compact=None):
         q, step = self.take()
+        if compact is not None:
+            q, step = compact(q), compact(step)
         proj = layer.mlp.gate_up
         hook = self.model.rs_gate16
         if hook is not None:
@@ -365,6 +367,78 @@ def _third_parts(model, x, batch, main, side, alternate):
     return 1, parts
 
 
+def _slice_stride(model, length):
+    stride = getattr(model, "rs_slice", 0)
+    if stride and length > 2 * stride and not 0 < length % stride < 2560:
+        return stride
+    return 0
+
+
+class RSPlan:
+    """Reuse position-only data for complete singleton prompts. No graph capture."""
+
+    def __init__(self, model, value):
+        mode, _, width = value.partition(":")
+        if mode != "plan" or not width.isdecimal():
+            raise ValueError("QWEN_RS_REPLAY expects 0 or plan:<width>")
+        width = int(width)
+        self.stride = _slice_stride(model, width)
+        layout = self.layout = model.layout
+        if (
+            not self.stride
+            or model.rs_prefill != "1"
+            or model.tp != 4
+            or not 0 < model.overlap_threshold <= width <= model.max_length
+            or model.rs_three_min
+            or not layout.pooled
+            or layout.backend != "infer_ops"
+        ):
+            raise ValueError("QWEN_RS_REPLAY requires sliced TP4 RS, paged KV and infer_ops")
+        self.slots = torch.arange(layout.slots, device=layout.device)
+        self.fresh = self.slots * (layout.draft + 1)
+        ids = layout.steps.new_zeros((1, width))
+        b = self.template = Batch(layout, ids, [0], [0], prefill=True)
+        b.rs_segments = []
+        for begin in range(0, width, self.stride):
+            lane = Batch(layout, ids[:, begin : begin + self.stride], b.rows, [begin], prefill=True)
+            lane.block_table, lane.slots, lane.pages = b.block_table, b.slots, b.pages
+            if not begin:
+                lane.fresh = b.fresh
+            b.rs_segments.append(lane)
+
+    def matches(self, model, ids, rows, starts, next_ids, lengths):
+        return (
+            next_ids is None
+            and lengths is None
+            and len(rows) == 1
+            and starts[0] == 0
+            and 0 <= rows[0] < self.layout.slots
+            and ids.shape == self.template.ids.shape
+            and ids.dtype == self.template.ids.dtype
+            and ids.device == self.template.ids.device
+            and model.layout is self.layout
+            and self.layout.capture is None
+            and model.rs_slice == self.stride
+            and not model.rs_three_min
+            and model.rs_prefill == "1"
+        )
+
+    def stage(self, b, row, ids):
+        # One inference thread per model. Every mutable binding is refreshed,
+        # even on consecutive requests for the same logical slot.
+        layout = self.layout
+        b.rows[0] = row
+        b.ids.copy_(ids)
+        b.block_table.copy_(layout.blocks[row : row + 1])
+        b.pages.copy_(layout.pages[row, :1])
+        b.fresh.copy_(self.fresh[row : row + 1])
+        b.slots.copy_(self.slots[row : row + 1])
+        b.offsets = layout.physical(b.block_table, b.positions)
+        for lane in b.rs_segments:
+            # RS_SLICE guarantees 128-token aligned interior boundaries.
+            lane.offsets = b.offsets[lane.starts[0] : lane.lengths[0]]
+
+
 def _parts(model, x, batch, main, side, alternate):
     minimum = getattr(model, "rs_three_min", 0)
     if (
@@ -375,24 +449,23 @@ def _parts(model, x, batch, main, side, alternate):
         return _third_parts(model, x, batch, main, side, alternate)
     # Dense singletons can use one lane per slice. Keep a complete tile
     # at every interior boundary and retain the existing path for short tails.
-    stride = getattr(model, "rs_slice", 0)
     length = batch.ids.size(1)
-    if (
-        stride
-        and batch.sizes is None
-        and len(batch.rows) == 1
-        and length > 2 * stride
-        and (not length % stride or length % stride >= 2560)
-    ):
+    stride = _slice_stride(model, length)
+    if stride and batch.sizes is None and len(batch.rows) == 1:
+        prepared = getattr(batch, "rs_segments", None)
         segments = []
         for i, begin in enumerate(range(0, length, stride)):
             end = min(length, begin + stride)
-            current = Batch(
-                model.layout,
-                batch.ids[:, begin:end].contiguous(),
-                batch.rows,
-                [batch.starts[0] + begin],
-                prefill=True,
+            current = (
+                prepared[i]
+                if prepared is not None
+                else Batch(
+                    model.layout,
+                    batch.ids[:, begin:end].contiguous(),
+                    batch.rows,
+                    [batch.starts[0] + begin],
+                    prefill=True,
+                )
             )
             segments.append(
                 _Half(model, x[:, begin:end], current, main, alternate if i % 2 else side)
@@ -442,9 +515,18 @@ def forward(model, x, batch):
     alternate = model.rs_alternate if side is not None and model.rs_parallel else side
     dim, halves = _parts(model, x, batch, main, side, alternate)
     try:
+        last = None
+        if getattr(batch, "rs_last", None) is not None:
+            from .rs_last import plan
+
+            last = plan(model, batch, dim, halves)
         for stage, index in _schedule(len(halves), len(model.layers), model.rs_order):
             i = stage // 2
             layer, h = model.layers[i], halves[index]
+            if last is not None and i + 1 == len(model.layers):
+                if stage % 2 == 0:
+                    last.attention(h, layer.attn, index)
+                continue
             if stage % 2 == 0:
                 h.submit(h.attention(layer), layer.post)
             else:
@@ -454,6 +536,8 @@ def forward(model, x, batch):
                     following.pre if following else model.norm,
                     following.attn if following else None,
                 )
+        if last is not None:
+            return last.finish(x, halves, model.layers[-1])
         return _join(dim, halves)
     finally:
         if side is not None:

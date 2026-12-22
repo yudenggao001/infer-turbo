@@ -379,7 +379,7 @@ class Attention:
     def __call__(self, x, b):
         return self.projected(self.qkv(x), b, x)
 
-    def projected(self, qkv, b, x=None):
+    def projected(self, qkv, b, x=None, *, after_kv=None):
         pre = getattr(self, "prefill_qk", None)
         if pre is not None and b.prefill and 2048 <= b.ids.numel() <= 32768:
             from .prefill_qk import project
@@ -388,18 +388,24 @@ class Attention:
             if parts is not None:
                 q, k, v, gate = parts
                 self.store_kv(k, v, b)
+                if after_kv is not None:
+                    return after_kv(q, gate)
                 out = self.ascend(q, b)
                 return self.o((out * gate.sigmoid()).flatten(-2))
         op = getattr(self, "fused_qk", None)
         if op is not None and (not b.prefill or op.prefill):
             q, k, v, gate = op(qkv, b.positions)
             self.store_kv(k, v, b)
+            if after_kv is not None:
+                return after_kv(q, gate)
             out = self.ascend(q, b)
             return self.o((out * gate.sigmoid()).flatten(-2))
         qg, k, v = qkv.split((self.heads * 2 * self.d, self.kv * self.d, self.kv * self.d), -1)
         q, gate = qg.unflatten(-1, (self.heads, 2 * self.d)).chunk(2, -1)
         q = b.rope(self.qnorm(q))
         self.write_kv(k, v, b)
+        if after_kv is not None:
+            return after_kv(q, gate)
         if self.indexer:
             out = self.indexer(x, q, self.k, self.v, b.rows, b.starts)
         elif qkv.device.type == "npu":
@@ -433,6 +439,26 @@ class Delta:
             )
         self.ab = w.project((p + "in_proj_a", 0), (p + "in_proj_b", 0))
         self.ab_direct = os.getenv("QWEN_AB_DIRECT") == "1"
+        self.ab_nz = None
+        mode = os.getenv("QWEN_AB_NZ", "0")
+        if mode not in ("0", "1"):
+            raise ValueError("QWEN_AB_NZ must be 0 or 1")
+        if mode == "1":
+            weight = self.ab.weight
+            if not (
+                w.tp == 4
+                and weight.device.type == "npu"
+                and weight.dtype == torch.bfloat16
+                and weight.shape == (24, 5120)
+                and self.ab.scale is None
+                and self.ab_direct
+                and os.getenv("QWEN_GDN_FULL") != "1"
+            ):
+                raise ValueError("QWEN_AB_NZ requires TP4 NPU BF16 [24,5120] and QWEN_AB_DIRECT")
+            import torch_npu
+
+            # Keep the original BF16 weights for prefill and single-step checks.
+            self.ab_nz = torch_npu.npu_format_cast(F.pad(weight, (0, 0, 0, 8)).t().contiguous(), 29)
         self.output = w.project((p + "out_proj", 1))
         conv = w.part(w.raw(p + "conv1d.weight"), 0, parts).to(w.device, w.dtype)
         self.conv = conv.transpose(0, 2).contiguous().transpose(0, 2)
@@ -457,6 +483,21 @@ class Delta:
 
     def project_ab(self, x, batch):
         """Keep the narrow BF16 projection on the single-token reduction path."""
+        packed = getattr(self, "ab_nz", None)
+        count = x.shape[0] * x.shape[1]
+        if (
+            packed is not None
+            and batch.accepted is not None
+            and count in (8, 16, 24, 32, 40, 48, 56, 64, 96, 128)
+        ):
+            rows = x.flatten(0, 1)
+            if count <= 48:
+                ab = torch.mm(rows, packed)
+            else:
+                ab = rows.new_empty((count, 32))
+                for src, dst in zip(rows.split(48), ab.split(48), strict=True):
+                    torch.mm(src, packed, out=dst)
+            return ab.view(*x.shape[:2], 32)[..., :24]
         # On TP4 27B the [24,5120] matmul can change a rounded A or B at
         # 64+ rows. Split just this projection. Convolution and state still
         # consume the original, unbroken verification packets.

@@ -328,6 +328,14 @@ class Model:
             from .rs_prefill import prepare
 
             prepare(self)
+        last = os.getenv("QWEN_RS_LAST", "0")
+        if last not in ("0", "1"):
+            raise ValueError("QWEN_RS_LAST must be 0 or 1")
+        self.rs_last = last == "1"
+        if self.rs_last:
+            from .rs_last import validate
+
+            validate(self)
         self.fia_rows = int(os.getenv("QWEN_FIA_ROWS", "0"))
         self.fia_step = int(os.getenv("QWEN_FIA_STEP", "0"))
         if self.fia_step not in (0, 1, 2, 4, 8, 16) or (self.fia_step and not self.fia_rows):
@@ -347,6 +355,12 @@ class Model:
             self.flat_top1 = FlatTop1(self.tp, slots * (1 + draft), self.device)
         self.draft_index = os.getenv("QWEN_DRAFT_INDEX") == "1"
         prepare_greedy(self, nz)
+        self.rs_plan = None
+        replay = os.getenv("QWEN_RS_REPLAY", "0")
+        if replay != "0":
+            from .rs_prefill import RSPlan
+
+            self.rs_plan = RSPlan(self, replay)
         self.align_head = os.getenv("QWEN_HEAD_ALIGN", "0") == "1"
         if self.align_head and (
             isinstance(self.head, TiledHead)
@@ -832,7 +846,13 @@ class Runner:
         self.mid_packet = None
         if lengths is not None and (next_ids is not None or (m.mtp_steps and m.mtp_kv is None)):
             raise ValueError("Packed prefill requires final chunks and KV-only MTP prefill")
-        b = Batch(m.layout, ids, rows, starts, prefill=True, lengths=lengths)
+        plan = getattr(m, "rs_plan", None)
+        if plan is not None and plan.matches(m, ids, rows, starts, next_ids, lengths):
+            # Per-call annotations (e.g. final-layer selection) must not persist.
+            b = copy(plan.template)
+        else:
+            plan = None
+            b = Batch(m.layout, ids, rows, starts, prefill=True, lengths=lengths)
         if self.lookup:
             # Keep each row's history private, including on follower ranks.
             # next_ids is only lookahead and belongs to the following chunk.
@@ -841,9 +861,15 @@ class Runner:
                 flat = chunks[0]
                 chunks = [flat[end - n : end] for n, end in zip(b.sizes, b.cumulative, strict=True)]
             self.lookup.prefill(rows, starts, chunks)
+        if plan is not None:
+            plan.stage(b, rows[0], ids)
         graph = None
         if lengths is None and next_ids is None and len(rows) == 1 and starts[0] == 0:
             graph = m.graphs.get(("short", 1, ids.size(1)))
+        if getattr(m, "rs_last", False) and graph is None:
+            from .rs_last import mark
+
+            mark(m, b, next_ids)
         h = m.forward(b) if graph is None else graph.replay(b)
         for i, row in enumerate(rows):
             self.positions[row] = b.lengths[i]

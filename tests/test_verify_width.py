@@ -47,3 +47,37 @@ def test_ab_direct_matches_separate_tiles(batch, width):
     expected = Delta.project_ab(layer, inp, b)
     layer.ab_direct = True
     torch.testing.assert_close(Delta.project_ab(layer, inp, b), expected, atol=0, rtol=0)
+
+
+@pytest.mark.parametrize("batch,width", [(b, 8) for b in range(1, 9)] + [(3, 32), (4, 32)])
+@torch.inference_mode()
+def test_ab_padded_layout_keeps_tiles_and_real_channels(batch, width, monkeypatch):
+    from qwen_engine.weights import Projection
+
+    # Integer-valued BF16 products make the expected result insensitive to CPU tiling.
+    inp = torch.randint(-1, 2, (batch, width, 5120)).bfloat16()
+    w = torch.randint(-1, 2, (24, 5120)).bfloat16()
+    packed = torch.nn.functional.pad(w, (0, 0, 0, 8), value=3).t().contiguous()
+    layer = SimpleNamespace(ab=Projection(w), ab_nz=packed, ab_direct=True)
+    b = SimpleNamespace(accepted=torch.ones(batch))
+    mm = torch.mm
+    calls = []
+
+    def record(src, weight, **kwargs):
+        assert weight is packed
+        calls.append(src.size(0))
+        return mm(src, weight, **kwargs)
+
+    monkeypatch.setattr(torch, "mm", record)
+    ab = Delta.project_ab(layer, inp, b)
+    assert calls == [len(tile) for tile in inp.flatten(0, 1).split(48)]
+    assert ab.shape == (batch, width, 24)
+    torch.testing.assert_close(ab, layer.ab(inp), rtol=0, atol=0)
+
+
+@pytest.mark.parametrize("width,accepted", [(8, None), (1, True), (17, True), (136, True)])
+def test_ab_padded_fallback(width, accepted):
+    layer = SimpleNamespace(ab=Projection(5120), ab_nz=object())
+    inp = torch.rand(1, width, 5120).bfloat16()
+    out = Delta.project_ab(layer, inp, SimpleNamespace(accepted=accepted))
+    assert torch.equal(out, inp[..., :24])
