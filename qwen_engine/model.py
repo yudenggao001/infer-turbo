@@ -26,8 +26,29 @@ class FeedForward:
             p += "shared_expert."
         self.gate_up = w.project((p + "gate_proj", 0), (p + "up_proj", 0))
         self.out = w.project((p + "down_proj", 1))
+        self.decode_gate = None
+        mode = os.getenv("QWEN_GATE18", "0")
+        if mode != "0":
+            if mode != "17" or c.num_experts or c.q4 or w.tp != 4:
+                raise ValueError("QWEN_GATE18=17 requires a dense Qwen3.x TP4 model")
+            import gate18
+
+            if not gate18.eligible(1, self.gate_up):
+                raise ValueError("QWEN_GATE18 requires a packed W8A8 [8704,5120] projection")
+            self.decode_gate = gate18.prepare()
 
     def __call__(self, x):
+        if self.decode_gate is not None and x.numel() <= 32 * 5120:
+            import torch_npu
+
+            # Preserve the packed projection's dynamic quantization, including
+            # its BF16 round before SwiGLU. The down projection stays unchanged.
+            q, step = torch_npu.npu_dynamic_quant(
+                x.reshape(-1, x.size(-1)).contiguous(), dst_type=torch.int8
+            )
+            gate = self.gate_up
+            h = self.decode_gate(q, gate.weight, gate.scale, step.reshape(-1), 0, 17)
+            return self.out(h.view(*x.shape[:-1], 4352))
         y = self.out(swiglu(self.gate_up(x)))
         if self.c.num_experts:
             routed = routed_experts(

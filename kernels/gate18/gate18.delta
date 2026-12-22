@@ -1,0 +1,65 @@
+# SPDX-License-Identifier: Apache-2.0
+# Derived from infer-ops W8A8, Copyright (c) 2026 DeepSeek. See LICENSE.DeepGEMM and NOTICE.infer-ops.
+@@ 2 1 @@
+// Copyright (c) 2026 DeepSeek. MIT license in LICENSE.DeepGEMM.
+// QwenInfer Gate18: small-M TP4 plan 14, paired columns, BF16-boundary SwiGLU.
+@@ 7 1 @@
+namespace qwen_gate18 {
+@@ 41 1 @@
+    __gm__ float* token, __gm__ bfloat16_t* d, __gm__ int32_t* workspace, uint32_t m,
+    int32_t formula) {
+    static_assert(N == 8704 && K == 5120 && BM == 32 && TileK == 512 &&
+                  Buffers == 6 && Skew == 1 && Schedule == 129 && Stripe == 0);
+@@ 92 6 @@
+    // One M tile. Each core owns complete gate/up pairs. The 17-core
+    // variant has exactly two pairs per core. Keep logical indices even
+    // at the beginning of each core, including the 10-core reference.
+    constexpr uint32_t striped = 0;
+    constexpr uint32_t pairs = Cols / 2;
+    const uint32_t base = 2 * (pairs / cores * bid + min(bid, pairs % cores));
+    const uint32_t count = 2 * (pairs / cores + (bid < pairs % cores));
+@@ 177 2 @@
+                    const uint32_t logical = start + side;
+                    const uint32_t j = (logical / 2 + (logical % 2) * (Cols / 2)) * BN;
+@@ 301 1 @@
+            const uint32_t j = (col / 2 + (col % 2) * (Cols / 2)) * BN;
+@@ 344 0 @@
+                // Unlike the prefill implementation, both vector halves
+                // have a runtime length. Only the nr active rows were
+                // dequantized. The original if (nr) excludes empty halves.
+                if (formula == 0) {
+                    static_assert(Cells == 2048 && BN == 128);
+                    const uint32_t active = nr * BN;
+                    const uint8_t reps = static_cast<uint8_t>(active / 64);
+                    auto tmp = reinterpret_cast<__ubuf__ float*>(in);
+                    asc_sync_pipe(PIPE_V);
+                    asc_bfloat162float(val, out, active);
+                    asc_set_mask_norm();
+                    asc_set_vector_mask(~0ULL, ~0ULL);
+                    asc_sync_pipe(PIPE_V);
+                    if (!(idx & 1)) {
+                        // Bank zero retains the FP32 SiLU until the paired
+                        // up tile consumes it. The integer input is dead.
+                        vmuls(tmp, val, -1.0f, reps, 1, 1, 8, 8);
+                        asc_sync_pipe(PIPE_V);
+                        vexp(tmp, tmp, reps, 1, 1, 8, 8);
+                        asc_sync_pipe(PIPE_V);
+                        vadds(tmp, tmp, 1.0f, reps, 1, 1, 8, 8);
+                        asc_sync_pipe(PIPE_V);
+                        vdiv(val, val, tmp, reps, 1, 1, 1, 8, 8, 8);
+                    } else {
+                        auto gate = reinterpret_cast<__ubuf__ float*>(Cells * sizeof(int32_t));
+                        vmul(val, gate, val, reps, 1, 1, 1, 8, 8, 8);
+                        asc_sync_pipe(PIPE_V);
+                        asc_float2bfloat16_rn(out, val, active);
+                    }
+                    asc_sync_pipe(PIPE_V);
+                }
+@@ 347 1 @@
+            if (nr && formula < 0)
+@@ 349 0 @@
+            else if (nr && (idx & 1))
+                asc_copy_ub2gm_align(d + uint64_t(i) * (N / 2) + (col / 2) * BN,
+                                     out, nr, nc * 2, 0, 0, 0, (N / 2 - nc) * 2);
+@@ 356 1 @@
+} // namespace qwen_gate18

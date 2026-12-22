@@ -28,7 +28,11 @@ def cases(args):
     assert digest == data["data_sha256"]
     pairs = list(zip(rows, measured, strict=True))
     assert all(a["id"] == b["id"] for a, b in pairs)
-    return sorted(pairs, key=lambda item: not item[1]["repetitive"])[: args.batch]
+    offset = getattr(args, "offset", 0)
+    if offset < 0 or not 1 <= args.batch <= 8 or offset + args.batch > len(pairs):
+        raise ValueError("Invalid S1 audit slice")
+    by_alert = sorted(pairs, key=lambda item: not item[1]["repetitive"])
+    return by_alert[offset : offset + args.batch]
 
 
 def single(model, n):
@@ -154,7 +158,8 @@ def main():
     parser.add_argument("--model", type=Path, required=True)
     parser.add_argument("--candidate", type=Path, required=True)
     parser.add_argument("--inputs", type=Path, required=True)
-    parser.add_argument("--batch", type=int, choices=range(1, 5), default=4)
+    parser.add_argument("--batch", type=int, choices=range(1, 9), default=4)
+    parser.add_argument("--offset", type=int, default=0)
     parser.add_argument("--tokens", type=int, default=8192)
     args = parser.parse_args()
     assert 1 <= args.tokens <= 8192 and os.getenv("QWEN_GRAPH_INPUTS") == "1"

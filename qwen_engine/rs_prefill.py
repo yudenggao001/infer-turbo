@@ -39,6 +39,10 @@ def prepare(model):
         import gate16
 
         model.rs_gate16 = gate16, gate16.enabled()
+    pad = os.getenv("QWEN_RS_GATE_PAD", "0")
+    if pad not in ("0", "1") or (pad == "1" and model.rs_gate16 is None):
+        raise ValueError("QWEN_RS_GATE_PAD=1 requires a fused gate projection")
+    model.rs_gate_pad = pad == "1"
     for layer in model.layers[1:]:
         attn = layer.attn
         if isinstance(attn, Delta):
@@ -95,6 +99,12 @@ def _schedule(n, layers, order):
     return tuple(jobs)
 
 
+def _gate_rows(n):
+    # All ranks gather exactly the real shards, including the existing
+    # TP alignment. Only the local fused GEMM sees up to 127 extra rows.
+    return (n + 127) // 128 * 128 if 2432 < n <= 32768 else n
+
+
 class _Half:
     def __init__(self, model, x, batch, main, side):
         self.model, self.batch = model, batch
@@ -106,6 +116,7 @@ class _Half:
         self.x = self.initial[: batch.ids.numel()].view_as(x)
         self.local = self.initial.chunk(model.tp)[model.rank]
         self.pending = self.partial = None
+        self.gate_buffers = None
 
     def _padded(self, data):
         flat = data.reshape(-1, data.size(-1)).contiguous()
@@ -131,14 +142,28 @@ class _Half:
         q, step, self.local, *hidden = op(delta, self.local, norm.weight, norm.eps, 0.0)
         jobs = []
 
-        def gather(src):
-            dst = src.new_empty((src.size(0) * model.tp, *src.shape[1:]))
-            work = dist.all_gather_into_tensor(dst, src, group=self.group, async_op=True)
+        # following=None denotes the post-attention normalization here.
+        # Reuse one private pair per lane, allocated on its producer stream.
+        # submit() orders the next write after the main-stream MLP consumer.
+        buffers = None
+        if following is None and getattr(model, "rs_gate_pad", False):
+            n = q.size(0) * model.tp
+            rows = _gate_rows(self.batch.ids.numel())
+            if rows > n:
+                if self.gate_buffers is None:
+                    self.gate_buffers = (q.new_zeros((rows, q.size(1))), step.new_ones(rows))
+                buffers = self.gate_buffers
+
+        def gather(src, buffer=None):
+            n = src.size(0) * model.tp
+            dst = buffer if buffer is not None else src.new_empty((n, *src.shape[1:]))
+            target = dst[:n] if buffer is not None else dst
+            work = dist.all_gather_into_tensor(target, src, group=self.group, async_op=True)
             jobs.append((dst, src, work))
 
         try:
-            gather(q)
-            gather(step.reshape(-1))
+            gather(q, buffers[0] if buffers else None)
+            gather(step.reshape(-1), buffers[1] if buffers else None)
             if dual:
                 gather(F.linear(hidden[0], following.rs_ab))
         finally:
@@ -182,8 +207,18 @@ class _Half:
         q, step = self.take()
         proj = layer.mlp.gate_up
         hook = self.model.rs_gate16
-        if hook is not None and hook[0].eligible(q.size(0), proj):
-            return layer.mlp.out(hook[0].run(q, proj.weight, proj.scale, step, hook[1]))
+        if hook is not None:
+            rows = q.size(0)
+            if getattr(self.model, "rs_gate_pad", False):
+                padded = _gate_rows(rows)
+                # The TP-aligned tail may already reach the 128-row tile.
+                # Its lanes are duplicates of a real row, independent of it.
+                if padded > rows and self.pending[0].size(0) == padded:
+                    q, step = self.pending
+            if hook[0].eligible(q.size(0), proj):
+                y = hook[0].run(q, proj.weight, proj.scale, step, hook[1])
+                return layer.mlp.out(y[:rows])
+            q, step = q[:rows], step[:rows]
         gate = proj.from_quant(q, step, self.x.dtype)
         return layer.mlp.out(swiglu(gate))
 
