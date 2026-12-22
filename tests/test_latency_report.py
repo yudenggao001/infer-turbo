@@ -50,6 +50,8 @@ def test_reports(tmp_path):
     assert data[0]["p95_tpot_ms_saved"] == -2
     assert data[0]["throughput_speedup"] == 1.75
     text = report(data)
+    assert "V2 执行器和 MTP 5 步" in text
+    assert text.count("| S2 | 8 | 100.00 | 8.00 | 8.00 | 8.00 | 8.00 |") == 1
     assert "100.00 → 175.00 | 1.750×" in text
     assert "-25.0%" in text and "50.0%" in text and "S1 |" not in text
     series["ttft_ms"] = 4
