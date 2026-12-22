@@ -1,6 +1,6 @@
 # QwenInfer 版本验证
 
-按场景分别比较输出 token/s。原生数字来自[首版报告](PERFORMANCE.md)使用的同一份存档，未重新运行原生服务。模型为 Qwen3.6-27B-W8A8，910B4 TP4，BF16 激活和 SSM，MTP5，贪心解码。候选每版每项各一轮，原生两轮。机器、轮数及客户端不同，小幅变化不能视为稳定收益。
+按场景分别比较输出 token/s。原生数字来自[首版报告](PERFORMANCE.md)使用的同一份存档，未重新运行原生服务。模型为 Qwen3.6-27B-W8A8，910B4 TP4，BF16 激活和 SSM，贪心解码。原生使用 MTP5，候选如无特别说明也使用 MTP5。候选每版每项各一轮，原生两轮。机器、轮数及客户端不同，小幅变化不能视为稳定收益。
 
 ## HTTP 吞吐总览
 
@@ -323,6 +323,30 @@ export QWEN_MTP_PREFILL_KV=1 QWEN_MTP_INT8=1 QWEN_PACKED_PREFILL=1
 export QWEN_OVERLAP_MIN_TOKENS=4096
 torchrun --standalone --nproc-per-node=4 -m tests.width_parity \
   --model "$MODEL" --inputs "$INPUTS"
+```
+
+## 0.1.9 · 混合草稿
+
+在 0.1.6 的投影与通信设置上使用 0.1.8 的 A/B 分块。新的生成器先运行少量 MTP 步，再使用本请求已知前缀和临时草稿查找最近一次最长的重复后缀，最长匹配 16 个 token。短周期可以在候选内重复，跨请求不共享内容。只有经完整目标模型确认的连续前缀和目标修正 token 才会写入历史。未找到匹配时，固定形状验证包的空位即使碰巧命中也不计入输出。
+
+`--mtp 15` 表示最多 15 个草稿位。未设置新开关时仍全部由 MTP 生成。`QWEN_MTP_STEPS=2` 选择前 2 位 MTP 加至多 13 位后缀匹配。`QWEN_LOOKUP=1` 则关闭 MTP 网络，全部由后缀匹配提出。
+
+| S1 诊断 | 同前缀逐 token | 384 轮确认量 | 每路每轮确认 | 解码 ms/轮 | 仅解码 token/s | 首批含预填充 token/s |
+|---|---:|---:|---:|---:|---:|---:|
+| 仅后缀 | 343/343 | 32,420 | 10.55 | 52.98 | 1,593.45 | 1,266.13 |
+| MTP2 加后缀 | 698/698 | 39,000 | 12.70 | 57.41 | 1,769.01 | 1,428.59 |
+
+[五组精度检查及 S1 分阶段记录](results/0.1.9-proposals.json)使用同一批 8 条请求。两种配置都通过各 10 轮图回放及逐 token 检查。表中确认量仅统计解码调用，首批含预填充一列按实际已交付 token 计算，包括 8 个首 token。两列均未计入全量 64 条请求的补位和收尾，不能作为达标证据。长草稿占用更多 GDN 状态和图空间，这项实验将 KV 池改为 147,456，足以为 S1 同时保留 8 条完整请求。模型、TP4、精度和并发均不变。
+
+```bash
+export HCCL_DETERMINISTIC=strict QWEN_P2P_DECODE=1 QWEN_W8A8_PACKED=1
+export QWEN_MTP_PREFILL_KV=1 QWEN_MTP_INT8=1 QWEN_PACKED_PREFILL=1
+export QWEN_OVERLAP_MIN_TOKENS=4096 QWEN_MTP_STEPS=2
+torchrun --standalone --nproc-per-node=4 -m tests.ascend_parity \
+  --model "$MODEL" --inputs "$INPUTS" --mtp 15 --steps 10 --ssm bf16 --wide --packed
+torchrun --standalone --nproc-per-node=4 -m tests.profile_ascend \
+  --model "$MODEL" --inputs "$INPUTS" --mtp 15 --kv-tokens 147456 \
+  --chunk 8192 --cases S1 --steps 384 --output runs/hybrid-s1.json
 ```
 
 ## 复现

@@ -63,3 +63,41 @@ def test_count_mandatory_token_separately():
     assert summary["accepted_drafts"] == 6
     assert summary["proposed_drafts"] == 15
     assert summary["accepted_fraction"] == 6 / 15
+
+
+def test_lookup_profile_does_not_count_padding_as_proposals(tmp_path, monkeypatch):
+    fake = SimpleNamespace(Event=Event, synchronize=lambda: None)
+    monkeypatch.setattr(torch, "npu", fake, raising=False)
+    monkeypatch.setenv("QWEN_PACKED_PREFILL", "1")
+    m = model.Model(tiny(tmp_path), slots=2, max_length=64, draft=4, lookup=True)
+    m.top1 = lambda h: torch.zeros(h.shape[:2], dtype=torch.long)
+    prompts = [
+        {"prompt": [0, 0], "max_tokens": 10, "ignore_eos": True},
+        {"prompt": [3, 4, 5], "max_tokens": 10, "ignore_eos": True},
+    ]
+    data = wave(model.Runner(m), prompts, chunk=8, steps=1)
+    assert data["summary"]["prefill"]["calls"] == 1
+    assert data["calls"][-1]["proposed_lengths"] == [4, 0]
+    decode = data["summary"]["decode"]
+    assert decode["draft_ms"] == decode["verify_ms"] == decode["dispatch_ms"]
+    assert decode["proposed_drafts"] == 4 and decode["padded_drafts"] == 4
+    assert decode["accepted_drafts"] == 4 and decode["accepted_fraction"] == 1
+
+
+def test_hybrid_measures_both_proposers(tmp_path, monkeypatch):
+    fake = SimpleNamespace(Event=Event, synchronize=lambda: None)
+    monkeypatch.setattr(torch, "npu", fake, raising=False)
+    monkeypatch.setenv("QWEN_MTP_STEPS", "2")
+    m = model.Model(tiny(tmp_path, mtp=True), slots=1, max_length=64, draft=8)
+    m.top1 = lambda h, **kwargs: torch.zeros(h.shape[:2], dtype=torch.long)
+    data = wave(
+        model.Runner(m),
+        [{"prompt": [0, 0], "max_tokens": 18, "ignore_eos": True}],
+        chunk=8,
+        steps=1,
+    )
+    d = data["summary"]["decode"]
+    assert d["mtp_ms"] == d["lookup_ms"] == 0.75 and d["draft_ms"] == 1.5
+    assert d["proposed_mtp"] == d["accepted_mtp"] == 2
+    assert d["proposed_lookup"] == d["accepted_lookup"] == 6
+    assert d["padded_drafts"] == 0 and d["accepted_fraction"] == 1

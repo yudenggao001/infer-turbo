@@ -120,7 +120,10 @@ def run(args, device):
                         "prompt_length": sizes or length,
                         "steps": args.steps,
                         "ssm": args.ssm,
-                        "mtp": args.mtp,
+                        "mtp": model.mtp_steps,
+                        "lookup": model.lookup,
+                        "lookup_width": model.draft - model.mtp_steps,
+                        "draft_width": model.draft,
                         "output_lengths": list(map(len, eager)),
                         "graph_trace_equal": same,
                         "single_step_top1_matches": matched,
@@ -131,7 +134,7 @@ def run(args, device):
                 flush=True,
             )
     if mismatch:
-        raise AssertionError("Graph, eager MTP or single-step target predictions differ")
+        raise AssertionError("Graph, eager speculation or single-step target predictions differ")
 
 
 def main():

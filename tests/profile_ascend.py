@@ -56,7 +56,9 @@ class TimedDispatch(Dispatch):
                 stack.enter_context(patch.object(obj, name, self.wrap(getattr(obj, name), key)))
 
             watch(self.model, "forward", "target_ms")
-            watch(self.model, "propose", "draft_ms")
+            watch(self.model, "propose", "mtp_ms")
+            if self.runner.lookup:
+                watch(self.runner, "_lookup_packet", "lookup_ms")
             watch(engine, "verify", "verify_ms")
             for (kind, _, _), graph in self.model.graphs.items():
                 if kind == "target":
@@ -78,6 +80,9 @@ class TimedDispatch(Dispatch):
 
     def decode(self, rows):
         call = {"phase": "decode", "batch": len(rows)}
+        if self.runner.lookup:
+            # Capture the previous proposals before the next call overwrites them.
+            call["proposed_lengths"] = [self.runner.lookup.lengths[row] for row in rows]
         self.calls.append(call)
         with measure(call, "dispatch_ms"):
             out = super().decode(rows)
@@ -92,14 +97,17 @@ class TimedDispatch(Dispatch):
                 if key.endswith("_ms"):
                     start, end = value
                     call[key] = start.elapsed_time(end)
+            call["draft_ms"] = call.get("mtp_ms", 0) + call.get("lookup_ms", 0)
 
 
-def summarize(calls, draft):
+def summarize(calls, draft, mtp_steps=None):
+    if mtp_steps is None:
+        mtp_steps = draft
     result = {}
     for phase in ("prefill", "decode"):
         rows = [call for call in calls if call["phase"] == phase]
         data = result[phase] = {"calls": len(rows)}
-        for name in ("dispatch_ms", "target_ms", "draft_ms", "verify_ms"):
+        for name in ("dispatch_ms", "target_ms", "draft_ms", "mtp_ms", "lookup_ms", "verify_ms"):
             data[name] = sum(r.get(name, 0) for r in rows)
         if phase == "prefill":
             data["prompt_tokens"] = sum(
@@ -111,9 +119,21 @@ def summarize(calls, draft):
             data["mean_dispatch_ms"] = data["dispatch_ms"] / len(rows)
             data["mean_verified_tokens_per_row"] = mean(lengths)
             data["accepted_drafts"] = sum(lengths) - len(lengths)
-            data["proposed_drafts"] = len(lengths) * draft
+            data["proposed_drafts"] = sum(
+                sum(r["proposed_lengths"])
+                if "proposed_lengths" in r
+                else len(r["verified_lengths"]) * draft
+                for r in rows
+            )
+            data["padded_drafts"] = len(lengths) * draft - data["proposed_drafts"]
+            data["proposed_mtp"] = len(lengths) * mtp_steps
+            data["accepted_mtp"] = sum(min(n - 1, mtp_steps) for n in lengths)
+            data["proposed_lookup"] = data["proposed_drafts"] - data["proposed_mtp"]
+            data["accepted_lookup"] = data["accepted_drafts"] - data["accepted_mtp"]
             data["accepted_fraction"] = (
-                data["accepted_drafts"] / data["proposed_drafts"] if draft else None
+                data["accepted_drafts"] / data["proposed_drafts"]
+                if data["proposed_drafts"]
+                else None
             )
     return result
 
@@ -163,7 +183,7 @@ def wave(runner, rows, chunk, steps):
         "first_token_wall_ms": [(job.first_ready - begin) * 1000 for job in jobs],
         "emitted_tokens": [job.generated for job in jobs],
         "wave_wall_ms": wall,
-        "summary": summarize(dispatch.calls, runner.model.draft),
+        "summary": summarize(dispatch.calls, runner.model.draft, runner.model.mtp_steps),
         "calls": dispatch.calls,
     }
 
@@ -195,7 +215,7 @@ def run(args, device):
         device=device,
         slots=8,
         max_length=75808,
-        kv_tokens=196608,
+        kv_tokens=args.kv_tokens,
         draft=args.mtp,
         dtype=torch.bfloat16,
         ssm_dtype=torch.bfloat16 if args.ssm == "bf16" else torch.float32,
@@ -209,13 +229,19 @@ def run(args, device):
     result = {
         "tp": model.tp,
         "chunk": args.chunk,
-        "mtp": args.mtp,
+        "mtp": model.mtp_steps,
+        "draft_width": model.draft,
+        "kv_tokens": args.kv_tokens,
+        "lookup": model.lookup,
+        "lookup_width": model.draft - model.mtp_steps,
         "ssm": args.ssm,
         "steps": args.steps,
         "options": {
             k: os.environ[k]
             for k in (
                 "HCCL_DETERMINISTIC",
+                "QWEN_LOOKUP",
+                "QWEN_MTP_STEPS",
                 "QWEN_DECODE_BURST",
                 "QWEN_MTP_INT8",
                 "QWEN_MTP_PREFILL_KV",
@@ -278,6 +304,7 @@ def main():
     parser.add_argument("--cases", nargs="+", choices=CASES, default=list(CASES))
     parser.add_argument("--steps", type=int, default=16)
     parser.add_argument("--chunk", type=int, default=8192)
+    parser.add_argument("--kv-tokens", type=int, default=196608)
     parser.add_argument("--mtp", type=int, default=5)
     parser.add_argument("--ssm", choices=["bf16", "fp32"], default="bf16")
     args = parser.parse_args()

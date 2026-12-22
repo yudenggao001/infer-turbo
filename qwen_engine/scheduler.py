@@ -140,7 +140,7 @@ class Scheduler:
             os.getenv("QWEN_PACKED_PREFILL", "0") == "1"
             and not m.cfg.q4
             and not m.cfg.num_experts
-            and (not m.draft or m.mtp_kv is not None)
+            and (not m.draft or m.mtp_kv is not None or not m.mtp_steps)
         )
         self.bypassed = False
 

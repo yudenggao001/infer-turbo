@@ -28,7 +28,13 @@ def arguments():
     p.add_argument(
         "--chunk", type=int, default=2048, help="Total prefill tokens per scheduling step"
     )
-    p.add_argument("--mtp", type=int, default=0)
+    p.add_argument(
+        "--mtp",
+        type=int,
+        default=0,
+        help="Total draft width. QWEN_MTP_STEPS selects the MTP lead length. "
+        "Use QWEN_LOOKUP=1 for lookup only. Remaining positions use request-local suffixes.",
+    )
     p.add_argument("--gdn", choices=["auto", "infer_ops", "torch"], default="auto")
     p.add_argument("--ssm", choices=["fp32", "bf16"], default="fp32")
     p.add_argument("--nd", action="store_true", help="Disable NZ prepacking of INT8 weights")
@@ -128,7 +134,9 @@ def main():
                 capture(model, args.graph_batches)
             if model.rank == 0:
                 print(
-                    f"Loaded {len(model.layers)} layers, TP={model.tp}, MTP={model.draft}, device={device}",
+                    f"Loaded {len(model.layers)} layers, TP={model.tp}, "
+                    f"draft_width={model.draft}, MTP={model.mtp_steps}, "
+                    f"lookup_width={model.draft - model.mtp_steps}, device={device}",
                     flush=True,
                 )
             if args.command == "generate":

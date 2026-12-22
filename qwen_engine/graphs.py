@@ -41,7 +41,7 @@ class DecodeGraph:
                 # position is the verified prefix end plus the step number.
                 h, token = model.predict_step(self.hidden, self.b, self.last)
                 drafts = [token]
-                for step in range(1, model.draft):
+                for step in range(1, model.mtp_steps):
                     pos = self.positions + self.last + step
                     b = copy(self.b)
                     b.ids = token
@@ -140,11 +140,13 @@ def capture(model, batches):
         ids = torch.zeros((len(rows), 1), device=model.device, dtype=torch.long)
         b = Batch(model.layout, ids, rows, [0] * len(rows))
         h = model.forward(b)
-        if model.draft:
+        if model.mtp_steps:
             model.predict_step(h, b, None)
         for n in sorted(set(batches), reverse=True):
             keys = [("target", n, model.draft + 1)]
-            if model.draft:
+            if model.mtp_steps:
+                # Input remains the full target verification window. The
+                # output contains only the autoregressive MTP lead positions.
                 keys.append(("draft", n, model.draft + 1))
             for key in keys:
                 model.graphs[key] = DecodeGraph(model, *key, stream, update)

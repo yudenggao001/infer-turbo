@@ -101,8 +101,18 @@ def _compare_sequence_parallel(model):
     model.sequence_threshold = 0
 
 
-def _compare_packed_tp(path):
-    runner = Runner(Model(path, slots=2, max_length=64, draft=5, mtp_prefill_kv=True))
+def _compare_packed_tp(path, lookup=False, mtp_steps=None):
+    runner = Runner(
+        Model(
+            path,
+            slots=2,
+            max_length=64,
+            draft=5,
+            mtp_prefill_kv=True,
+            lookup=lookup,
+            mtp_steps=mtp_steps,
+        )
+    )
     rows, prompts = [1, 0], [[4, 6, 5], [2, 9, 4, 7, 1, 5, 14, 9, 7]]
     expected = []
     for row, tokens in zip(rows, prompts, strict=True):
@@ -136,6 +146,8 @@ def _worker(rank, rendezvous, paths, backend="gloo"):
             if not model.cfg.num_experts:
                 _compare_sequence_parallel(model)
                 _compare_packed_tp(path)
+                _compare_packed_tp(path, lookup=True)
+                _compare_packed_tp(path, mtp_steps=2)
             actual, top1, local_k, local_v = _run(model)
             torch.testing.assert_close(top1, actual.argmax(-1))
             # Dynamic activation scales of row-parallel projections are rank-local.
