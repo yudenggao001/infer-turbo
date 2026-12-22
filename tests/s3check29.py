@@ -249,7 +249,13 @@ def run(args, device):
     if not model.rank:
         print(
             json.dumps(
-                {"phase": "s3_teacher", "start": args.start, "groups": args.groups, **totals}
+                {
+                    "phase": "s3_teacher",
+                    "start": args.start,
+                    "groups": args.groups,
+                    "fia_step": args.fia_step,
+                    **totals,
+                }
             ),
             flush=True,
         )
@@ -263,6 +269,13 @@ def main():
         p.add_argument("--" + key, type=Path, required=True)
     p.add_argument("--start", type=int, default=0, help="Zero-based cohort")
     p.add_argument("--groups", type=int, default=GROUPS, choices=range(1, GROUPS + 1))
+    p.add_argument(
+        "--fia-step",
+        type=int,
+        default=2,
+        choices=(1, 2),
+        help="Require the same FIA step as the corresponding S3 HTTP service",
+    )
     args = p.parse_args()
     expected = {
         "QWEN_SHORT_RANGE": "48-159",
@@ -270,7 +283,7 @@ def main():
         "QWEN_PACKED_PREFILL": "1",
         "QWEN_MTP_WINDOW": "2048",
         "QWEN_FIA_ROWS": "20",
-        "QWEN_FIA_STEP": "2",
+        "QWEN_FIA_STEP": str(args.fia_step),
         "HCCL_DETERMINISTIC": "strict",
     }
     for name, val in expected.items():

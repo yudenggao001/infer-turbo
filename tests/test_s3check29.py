@@ -243,3 +243,40 @@ def test_tiny(tmp_path):
     model.layout.num_blocks = 1
     with pytest.raises(ValueError, match="KV"):
         audit.reserve(model, rows)
+
+
+@pytest.mark.parametrize(
+    "arg,env,ok",
+    [
+        ((), "2", True),
+        ((), "1", False),
+        (("--fia-step", "1"), "1", True),
+        (("--fia-step", "1"), "2", False),
+        (("--fia-step", "4"), "4", False),
+    ],
+)
+def test_expected_step(monkeypatch, arg, env, ok):
+    import sys
+
+    class EnterWorker(Exception):
+        pass
+
+    def ready():
+        raise EnterWorker
+
+    for k, v in {
+        "QWEN_SHORT_RANGE": "48-159",
+        "QWEN_GRAPH_INPUTS": "1",
+        "QWEN_PACKED_PREFILL": "1",
+        "QWEN_MTP_WINDOW": "2048",
+        "QWEN_FIA_ROWS": "20",
+        "QWEN_FIA_STEP": env,
+        "HCCL_DETERMINISTIC": "strict",
+    }.items():
+        monkeypatch.setenv(k, v)
+    monkeypatch.setattr(
+        sys, "argv", ["s3check29", "--model", "m", "--inputs", "i", "--candidate", "c", *arg]
+    )
+    monkeypatch.setattr(audit, "worker_cpus", ready)
+    with pytest.raises(EnterWorker if ok else SystemExit):
+        audit.main()

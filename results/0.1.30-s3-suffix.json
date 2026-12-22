@@ -1,0 +1,65 @@
+{
+  "scope": "0.1.29 S3 service settings. Manually dispatch one request per prefill, first packet check with QWEN_GRAPH_PREFILL_SUFFIX off/on. Then ABBA host dispatch times for all 64 inputs. This test does not check complete generation or measure HTTP.",
+  "audit": {
+    "phase": "s3_suffix_audit",
+    "full": false,
+    "all_ranks_bitwise": true,
+    "requests": 64,
+    "short_prefills": 63,
+    "rows_checked": 64,
+    "first_columns": 512,
+    "verification_packets": 8,
+    "verification_positions": 512
+  },
+  "passes": [
+    {
+      "phase": "s3_suffix_dispatch",
+      "index": 1,
+      "suffix": 0,
+      "requests": 64,
+      "ms": 5250.964838080108
+    },
+    {
+      "phase": "s3_suffix_dispatch",
+      "index": 2,
+      "suffix": 1,
+      "requests": 64,
+      "ms": 3482.8027533367276
+    },
+    {
+      "phase": "s3_suffix_dispatch",
+      "index": 3,
+      "suffix": 1,
+      "requests": 64,
+      "ms": 3466.3041587918997
+    },
+    {
+      "phase": "s3_suffix_dispatch",
+      "index": 4,
+      "suffix": 0,
+      "requests": 64,
+      "ms": 5156.340735498816
+    }
+  ],
+  "summary": {
+    "phase": "s3_suffix_summary",
+    "requests": 64,
+    "modes": [
+      0,
+      1,
+      1,
+      0
+    ],
+    "total_ms": [
+      5250.964838080108,
+      3482.8027533367276,
+      3466.3041587918997,
+      5156.340735498816
+    ],
+    "control_ms": 5203.652786789462,
+    "suffix_ms": 3474.5534560643137,
+    "saved_ms": 1729.0993307251483,
+    "median_saved_ms": 26.80116391275078,
+    "improved": 64
+  }
+}

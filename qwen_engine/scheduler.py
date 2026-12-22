@@ -320,6 +320,10 @@ class Scheduler:
         self.refill_pending = False
         self.refill_used = 0
         self.protected_head = False
+        short_single = os.getenv("QWEN_SHORT_SINGLE", "0")
+        if short_single not in ("0", "1"):
+            raise ValueError("QWEN_SHORT_SINGLE must be 0 or 1")
+        self.short_single = short_single == "1"
         self.fixed_tile = int(os.getenv("QWEN_PREFILL_FIXED_TILE", "0"))
         if (self.refill_rounds or self.priority_pair or self.refill_order != "fifo") and (
             not self.balance or self.fixed_tile
@@ -454,20 +458,28 @@ class Scheduler:
                     self.refill_guard = self.live[old]
                     waiting = [head] + [r for r in waiting if r != head]
 
-        if self.fixed_tile:
-            # A long prompt always owns a single-row dispatch, including
-            # its final remainder. This fixes the overlap split, attention
-            # and GDN shapes even when arrivals change during the prompt.
+        if self.fixed_tile or self.short_single:
+            # Keep captured fresh prompts out of both ragged and rectangular
+            # multi-row calls. A continuation of the same width cannot replay.
             for i, row in enumerate(waiting):
-                if len(self.live[row].prompt) < self.fixed_tile:
+                job = self.live[row]
+                length = remaining[row]
+                if self.fixed_tile and len(job.prompt) >= self.fixed_tile:
+                    width = min(self.fixed_tile, length)
+                elif (
+                    self.short_single
+                    and not job.offset
+                    and length <= self.chunk
+                    and self.dispatch.model.graphs.get(("short", 1, length)) is not None
+                ):
+                    width = length
+                else:
                     continue
                 if i == 0:
                     self.bypassed = False
-                    width = min(self.fixed_tile, remaining[row])
-                    self._rectangular([row], width, remaining[row] > width)
+                    self._rectangular([row], width, length > width)
                     return
-                # The existing short-prompt scheduler may pack the FIFO
-                # prefix, but cannot bypass or partly consume this long job.
+                # Work in the preceding FIFO prefix can still be packed.
                 waiting = waiting[:i]
                 remaining = {r: remaining[r] for r in waiting}
                 break
