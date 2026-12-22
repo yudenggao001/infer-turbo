@@ -378,6 +378,7 @@ def run(args, device):
                 "QWEN_OVERLAP_SERIAL",
                 "QWEN_OVERLAP_TILE",
                 "QWEN_PREFILL_QUANT",
+                "QWEN_RESIDUAL_ROWS",
                 "QWEN_RS_GATE_PAD",
                 "QWEN_RS_WINDOW",
                 "QWEN_RS_PARALLEL",

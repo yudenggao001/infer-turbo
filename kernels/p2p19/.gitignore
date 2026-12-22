@@ -1,0 +1,8 @@
+*.so
+*.o
+*.tar.gz
+p2p19_kernel.h
+build/
+__pycache__/
+.pytest_cache/
+.ruff_cache/

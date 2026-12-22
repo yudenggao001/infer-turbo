@@ -195,7 +195,53 @@ class DecodeRings:
             and batch.ids.numel() <= _MAX_TOKENS
         )
 
+    def check_shards(self, ring, norm, sizes):
+        """Exercise both collectives on the same ring before capturing a graph."""
+        mismatch = norm.weight.new_zeros((1,), dtype=torch.int32)
+        common = torch.Generator().manual_seed(154)
+        independent = torch.Generator().manual_seed(821 + ring.rank)
+        for n in sorted(sizes):
+            res = torch.randn(n, 5120, generator=common).to(norm.weight)
+            x = torch.randn(n, 5120, generator=independent).to(norm.weight)
+            local = ring.local(res)
+            for _ in range(2):
+                expected, full = self.reduce(x[None], res[None], norm)
+                h, local = ring.call(x, local, norm.weight, norm.eps)
+                res = full[0]
+                mismatch += (expected[0] != h).any().int()
+                mismatch += (ring.local(res) != local).any().int()
+        dist.all_reduce(mismatch)
+        if mismatch.item():
+            raise RuntimeError("TP4 residual shard or normalized output disagrees with full P2P")
+
+    @staticmethod
+    def sharded(model, x, batch):
+        """Keep only the owned residual, while all projections still see every row."""
+        ring = model.residual_ring
+        residual = ring.local(x.flatten(0, 1))
+
+        def reduce(delta, norm, local):
+            h, state = ring.call(delta.flatten(0, 1), local, norm.weight, norm.eps)
+            return h.view_as(delta), state
+
+        delta = None
+        for layer in model.layers:
+            if delta is None:
+                h = layer.pre(x)
+            else:
+                h, residual = reduce(delta, layer.pre, residual)
+            delta = layer.attn(h, batch)
+            h, residual = reduce(delta, layer.post, residual)
+            delta = layer.mlp(h)
+        return reduce(delta, model.norm, residual)[0]
+
     def forward(self, model, x, batch):
+        if (
+            getattr(model, "residual_ring", None) is not None
+            and not batch.prefill
+            and x.size(0) * x.size(1) in model.residual_rows
+        ):
+            return self.sharded(model, x, batch)
         # Carry the BF16 residual across layers. Each MLP reduction produces
         # the normalized input of the next attention, or the final RMS output.
         layers = model.layers
@@ -299,4 +345,16 @@ def prepare(model):
     # The SHMEM allocation is shared across models. Keep feature selection local.
     model.p2p_quant = quant
     model.p2p_attn = mode
+    sizes = os.getenv("QWEN_RESIDUAL_ROWS", "0")
+    if sizes != "0":
+        selected = frozenset(int(key) for key in sizes.split(","))
+        if any(n < 4 or n > 128 or n % 4 for n in selected) or quant:
+            raise ValueError(
+                "QWEN_RESIDUAL_ROWS needs multiples of four in 4..128 and ordinary BF16 rings"
+            )
+        from p2p19 import Bound
+
+        model.residual_rows = selected
+        model.residual_ring = Bound(rings)
+        rings.check_shards(model.residual_ring, model.norm, selected)
     return rings

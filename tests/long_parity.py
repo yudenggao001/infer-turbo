@@ -22,15 +22,16 @@ from qwen_engine.model import Model, Runner
 
 
 def cases(args):
-    digest, rows = read_inputs(args.inputs, "S1")
-    data = json.loads(args.candidate.read_bytes())["cases"]["S1"]
+    name = getattr(args, "case", "S1")
+    digest, rows = read_inputs(args.inputs, name)
+    data = json.loads(args.candidate.read_bytes())["cases"][name]
     measured = data["rounds"][0]["samples"]
     assert digest == data["data_sha256"]
     pairs = list(zip(rows, measured, strict=True))
     assert all(a["id"] == b["id"] for a, b in pairs)
     offset = getattr(args, "offset", 0)
     if offset < 0 or not 1 <= args.batch <= 8 or offset + args.batch > len(pairs):
-        raise ValueError("Invalid S1 audit slice")
+        raise ValueError(f"Invalid {name} audit slice")
     by_alert = sorted(pairs, key=lambda item: not item[1]["repetitive"])
     return by_alert[offset : offset + args.batch]
 
@@ -68,7 +69,7 @@ def run(args, device):
         slots=8,
         max_length=75808,
         kv_tokens=147456,
-        draft=15,
+        draft=args.mtp,
         dtype=torch.bfloat16,
         ssm_dtype=torch.bfloat16,
         gdn_backend="infer_ops",
@@ -107,7 +108,7 @@ def run(args, device):
                     "full_sequence_matches": [
                         h == x["output_sha256"] for h, (_, x) in zip(digest, selected, strict=True)
                     ]
-                    if args.tokens == 8192
+                    if args.tokens == selected[0][0]["max_tokens"]
                     else None,
                     "max_token_share": [repeat(x) for x in sequences],
                 }
@@ -160,9 +161,16 @@ def main():
     parser.add_argument("--inputs", type=Path, required=True)
     parser.add_argument("--batch", type=int, choices=range(1, 9), default=4)
     parser.add_argument("--offset", type=int, default=0)
-    parser.add_argument("--tokens", type=int, default=8192)
+    parser.add_argument("--case", choices=["S1", "S2", "S5"], default="S1")
+    parser.add_argument("--mtp", type=int, choices=[7, 15, 31], default=15)
+    parser.add_argument("--tokens", type=int)
     args = parser.parse_args()
-    assert 1 <= args.tokens <= 8192 and os.getenv("QWEN_GRAPH_INPUTS") == "1"
+    limit = 8192 if args.case == "S1" else 300
+    if args.tokens is None:
+        args.tokens = limit
+    if args.case != "S1" and args.batch > 4:
+        parser.error("20K audit batches must fit the 147456-token KV pool")
+    assert 1 <= args.tokens <= limit and os.getenv("QWEN_GRAPH_INPUTS") == "1"
     device = f"npu:{int(os.environ['LOCAL_RANK'])}"
     torch.npu.set_device(device)
     torch.npu.config.allow_internal_format = True
