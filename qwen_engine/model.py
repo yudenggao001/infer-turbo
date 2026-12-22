@@ -400,6 +400,13 @@ class Model:
             from .rs_prefill import RSPlan
 
             self.rs_plan = RSPlan(self, replay)
+        self.rs_period = int(os.getenv("QWEN_RS_PERIOD", "0"))
+        if self.rs_period not in (0, 2, 4, 8, 12, 16, 20) or (
+            self.rs_period and (self.rs_plan is None or self.rs_order != "wave")
+        ):
+            raise ValueError(
+                "QWEN_RS_PERIOD requires 0 or 2/4/8/12/16/20 layers with an RS wave plan"
+            )
         self.align_head = os.getenv("QWEN_HEAD_ALIGN", "0") == "1"
         if self.align_head and (
             isinstance(self.head, TiledHead)

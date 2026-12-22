@@ -528,7 +528,21 @@ def forward(model, x, batch):
             from .rs_last import plan
 
             last = plan(model, batch, dim, halves)
+        period = (
+            getattr(model, "rs_period", 0)
+            if main is not None and hasattr(batch, "rs_segments")
+            else 0
+        )
+        fence = None
         for stage, index in _schedule(len(halves), len(model.layers), model.rs_order):
+            # Bound host distance without pausing the device. At the start of
+            # each group, only wait for work older than one complete group.
+            if period and index == 0 and stage and stage % (2 * period) == 0:
+                previous = fence
+                fence = torch.npu.Event()
+                fence.record(main)
+                if previous is not None:
+                    previous.synchronize()
             i = stage // 2
             layer, h = model.layers[i], halves[index]
             if last is not None and i + 1 == len(model.layers):

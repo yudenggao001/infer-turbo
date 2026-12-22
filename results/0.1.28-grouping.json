@@ -1,0 +1,585 @@
+{
+  "base": "bd53f47",
+  "scope": "TP4 S2 .27 joined replay with only grouped query size changed at batches 3,4. Mode 0 uses 2 queries per group. Audit includes all target positions before rejection. Each experiment holds two sets of graphs in a single process. Timed replays have no HTTP, no audit copies. Combined tps uses both rounds. Aggregate improvements cannot be added.",
+  "experiments": {
+    "wide": {
+      "width": 32,
+      "step": 8,
+      "audit": [
+        {
+          "phase": "audit",
+          "mode": 0,
+          "n": 32,
+          "positions": 18184,
+          "equal": {
+            "packets": true,
+            "small_packets": true,
+            "positions": true,
+            "target_hidden_bf16": true,
+            "verification_and_acceptance": true,
+            "output": true
+          },
+          "packets": 510
+        },
+        {
+          "phase": "audit",
+          "mode": 8,
+          "n": 32,
+          "positions": 18184,
+          "equal": {
+            "packets": true,
+            "small_packets": true,
+            "positions": true,
+            "target_hidden_bf16": true,
+            "verification_and_acceptance": true,
+            "output": true
+          },
+          "packets": 510
+        }
+      ],
+      "timed": [
+        {
+          "phase": "time",
+          "mode": 0,
+          "same_output": true,
+          "total_ms": 60769.31590680033,
+          "prefill_ms": 43878.657958470285,
+          "decode_ms": 16771.580090280622,
+          "decodes": 510,
+          "output_tokens": 9600,
+          "output_tok_s": 157.9744622224013,
+          "mean_ttft_ms": 1672.2178848431213,
+          "mean_tpot_ms": 19.766887350825137,
+          "widths": {
+            "3": {
+              "width_8_calls": 9.0,
+              "width_8_ms": 264.15113313123584,
+              "width_32_calls": 3.0,
+              "width_32_ms": 140.19776741042733
+            },
+            "4": {
+              "width_8_calls": 478.0,
+              "width_8_ms": 15190.892533399165,
+              "width_32_calls": 18.0,
+              "width_32_ms": 1107.9574120230973
+            }
+          }
+        },
+        {
+          "phase": "time",
+          "mode": 8,
+          "same_output": true,
+          "total_ms": 60579.50249314308,
+          "prefill_ms": 43842.52377226949,
+          "decode_ms": 16621.146129909903,
+          "decodes": 510,
+          "output_tokens": 9600,
+          "output_tok_s": 158.46944271433415,
+          "mean_ttft_ms": 1653.5370726633118,
+          "mean_tpot_ms": 19.752231343800396,
+          "widths": {
+            "3": {
+              "width_8_calls": 9.0,
+              "width_8_ms": 268.74881656840444,
+              "width_32_calls": 3.0,
+              "width_32_ms": 119.32306829839945
+            },
+            "4": {
+              "width_8_calls": 478.0,
+              "width_8_ms": 15218.517610803246,
+              "width_32_calls": 18.0,
+              "width_32_ms": 946.0429181344807
+            }
+          }
+        },
+        {
+          "phase": "time",
+          "mode": 8,
+          "same_output": true,
+          "total_ms": 61380.67970518023,
+          "prefill_ms": 44674.35902915895,
+          "decode_ms": 16589.144510682672,
+          "decodes": 510,
+          "output_tokens": 9600,
+          "output_tok_s": 156.40100510633164,
+          "mean_ttft_ms": 1695.8145367680117,
+          "mean_tpot_ms": 19.945786595145975,
+          "widths": {
+            "3": {
+              "width_8_calls": 9.0,
+              "width_8_ms": 264.8619133979082,
+              "width_32_calls": 3.0,
+              "width_32_ms": 119.72411628812551
+            },
+            "4": {
+              "width_8_calls": 478.0,
+              "width_8_ms": 15191.925114952028,
+              "width_32_calls": 18.0,
+              "width_32_ms": 944.1448394209146
+            }
+          }
+        },
+        {
+          "phase": "time",
+          "mode": 0,
+          "same_output": true,
+          "total_ms": 61774.175678845495,
+          "prefill_ms": 44899.71749065444,
+          "decode_ms": 16759.356115479022,
+          "decodes": 510,
+          "output_tokens": 9600,
+          "output_tok_s": 155.40474469313736,
+          "mean_ttft_ms": 1702.6177634397754,
+          "mean_tpot_ms": 20.085564507798363,
+          "widths": {
+            "3": {
+              "width_8_calls": 9.0,
+              "width_8_ms": 262.56283978000283,
+              "width_32_calls": 3.0,
+              "width_32_ms": 140.19945729523897
+            },
+            "4": {
+              "width_8_calls": 478.0,
+              "width_8_ms": 15176.980193238705,
+              "width_32_calls": 18.0,
+              "width_32_ms": 1108.8027558289468
+            }
+          }
+        }
+      ],
+      "means": {
+        "control": {
+          "prefill_ms": 44389.18772456236,
+          "decode_ms": 16765.468102879822,
+          "total_ms": 61271.74579282291,
+          "mean_ttft_ms": 1687.4178241414484,
+          "mean_tpot_ms": 19.926225929311748,
+          "affected_calls": 21.0,
+          "affected_ms": 1248.5786962788552,
+          "combined_tps": 156.67906758296579
+        },
+        "grouped": {
+          "prefill_ms": 44258.44140071422,
+          "decode_ms": 16605.145320296288,
+          "total_ms": 60980.091099161655,
+          "mean_ttft_ms": 1674.6758047156618,
+          "mean_tpot_ms": 19.849008969473186,
+          "affected_calls": 21.0,
+          "affected_ms": 1064.6174710709602,
+          "combined_tps": 157.42842995083652
+        }
+      }
+    },
+    "narrow": {
+      "width": 8,
+      "step": 4,
+      "audit": [
+        {
+          "phase": "audit",
+          "mode": 0,
+          "n": 32,
+          "positions": 18184,
+          "equal": {
+            "packets": true,
+            "small_packets": true,
+            "positions": true,
+            "target_hidden_bf16": true,
+            "verification_and_acceptance": true,
+            "output": true
+          },
+          "packets": 510
+        },
+        {
+          "phase": "audit",
+          "mode": 4,
+          "n": 32,
+          "positions": 18184,
+          "equal": {
+            "packets": true,
+            "small_packets": true,
+            "positions": true,
+            "target_hidden_bf16": true,
+            "verification_and_acceptance": true,
+            "output": true
+          },
+          "packets": 510
+        }
+      ],
+      "timed": [
+        {
+          "phase": "time",
+          "mode": 0,
+          "same_output": true,
+          "total_ms": 61328.76827893779,
+          "prefill_ms": 44392.384191975,
+          "decode_ms": 16818.272863980383,
+          "decodes": 510,
+          "output_tokens": 9600,
+          "output_tok_s": 156.5333899473885,
+          "mean_ttft_ms": 1690.2437263634056,
+          "mean_tpot_ms": 19.9408527358745,
+          "widths": {
+            "3": {
+              "width_8_calls": 9.0,
+              "width_8_ms": 264.001022092998,
+              "width_32_calls": 3.0,
+              "width_32_ms": 138.71136214584112
+            },
+            "4": {
+              "width_8_calls": 478.0,
+              "width_8_ms": 15236.959669273347,
+              "width_32_calls": 18.0,
+              "width_32_ms": 1110.4248417541385
+            }
+          }
+        },
+        {
+          "phase": "time",
+          "mode": 4,
+          "same_output": true,
+          "total_ms": 61103.585318196565,
+          "prefill_ms": 44283.866244368255,
+          "decode_ms": 16703.329048119485,
+          "decodes": 510,
+          "output_tokens": 9600,
+          "output_tok_s": 157.11025711516035,
+          "mean_ttft_ms": 1689.3991781689692,
+          "mean_tpot_ms": 19.849160620091986,
+          "widths": {
+            "3": {
+              "width_8_calls": 9.0,
+              "width_8_ms": 265.025177039206,
+              "width_32_calls": 3.0,
+              "width_32_ms": 139.94811894372106
+            },
+            "4": {
+              "width_8_calls": 478.0,
+              "width_8_ms": 15121.830131858587,
+              "width_32_calls": 18.0,
+              "width_32_ms": 1108.0848178826272
+            }
+          }
+        },
+        {
+          "phase": "time",
+          "mode": 4,
+          "same_output": true,
+          "total_ms": 61461.822390090674,
+          "prefill_ms": 44673.108676448464,
+          "decode_ms": 16673.618151340634,
+          "decodes": 510,
+          "output_tokens": 9600,
+          "output_tok_s": 156.1945224967456,
+          "mean_ttft_ms": 1696.4698640222196,
+          "mean_tpot_ms": 19.9754260640329,
+          "widths": {
+            "3": {
+              "width_8_calls": 9.0,
+              "width_8_ms": 264.51998902484775,
+              "width_32_calls": 3.0,
+              "width_32_ms": 139.66218568384647
+            },
+            "4": {
+              "width_8_calls": 478.0,
+              "width_8_ms": 15095.300159882754,
+              "width_32_calls": 18.0,
+              "width_32_ms": 1105.8126660063863
+            }
+          }
+        },
+        {
+          "phase": "time",
+          "mode": 0,
+          "same_output": true,
+          "total_ms": 61744.148201774806,
+          "prefill_ms": 44843.5038048774,
+          "decode_ms": 16784.599110484123,
+          "decodes": 510,
+          "output_tokens": 9600,
+          "output_tok_s": 155.48032128693376,
+          "mean_ttft_ms": 1712.6799767429475,
+          "mean_tpot_ms": 20.03924760860033,
+          "widths": {
+            "3": {
+              "width_8_calls": 9.0,
+              "width_8_ms": 263.6875077150762,
+              "width_32_calls": 3.0,
+              "width_32_ms": 140.04311012104154
+            },
+            "4": {
+              "width_8_calls": 478.0,
+              "width_8_ms": 15202.044167090207,
+              "width_32_calls": 18.0,
+              "width_32_ms": 1107.8057661652565
+            }
+          }
+        }
+      ],
+      "means": {
+        "control": {
+          "prefill_ms": 44617.9439984262,
+          "decode_ms": 16801.435987232253,
+          "total_ms": 61536.458240356296,
+          "mean_ttft_ms": 1701.4618515531765,
+          "mean_tpot_ms": 19.990050172237417,
+          "affected_calls": 487.0,
+          "affected_ms": 15483.346183085814,
+          "combined_tps": 156.00507852602107
+        },
+        "grouped": {
+          "prefill_ms": 44478.48746040836,
+          "decode_ms": 16688.47359973006,
+          "total_ms": 61282.70385414362,
+          "mean_ttft_ms": 1692.9345210955944,
+          "mean_tpot_ms": 19.91229334206244,
+          "affected_calls": 487.0,
+          "affected_ms": 15373.337728902698,
+          "combined_tps": 156.65105154055468
+        }
+      }
+    }
+  },
+  "local_fia": [
+    {
+      "batch": 2,
+      "width": 8,
+      "group": 1,
+      "packets": 1,
+      "checked": 1,
+      "bf16_words": 1572864,
+      "different": 0,
+      "affected_packets": 0
+    },
+    {
+      "batch": 2,
+      "width": 8,
+      "group": 2,
+      "packets": 1,
+      "checked": 1,
+      "bf16_words": 1572864,
+      "different": 0,
+      "affected_packets": 0
+    },
+    {
+      "batch": 2,
+      "width": 8,
+      "group": 4,
+      "packets": 1,
+      "checked": 1,
+      "bf16_words": 1572864,
+      "different": 0,
+      "affected_packets": 0
+    },
+    {
+      "batch": 2,
+      "width": 8,
+      "group": 8,
+      "packets": 1,
+      "checked": 1,
+      "bf16_words": 1572864,
+      "different": 0,
+      "affected_packets": 0
+    },
+    {
+      "batch": 2,
+      "width": 32,
+      "group": 1,
+      "packets": 1,
+      "checked": 1,
+      "bf16_words": 6291456,
+      "different": 0,
+      "affected_packets": 0
+    },
+    {
+      "batch": 2,
+      "width": 32,
+      "group": 2,
+      "packets": 1,
+      "checked": 1,
+      "bf16_words": 6291456,
+      "different": 0,
+      "affected_packets": 0
+    },
+    {
+      "batch": 2,
+      "width": 32,
+      "group": 4,
+      "packets": 1,
+      "checked": 1,
+      "bf16_words": 6291456,
+      "different": 0,
+      "affected_packets": 0
+    },
+    {
+      "batch": 2,
+      "width": 32,
+      "group": 8,
+      "packets": 1,
+      "checked": 1,
+      "bf16_words": 6291456,
+      "different": 0,
+      "affected_packets": 0
+    },
+    {
+      "batch": 3,
+      "width": 8,
+      "group": 1,
+      "packets": 9,
+      "checked": 2,
+      "bf16_words": 4718592,
+      "different": 0,
+      "affected_packets": 0
+    },
+    {
+      "batch": 3,
+      "width": 8,
+      "group": 2,
+      "packets": 9,
+      "checked": 2,
+      "bf16_words": 4718592,
+      "different": 0,
+      "affected_packets": 0
+    },
+    {
+      "batch": 3,
+      "width": 8,
+      "group": 4,
+      "packets": 9,
+      "checked": 2,
+      "bf16_words": 4718592,
+      "different": 0,
+      "affected_packets": 0
+    },
+    {
+      "batch": 3,
+      "width": 8,
+      "group": 8,
+      "packets": 9,
+      "checked": 2,
+      "bf16_words": 4718592,
+      "different": 0,
+      "affected_packets": 0
+    },
+    {
+      "batch": 3,
+      "width": 32,
+      "group": 1,
+      "packets": 3,
+      "checked": 3,
+      "bf16_words": 28311552,
+      "different": 1,
+      "affected_packets": 1
+    },
+    {
+      "batch": 3,
+      "width": 32,
+      "group": 2,
+      "packets": 3,
+      "checked": 3,
+      "bf16_words": 28311552,
+      "different": 0,
+      "affected_packets": 0
+    },
+    {
+      "batch": 3,
+      "width": 32,
+      "group": 4,
+      "packets": 3,
+      "checked": 3,
+      "bf16_words": 28311552,
+      "different": 1,
+      "affected_packets": 1
+    },
+    {
+      "batch": 3,
+      "width": 32,
+      "group": 8,
+      "packets": 3,
+      "checked": 3,
+      "bf16_words": 28311552,
+      "different": 1,
+      "affected_packets": 1
+    },
+    {
+      "batch": 4,
+      "width": 8,
+      "group": 1,
+      "packets": 478,
+      "checked": 38,
+      "bf16_words": 119537664,
+      "different": 0,
+      "affected_packets": 0
+    },
+    {
+      "batch": 4,
+      "width": 8,
+      "group": 2,
+      "packets": 478,
+      "checked": 38,
+      "bf16_words": 119537664,
+      "different": 0,
+      "affected_packets": 0
+    },
+    {
+      "batch": 4,
+      "width": 8,
+      "group": 4,
+      "packets": 478,
+      "checked": 38,
+      "bf16_words": 119537664,
+      "different": 0,
+      "affected_packets": 0
+    },
+    {
+      "batch": 4,
+      "width": 8,
+      "group": 8,
+      "packets": 478,
+      "checked": 38,
+      "bf16_words": 119537664,
+      "different": 0,
+      "affected_packets": 0
+    },
+    {
+      "batch": 4,
+      "width": 32,
+      "group": 1,
+      "packets": 18,
+      "checked": 18,
+      "bf16_words": 226492416,
+      "different": 3,
+      "affected_packets": 2
+    },
+    {
+      "batch": 4,
+      "width": 32,
+      "group": 2,
+      "packets": 18,
+      "checked": 18,
+      "bf16_words": 226492416,
+      "different": 0,
+      "affected_packets": 0
+    },
+    {
+      "batch": 4,
+      "width": 32,
+      "group": 4,
+      "packets": 18,
+      "checked": 18,
+      "bf16_words": 226492416,
+      "different": 4,
+      "affected_packets": 2
+    },
+    {
+      "batch": 4,
+      "width": 32,
+      "group": 8,
+      "packets": 18,
+      "checked": 18,
+      "bf16_words": 226492416,
+      "different": 5,
+      "affected_packets": 2
+    }
+  ],
+  "local_scope": "FIA layer outputs sampled during an independent replay, four ranks. Same physical KV, queries and causal boundaries. Group 2 is the reference. All 32-column calls, only a subset of 8-column calls. This is a separate test from final target hidden and verification parity."
+}
