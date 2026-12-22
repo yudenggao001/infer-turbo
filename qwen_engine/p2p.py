@@ -8,6 +8,7 @@ from functools import cache
 import torch
 import torch.distributed as dist
 
+from .attention import Delta
 from .linear import swiglu
 
 # infer_ops XllmP2pAllreduceAddRmsNorm, H=5120. Each of eight ring slots
@@ -83,10 +84,11 @@ class DecodeRings:
         )
         return y.view_as(delta), r.view_as(delta)
 
-    def reduce_quant(self, delta, residual, norm):
-        # Both collectives share the same generation counters and BF16 ring.
-        # Only the normalized activation for W8A8 gate/up is quantized.
-        q, step, r = self.ops.p2p_ar_rmsnorm_quant(
+    def reduce_quant(self, delta, residual, norm, *, dual=False):
+        # All collectives share the same generation counters and BF16 ring.
+        # DeltaNet also needs the BF16 normalized activation for its A/B GEMM.
+        op = self.ops.p2p_ar_rmsnorm_quant_dual if dual else self.ops.p2p_ar_rmsnorm_quant
+        outputs = op(
             delta.flatten(0, 1),
             residual.flatten(0, 1),
             norm.weight,
@@ -95,6 +97,9 @@ class DecodeRings:
             norm.eps,
             0.0,
         )
+        q, step, r = outputs[:3]
+        if dual:
+            return q, step, r.view_as(delta), outputs[3].view_as(delta)
         return q, step, r.view_as(delta)
 
     @staticmethod
@@ -129,10 +134,10 @@ class DecodeRings:
                 "P2P residual or norm failed the value, TP rank or verification width check"
             )
 
-    def check_quant(self, rank, norm, slots, width):
+    def check_quant(self, rank, norm, slots, width, *, dual=False):
         """Exercise direct and reduce-scatter tilings before graph capture."""
         unit = norm.weight.new_ones((1, 1, 5120))
-        q, step, r = self.reduce_quant(unit * (rank + 1), unit, norm)
+        q, step, r, *hidden = self.reduce_quant(unit * (rank + 1), unit, norm, dual=dual)
         if q.dtype != torch.int8 or step.dtype != torch.float32 or r.dtype != torch.bfloat16:
             raise RuntimeError("Invalid QWEN_P2P_QUANT output dtypes")
         # The normalized sum of four constant ranks plus the residual is ~1.
@@ -140,13 +145,18 @@ class DecodeRings:
         error = (q.float() * step[:, None] - gamma).abs()
         invalid = (r != 11).any() | (~torch.isfinite(step)).any() | (step <= 0).any()
         invalid |= (error > step[:, None] + gamma.abs() * 0.01).any()
+        if dual:
+            h = hidden[0]
+            if h.dtype != torch.bfloat16:
+                raise RuntimeError("Invalid QWEN_P2P_QUANT=dual normalized output dtype")
+            invalid |= (~torch.isfinite(h)).any() | ((h - gamma).abs() > 0.01 * gamma.abs()).any()
         mismatch = invalid.int().reshape(1)
         rng = torch.Generator().manual_seed(493 + rank)
         rows = torch.randn(slots, width, 5120, generator=rng).to(norm.weight)
 
         def run(x):
-            q, step, r = self.reduce_quant(x, torch.ones_like(x), norm)
-            return q.view_as(x), step.view(x.shape[:2]), r
+            q, step, r, *hidden = self.reduce_quant(x, torch.ones_like(x), norm, dual=dual)
+            return q.view_as(x), step.view(x.shape[:2]), r, *hidden
 
         # TP4 can switch kernels at T >= 24 and T divisible by four. Check
         # each reachable decode batch, including partial batches in the tail.
@@ -158,7 +168,7 @@ class DecodeRings:
         dist.all_reduce(mismatch)
         if mismatch.item():
             raise RuntimeError(
-                "P2P quantized codes, scales or residual failed the value, TP rank "
+                "P2P codes, scales, residual or norm failed the value, TP rank "
                 "or verification width check"
             )
 
@@ -179,9 +189,22 @@ class DecodeRings:
         # the normalized input of the next attention, or the final RMS output.
         layers = model.layers
         quant = getattr(model, "p2p_quant", False)
-        h = layers[0].pre(x)
+        mode = getattr(model, "p2p_attn", "0")
         for i, layer in enumerate(layers):
-            delta = layer.attn(h, batch)
+            attn = layer.attn
+            if not i:
+                delta = attn(layer.pre(x), batch)
+            elif mode == "dual" and isinstance(attn, Delta):
+                q, step, x, h = self.reduce_quant(delta, x, layer.pre, dual=True)
+                qkvz = attn.proj.from_quant(q, step, x.dtype).view(*x.shape[:2], -1)
+                delta = attn(h, batch, qkvz=qkvz)
+            elif mode in ("attn", "dual") and not isinstance(attn, Delta):
+                q, step, x = self.reduce_quant(delta, x, layer.pre)
+                qkv = attn.qkv.from_quant(q, step, x.dtype).view(*x.shape[:2], -1)
+                delta = attn.projected(qkv, batch)
+            else:
+                h, x = self.reduce(delta, x, layer.pre)
+                delta = attn(h, batch)
             if quant:
                 q, step, x = self.reduce_quant(delta, x, layer.post)
                 gate_up = layer.mlp.gate_up.from_quant(q, step, x.dtype)
@@ -189,9 +212,7 @@ class DecodeRings:
             else:
                 h, x = self.reduce(delta, x, layer.post)
                 delta = layer.mlp(h)
-            norm = layers[i + 1].pre if i + 1 < len(layers) else model.norm
-            h, x = self.reduce(delta, x, norm)
-        return h
+        return self.reduce(delta, x, model.norm)[0]
 
 
 @cache
@@ -217,19 +238,49 @@ def prepare(model):
             "QWEN_P2P_DECODE requires local TP4, dense BF16 Qwen3.x "
             "on NPU, hidden size 5120 and slots * (draft + 1) <= 160"
         )
-    quant = os.getenv("QWEN_P2P_QUANT") == "1"
+    mode = os.getenv("QWEN_P2P_QUANT", "0")
+    if mode not in ("0", "1", "attn", "dual"):
+        raise ValueError("QWEN_P2P_QUANT must be 0, 1, attn or dual")
+    quant = mode != "0"
     if quant and any(
         layer.mlp.gate_up.scale is None
         or not callable(getattr(layer.mlp.gate_up, "from_quant", None))
         for layer in model.layers
     ):
         raise ValueError("QWEN_P2P_QUANT requires W8A8 gate/up projections with from_quant")
+    dual_norm = None
+    if mode in ("attn", "dual"):
+        for layer in model.layers[1:]:
+            attn = layer.attn
+            if isinstance(attn, Delta):
+                if mode != "dual":
+                    continue
+                if attn.full is not None:
+                    raise ValueError("QWEN_P2P_QUANT=dual conflicts with QWEN_GDN_FULL")
+                if attn.ab.weight.dtype != torch.bfloat16:
+                    raise ValueError("QWEN_P2P_QUANT=dual needs BF16 GDN A/B projections")
+                proj = attn.proj
+                if dual_norm is None:
+                    dual_norm = layer.pre
+            else:
+                proj = attn.qkv
+            if proj.scale is None or not callable(getattr(proj, "from_quant", None)):
+                raise ValueError("Attention P2P quantization requires W8A8 QKV/Z with from_quant")
+        if mode == "dual" and dual_norm is None:
+            raise ValueError("QWEN_P2P_QUANT=dual needs a GDN layer after the first layer")
     rings = _rings(model.rank, model.device)
     if quant and not rings.ops.provider_info().get("ar_rms_quant"):
         raise RuntimeError("QWEN_P2P_QUANT requires XllmP2pAllreduceAddRmsNormQuant")
+    if dual_norm is not None and not callable(
+        getattr(rings.ops, "p2p_ar_rmsnorm_quant_dual", None)
+    ):
+        raise RuntimeError("QWEN_P2P_QUANT=dual requires infer_ops.p2p_ar_rmsnorm_quant_dual")
     rings.check(model.rank, model.norm)
     if quant:
         rings.check_quant(model.rank, model.layers[0].post, model.layout.slots, model.draft + 1)
+    if dual_norm is not None:
+        rings.check_quant(model.rank, dual_norm, model.layout.slots, model.draft + 1, dual=True)
     # The SHMEM allocation is shared across models. Keep feature selection local.
     model.p2p_quant = quant
+    model.p2p_attn = mode
     return rings

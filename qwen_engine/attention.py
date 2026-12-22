@@ -1,6 +1,7 @@
 """Single text position axis, per-request KV block tables and hybrid recurrent state."""
 
 import math
+import os
 from itertools import accumulate
 
 import torch
@@ -166,13 +167,30 @@ class Attention:
             )
 
     def ascend(self, q, b):
+        # Keep verification on the short-query FIA path. A 17-query call
+        # can select a different reduction at long contexts. K/V are already
+        # written, so shorten the visible prefix by one for the first call.
+        if b.accepted is not None and q.size(1) == 17:
+            first = self._ascend(q[:, :16], b, trim=1)
+            tail = self._ascend(q[:, 16:], b, trim=0)
+            return torch.cat((first, tail), 1)
+        return self._ascend(q, b)
+
+    def _ascend(self, q, b, trim=None):
         import torch_npu
 
         block = self.layout.block
         single = q.size(1) == 1 if b.sizes is None else max(b.sizes) == 1
         op = torch_npu.npu_fused_infer_attention_score
+        cumulative, lengths = b.cumulative, b.lengths
+        if trim is not None:
+            n = q.size(1)
+            cumulative = list(range(n, n * (len(lengths) + 1), n))
+            lengths = [length - trim for length in lengths]
         if self.layout.capture is not None:
-            op = self.layout.capture.attention
+            from functools import partial
+
+            op = partial(self.layout.capture.attention, trim=trim)
         out, _ = op(
             query=q.flatten(0, 1).contiguous(),
             key=self.k.view(-1, block, self.kv * self.d),
@@ -180,8 +198,8 @@ class Attention:
             block_table=b.block_table,
             block_size=block,
             input_layout="TND",
-            actual_seq_lengths=b.cumulative,
-            actual_seq_lengths_kv=b.lengths,
+            actual_seq_lengths=cumulative,
+            actual_seq_lengths_kv=lengths,
             atten_mask=None if single else self.layout.mask,
             sparse_mode=0 if single else 3,
             num_heads=self.heads,
@@ -236,15 +254,16 @@ class Attention:
             self.v.flatten(0, 1).index_copy_(0, b.offsets, v.reshape(-1, self.kv, self.d))
 
     def __call__(self, x, b):
-        qg, k, v = self.qkv(x).split(
-            (self.heads * 2 * self.d, self.kv * self.d, self.kv * self.d), -1
-        )
+        return self.projected(self.qkv(x), b, x)
+
+    def projected(self, qkv, b, x=None):
+        qg, k, v = qkv.split((self.heads * 2 * self.d, self.kv * self.d, self.kv * self.d), -1)
         q, gate = qg.unflatten(-1, (self.heads, 2 * self.d)).chunk(2, -1)
         q = b.rope(self.qnorm(q))
         self.write_kv(k, v, b)
         if self.indexer:
             out = self.indexer(x, q, self.k, self.v, b.rows, b.starts)
-        elif x.device.type == "npu":
+        elif qkv.device.type == "npu":
             out = self.ascend(q, b)
         else:
             out = self.reference(q, b)
@@ -265,6 +284,7 @@ class Delta:
         self.channels = sum(parts) // w.tp
         self.proj = w.project((p + "in_proj_qkv", 0, parts), (p + "in_proj_z", 0))
         self.ab = w.project((p + "in_proj_a", 0), (p + "in_proj_b", 0))
+        self.ab_direct = os.getenv("QWEN_AB_DIRECT") == "1"
         self.output = w.project((p + "out_proj", 1))
         conv = w.part(w.raw(p + "conv1d.weight"), 0, parts).to(w.device, w.dtype)
         self.conv = conv.transpose(0, 2).contiguous().transpose(0, 2)
@@ -289,17 +309,26 @@ class Delta:
             and self.ab.weight.shape == (24, 5120)
             and self.ab.weight.dtype == torch.bfloat16
         ):
-            ab = torch.cat([self.ab(rows) for rows in x.flatten(0, 1).split(48)])
+            rows = x.flatten(0, 1)
+            if getattr(self, "ab_direct", False):
+                # A/B are bias-free BF16 matrices. Keep the same row tiles
+                # and let GEMM fill the destination without a device concat.
+                ab = rows.new_empty((rows.size(0), self.ab.weight.size(0)))
+                for src, dst in zip(rows.split(48), ab.split(48), strict=True):
+                    torch.mm(src, self.ab.weight.t(), out=dst)
+            else:
+                ab = torch.cat([self.ab(part) for part in rows.split(48)])
             return ab.view(*x.shape[:2], -1)
         return self.ab(x)
 
-    def __call__(self, x, b):
+    def __call__(self, x, b, *, qkvz=None):
         if b.fresh is not None:
             self.history.index_fill_(0, b.fresh, 0)
             self.state.index_fill_(0, b.fresh, 0)
         if self.full is not None and not b.prefill and (b.accepted is not None or x.size(1) == 1):
             return self.output(self.full(x, b.pages, b.accepted))
-        qkvz = self.proj(x)
+        if qkvz is None:
+            qkvz = self.proj(x)
         a, beta = self.project_ab(x, b).chunk(2, -1)
         y = gdn(
             qkvz[..., : self.channels],

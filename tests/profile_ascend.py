@@ -61,7 +61,7 @@ class TimedDispatch(Dispatch):
                 watch(self.runner, "_lookup_packet", "lookup_ms")
             watch(engine, "verify", "verify_ms")
             for (kind, _, _), graph in self.model.graphs.items():
-                if kind == "target":
+                if kind in ("target", "short"):
                     watch(graph, "replay", "target_ms")
             yield
 
@@ -242,6 +242,7 @@ def run(args, device):
                 "HCCL_DETERMINISTIC",
                 "QWEN_LOOKUP",
                 "QWEN_LOOKUP_WINDOW",
+                "QWEN_SHORT_RANGE",
                 "QWEN_MTP_STEPS",
                 "QWEN_MTP_TAIL",
                 "QWEN_DECODE_BURST",
@@ -254,9 +255,11 @@ def run(args, device):
                 "QWEN_SEQUENCE_MIN_TOKENS",
                 "QWEN_OVERLAP_MIN_TOKENS",
                 "QWEN_OVERLAP_SERIAL",
+                "QWEN_PREFILL_QUANT",
                 "QWEN_P2P_DECODE",
                 "QWEN_P2P_QUANT",
                 "QWEN_W8A8_PACKED",
+                "QWEN_AB_DIRECT",
             )
             if k in os.environ
         },

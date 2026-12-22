@@ -101,6 +101,11 @@ class Model:
         lookup=None,
         mtp_steps=None,
     ):
+        p2p_mode = os.getenv("QWEN_P2P_QUANT")
+        if p2p_mode in ("attn", "dual") and os.getenv("QWEN_P2P_DECODE") != "1":
+            raise ValueError("Attention P2P quantization needs QWEN_P2P_DECODE=1")
+        if p2p_mode == "dual" and os.getenv("QWEN_GDN_FULL") == "1":
+            raise ValueError("QWEN_P2P_QUANT=dual conflicts with QWEN_GDN_FULL")
         self.rank = dist.get_rank() if dist.is_initialized() else 0
         self.tp = dist.get_world_size() if dist.is_initialized() else 1
         w = Weights(path, device, dtype, self.rank, self.tp, nz)
@@ -208,6 +213,12 @@ class Model:
         self.mtp_p2p = bool(mtp_steps) and os.getenv("QWEN_MTP_P2P") == "1"
         if self.mtp_p2p and self.p2p is None:
             raise ValueError("QWEN_MTP_P2P requires QWEN_P2P_DECODE=1")
+
+        self.prefill_quant = os.getenv("QWEN_PREFILL_QUANT", "0")
+        if self.prefill_quant != "0":
+            from .overlap import prepare_quant
+
+            self.prefill_ops = prepare_quant(self)
 
     def forward(self, b):
         x = F.embedding(b.ids, self.embed)
@@ -405,7 +416,10 @@ class Runner:
                 flat = chunks[0]
                 chunks = [flat[end - n : end] for n, end in zip(b.sizes, b.cumulative, strict=True)]
             self.lookup.prefill(rows, starts, chunks)
-        h = m.forward(b)
+        graph = None
+        if lengths is None and next_ids is None and len(rows) == 1 and starts[0] == 0:
+            graph = m.graphs.get(("short", 1, ids.size(1)))
+        h = m.forward(b) if graph is None else graph.replay(b)
         for i, row in enumerate(rows):
             self.positions[row] = b.lengths[i]
             self.counts[row] = 1

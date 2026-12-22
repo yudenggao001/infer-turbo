@@ -10,6 +10,7 @@ from copy import copy
 import torch
 
 from .attention import Batch
+from .short_prefill import capture_short
 
 
 class DecodeGraph:
@@ -72,7 +73,7 @@ class DecodeGraph:
         finally:
             model.layout.capture = None
 
-    def attention(self, **kwargs):
+    def attention(self, trim=None, **kwargs):
         import torch_npu
 
         query = kwargs["query"]
@@ -90,7 +91,7 @@ class DecodeGraph:
         torch.npu.graph_task_group_begin(stream)
         torch_npu.npu_fused_infer_attention_score.out(**kwargs)
         handle = torch.npu.graph_task_group_end(stream)
-        self.tasks.append((handle, ready, kwargs))
+        self.tasks.append((handle, ready, kwargs, trim))
         return out
 
     def replay(self, b, h=None, last=None, counts=None):
@@ -111,10 +112,12 @@ class DecodeGraph:
                 self.b.accepted.copy_(b.accepted)
         self.graph.replay()
         with torch.npu.stream(self.update):
-            for step, (handle, event, kwargs) in enumerate(self.tasks):
+            for step, (handle, event, kwargs, trim) in enumerate(self.tasks):
                 kwargs["actual_seq_lengths_kv"] = (
                     [s + n + step for s, n in zip(b.starts, counts)]
                     if counts is not None and (step or self.tail)
+                    else [length - trim for length in b.lengths]
+                    if trim
                     else b.lengths
                 )
                 torch.npu.graph_task_update_begin(self.update, handle)
@@ -155,4 +158,5 @@ def capture(model, batches):
                 model.graphs[key] = DecodeGraph(model, *key, stream, update)
             if not model.rank:
                 print(f"Captured decode batch {n}", flush=True)
+        capture_short(model, stream)
     torch.npu.synchronize()

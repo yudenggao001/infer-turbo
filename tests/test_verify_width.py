@@ -33,3 +33,17 @@ def test_projection_row_order(shape, verifying, rows):
     out = Delta.project_ab(layer, x, batch)
     assert layer.ab.rows == rows
     torch.testing.assert_close(out, x[..., :24], rtol=0, atol=0)
+
+
+@pytest.mark.parametrize("batch,width", [(4, 16), (8, 12), (8, 16), (8, 17)])
+@torch.inference_mode()
+def test_ab_direct_matches_separate_tiles(batch, width):
+    from qwen_engine.weights import Projection
+
+    inp = torch.randn(batch, width, 5120).bfloat16()
+    mat = Projection(torch.randn(24, 5120).bfloat16())
+    layer = SimpleNamespace(ab=mat, ab_direct=False)
+    b = SimpleNamespace(accepted=torch.ones(batch))
+    expected = Delta.project_ab(layer, inp, b)
+    layer.ab_direct = True
+    torch.testing.assert_close(Delta.project_ab(layer, inp, b), expected, atol=0, rtol=0)

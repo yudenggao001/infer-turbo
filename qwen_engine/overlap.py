@@ -8,7 +8,34 @@ causal order. Only the reductions of distinct projection outputs overlap.
 import torch
 import torch.distributed as dist
 
-from .attention import Batch
+from .attention import Batch, Delta
+from .linear import swiglu
+
+
+def prepare_quant(model):
+    if (
+        model.prefill_quant not in ("1", "mlp")
+        or not model.overlap_threshold
+        or model.device.type != "npu"
+        or model.cfg.hidden_size != 5120
+        or model.embed.dtype != torch.bfloat16
+    ):
+        raise ValueError(
+            "QWEN_PREFILL_QUANT=1 or mlp needs overlapped BF16 NPU prefill and hidden size 5120"
+        )
+    for i, layer in enumerate(model.layers):
+        if layer.mlp.gate_up.scale is None:
+            raise ValueError("QWEN_PREFILL_QUANT needs W8A8 gate/up")
+        if i and model.prefill_quant == "1":
+            attn = layer.attn
+            if (attn.proj if isinstance(attn, Delta) else attn.qkv).scale is None:
+                raise ValueError("QWEN_PREFILL_QUANT=1 needs W8A8 QKV/Z projections")
+    from infer_ops.ops import comm_norm
+
+    comm_norm.initialize_fused()
+    if not comm_norm.provider_info().get("gamma_add_rms_quant"):
+        raise RuntimeError("QWEN_PREFILL_QUANT needs XllmGammaAddRmsNormQuant")
+    return comm_norm
 
 
 def _split(layout, batch):
@@ -61,6 +88,31 @@ class _Half:
             self.delta = None
         return self.x
 
+    def quantized(self, norm, projection, op):
+        """Consume a completed TP sum with GammaAddRmsNormQuant or its dual form."""
+        self.wait()
+        # RMS already holds 1 + checkpoint weight, so use gamma_offset = 0.
+        q, step, residual, *hidden = op(
+            self.delta.flatten(0, 1), self.x.flatten(0, 1), norm.weight, norm.eps, 0.0
+        )
+        self.delta = None
+        self.x = residual.view_as(self.x)
+        y = projection.from_quant(q, step, self.x.dtype).view(*self.x.shape[:2], -1)
+        return y, hidden[0].view_as(self.x) if hidden else None
+
+    def attention(self, layer, ops):
+        a = layer.attn
+        if isinstance(a, Delta):
+            # Keep A and B on the BF16 projection, only QKVZ consumes INT8.
+            y, x = self.quantized(layer.pre, a.proj, ops.gamma_add_rmsnorm_quant_dual)
+            return a(x, self.batch, qkvz=y)
+        y, _ = self.quantized(layer.pre, a.qkv, ops.gamma_add_rmsnorm_quant)
+        return a.projected(y, self.batch)
+
+    def mlp(self, layer, ops):
+        y, _ = self.quantized(layer.post, layer.mlp.gate_up, ops.gamma_add_rmsnorm_quant)
+        return layer.mlp.out(swiglu(y))
+
 
 def forward(model, x, batch):
     """Wait on each in-place sum immediately before its first consumer."""
@@ -68,11 +120,18 @@ def forward(model, x, batch):
     a, b = x.split((cut, x.size(dim) - cut), dim=dim)
     halves = (_Half(a, first, model.overlap_serial), _Half(b, second, model.overlap_serial))
     try:
-        for layer in model.layers:
+        mode = model.prefill_quant
+        for i, layer in enumerate(model.layers):
             for h in halves:
-                h.reduce(layer.attn(layer.pre(h.residual()), h.batch))
+                if i and mode == "1":
+                    h.reduce(h.attention(layer, model.prefill_ops))
+                else:
+                    h.reduce(layer.attn(layer.pre(h.residual()), h.batch))
             for h in halves:
-                h.reduce(layer.mlp(layer.post(h.residual())))
+                if mode != "0":
+                    h.reduce(h.mlp(layer, model.prefill_ops))
+                else:
+                    h.reduce(layer.mlp(layer.post(h.residual())))
         return model.norm(torch.cat([h.residual() for h in halves], dim=dim))
     finally:
         # If a projection raises, a reduction for the other half may still
