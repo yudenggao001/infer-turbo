@@ -1,6 +1,8 @@
 """Minimal loopback completions service. One greedy stream per request."""
 
 import json
+import os
+from contextlib import nullcontext
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from queue import Full
 from threading import Thread
@@ -78,6 +80,8 @@ def handler(scheduler, tokenizer, name):
         def do_POST(self):
             if self.path == "/reset_prefix_cache":
                 # State is private to each live request. No cross-request cache to flush.
+                if hasattr(scheduler, "reset_trace"):
+                    scheduler.reset_trace()
                 self.reply(200, {"success": True, "prefix_cache": False})
                 return
             if self.path != "/v1/completions":
@@ -169,12 +173,25 @@ def handler(scheduler, tokenizer, name):
     return Completions
 
 
+def http_scheduler(dispatch, chunk):
+    trace = os.getenv("QWEN_HTTP_TRACE")
+    if trace:
+        from .http_trace import observe
+
+        return observe(dispatch, chunk, trace, int(os.getenv("QWEN_HTTP_TRACE_REQUESTS", "0")))
+    return nullcontext(Scheduler(dispatch, chunk))
+
+
 def serve(runner, tokenizer, args):
     dispatch = Dispatch(runner)
     if runner.model.rank:
         dispatch.follow()
         return
-    scheduler = Scheduler(dispatch, args.chunk)
+    with http_scheduler(dispatch, args.chunk) as scheduler:
+        _serve(scheduler, dispatch, tokenizer, args)
+
+
+def _serve(scheduler, dispatch, tokenizer, args):
     httpd = ThreadingHTTPServer((args.host, args.port), handler(scheduler, tokenizer, args.name))
     thread = Thread(target=httpd.serve_forever, daemon=True)
     thread.start()

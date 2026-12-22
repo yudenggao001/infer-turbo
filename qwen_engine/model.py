@@ -178,6 +178,17 @@ class Model:
         self.row_lookup = int(os.getenv("QWEN_LOOKUP_ROW", "0"))
         if self.row_lookup and not (self.expand and 8 <= self.row_lookup <= 16):
             raise ValueError("QWEN_LOOKUP_ROW needs 8..16 and QWEN_LOOKUP_EXPAND=1")
+        self.lookup_streak = int(os.getenv("QWEN_LOOKUP_STREAK", "0"))
+        if self.lookup_streak and not (
+            1 <= self.lookup_streak <= draft
+            and self.row_lookup
+            and not self.mid_min
+            and not self.post_lead
+        ):
+            raise ValueError(
+                "QWEN_LOOKUP_STREAK needs 1..draft, QWEN_LOOKUP_ROW, "
+                "QWEN_LOOKUP_MID=0 and QWEN_LOOKUP_POST_LEAD=0"
+            )
         if self.expand:
             if not (2 <= self.expand_batch <= 8 and 0 <= self.expand_percent <= 100):
                 raise ValueError(
@@ -286,12 +297,15 @@ class Model:
             raise ValueError("QWEN_P2P_PREFILL needs QWEN_P2P_DECODE=1")
         self.draft_window = None
         window = int(os.getenv("QWEN_MTP_WINDOW", "0"))
+        late = os.getenv("QWEN_MTP_LATE_WINDOW", "0")
+        if late != "0" and not window:
+            raise ValueError("QWEN_MTP_LATE_WINDOW requires QWEN_MTP_WINDOW")
         if window:
             if not self.mtp_tail or self.device.type != "npu" or not self.layout.pooled:
                 raise ValueError("QWEN_MTP_WINDOW needs NPU, paged KV and QWEN_MTP_TAIL")
             from .draft_window import DraftWindow
 
-            self.draft_window = DraftWindow(self.layout, window)
+            self.draft_window = DraftWindow(self.layout, window, late=late, steps=mtp_steps)
         self.trim_history = os.getenv("QWEN_MTP_TRIM", "0") == "1"
         if self.trim_history and self.draft_window is None:
             raise ValueError("QWEN_MTP_TRIM requires QWEN_MTP_WINDOW")
@@ -434,7 +448,16 @@ class Model:
         return winner.reshape(ids.shape)
 
     def predict_step(
-        self, h, b, last, *, kv_prefill=False, tail_counts=None, draft_table=None, kv_batches=None
+        self,
+        h,
+        b,
+        last,
+        *,
+        kv_prefill=False,
+        tail_counts=None,
+        draft_table=None,
+        kv_batches=None,
+        draft_step=0,
     ):
         # The target tower still evaluates every query. Only the one-layer
         # MTP cache may skip keys and values that cannot be read in the future.
@@ -503,7 +526,8 @@ class Model:
                     b = Batch(self.layout, b.ids[:, -1:], b.rows, [end - 1 for end in b.lengths])
                 x = x[:, -1:].contiguous()
         if getattr(self, "draft_window", None) is not None and last is not None:
-            b = self.draft_window.bind(b, None, table_view=draft_table)
+            window = self.draft_window.for_step(draft_step)
+            b = window.bind(b, None, table_view=draft_table)
         if self.mtp_p2p and last is not None and b.ids.size(1) <= self.draft + 1:
             # The ring is sized for decode only. A long prefill without the
             # KV-only fast path keeps its regular HCCL reductions.
@@ -615,7 +639,7 @@ class Model:
                 return torch.cat((ids, suffix), 1)
         for i in range(1, self.mtp_steps):
             b = Batch(self.layout, ids, rows, [s + i - 1 for s in offsets])
-            h, ids = self.predict_step(h, b, last)
+            h, ids = self.predict_step(h, b, last, draft_step=0 if prefill else i)
             draft.append(ids)
         return torch.cat(draft, 1)
 
@@ -648,6 +672,8 @@ class Runner:
         self.mid_previous = [0] * model.layout.slots
         self.mid_packet = None
         self.last_skipped = False
+        self.history_streak = [0] * model.layout.slots
+        self.decode_budget = None
         self.padding = (
             self.pending.new_zeros((model.layout.slots, model.draft - model.mtp_steps))
             if model.expand
@@ -696,12 +722,47 @@ class Runner:
                 return 16
         return 8
 
+    def _streak_width(self, rows, threshold, widths):
+        # A full-batch history match still merits one wide verification
+        # unless every request already fits in the narrow packet.
+        narrow, wide = widths
+        hits = [
+            r
+            for r in rows
+            if self.direct_pending[r] or self.lookup.matches(r, self.model.row_lookup)
+        ]
+        if len(hits) < threshold:
+            return narrow
+        remaining = self.decode_budget
+        if len(hits) == len(rows):
+            if remaining is not None and all(remaining[r] <= narrow for r in rows):
+                return narrow
+            return wide
+
+        # A mixed batch pays for padding every nonmatching row. Give a
+        # fresh match half a vote until a real verified copy succeeds.
+        # The scheduler supplies only the current output limit. Guesses
+        # beyond that limit cannot contribute to the expansion vote.
+        extra = wide - narrow
+        needed = 2 * extra * threshold
+        for row in hits:
+            usable = extra
+            if remaining is not None:
+                usable = max(0, min(extra, remaining[row] - narrow))
+            proven = self.history_streak[row] >= self.model.lookup_streak
+            needed -= usable * (2 if proven else 1)
+            if needed <= 0:
+                return wide
+        return narrow
+
     def decode_width(self, rows):
         widths = self.model.decode_widths(len(rows))
         if len(widths) > 1:
             threshold = max(1, (len(rows) * self.model.expand_percent + 99) // 100)
             if self.model.mid_min:
                 return self._mid_width(rows, threshold)
+            if self.model.lookup_streak:
+                return self._streak_width(rows, threshold, widths)
             matches = 0
             for row in rows:
                 if self.model.row_lookup:
@@ -787,6 +848,7 @@ class Runner:
         for i, row in enumerate(rows):
             self.positions[row] = b.lengths[i]
             self.mid_previous[row] = 0
+            self.history_streak[row] = 0
             self.counts[row] = 1
             self.direct_pending[row] = False
             self.row_replaced[row] = False
@@ -929,6 +991,14 @@ class Runner:
             self.pending.index_copy_(0, idx, pending)
         for row, n in zip(rows, counts):
             self.positions[row] += n
+            if m.lookup_streak:
+                # Count only completely accepted history packets. Never
+                # credit the extra target token, a partial hit, or an MTP
+                # guess. This must precede the GDN bank encoding below.
+                if n == width and not self.lookup.leads[row]:
+                    self.history_streak[row] += n - 1
+                else:
+                    self.history_streak[row] = 0
             if m.mid_min:
                 # A successful prefix of n predictions contains n-1 drafts.
                 # The GDN cursor below is bank-encoded, never a success count.

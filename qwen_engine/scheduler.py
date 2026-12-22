@@ -2,8 +2,10 @@
 
 import os
 from dataclasses import dataclass, field
+from math import isfinite
 from queue import Empty, Queue
-from threading import Event
+from threading import TIMEOUT_MAX, Event
+from time import monotonic
 
 import torch
 import torch.distributed as dist
@@ -18,6 +20,11 @@ class Request:
     cancel: Event = field(default_factory=Event)
     offset: int = 0
     generated: int = 0
+    # HTTP constructs each request immediately before submission. Time already
+    # spent queued must count against the optional first-batch wait.
+    created: float = field(
+        default_factory=lambda: monotonic(), init=False, repr=False, compare=False
+    )
 
 
 class Dispatch:
@@ -249,6 +256,15 @@ class Scheduler:
         self.live = {}
         self.pool = PagePool(dispatch.model.layout) if dispatch.model.layout.pooled else None
         self.deferred = None
+        try:
+            self.coalesce = float(os.getenv("QWEN_COALESCE_MS", "0")) / 1000
+        except ValueError as exc:
+            raise ValueError("QWEN_COALESCE_MS must be numeric") from exc
+        if not isfinite(self.coalesce) or not 0 <= self.coalesce < TIMEOUT_MAX:
+            raise ValueError("QWEN_COALESCE_MS must be a finite nonnegative queue timeout")
+        self.initial_order = os.getenv("QWEN_COALESCE_ORDER", "fifo")
+        if self.initial_order not in ("fifo", "shortest"):
+            raise ValueError("QWEN_COALESCE_ORDER must be fifo or shortest")
         self.burst = int(os.getenv("QWEN_DECODE_BURST", "0"))
         if self.burst < 0:
             raise ValueError("QWEN_DECODE_BURST must be nonnegative")
@@ -394,7 +410,23 @@ class Scheduler:
         )
         self._rectangular(rows, width, more)
 
+    def _decode(self, rows):
+        if not getattr(self.dispatch.model, "lookup_streak", 0):
+            return self.dispatch.decode(rows)
+        # Only rank zero votes on the width. Do not change admitted rows,
+        # verification, completion handling, or the TP command format.
+        runner = self.dispatch.runner
+        runner.decode_budget = {r: self.live[r].limit - self.live[r].generated for r in rows}
+        try:
+            return self.dispatch.decode(rows)
+        finally:
+            runner.decode_budget = None
+
     def step(self, *, block=False):
+        # Only an empty scheduler may start a cohort. A deferred request
+        # already waited for pages and must take priority without another wait.
+        idle = not self.live and self.deferred is None
+        deadline = None
         for row, job in list(self.live.items()):
             if job.cancel.is_set():
                 self._release(row)
@@ -402,19 +434,33 @@ class Scheduler:
         for row in range(self.slots):
             if row in self.live:
                 continue
+            timeout = 0.2 if block and not self.live else 0
+            if deadline is not None:
+                timeout = 0 if self.pool and not self.pool.free else max(0, deadline - monotonic())
             try:
-                job = self.deferred or self.incoming.get(
-                    timeout=0.2 if block and not self.live else 0
-                )
+                job = self.deferred or self.incoming.get(timeout=timeout)
                 self.deferred = None
             except Empty:
                 break
+            if idle and block and self.coalesce and deadline is None:
+                # The first arrival sets one absolute deadline, including any
+                # queue delay. Never restart it on a later arrival or cancel.
+                deadline = job.created + self.coalesce
             if not job.cancel.is_set():
                 if self.pool and not self.pool.reserve(row, job):
                     self.deferred = job
                     break
                 self.live[row] = job
                 changed = True
+        if deadline is not None:
+            # A previous arrival may have disconnected while we waited.
+            for row, job in list(self.live.items()):
+                if job.cancel.is_set():
+                    self._release(row)
+        if idle and self.initial_order == "shortest" and len(self.live) > 1:
+            # Page reservations and slot identities remain FIFO. Establish one
+            # stable order for this cohort only. All refills append behind it.
+            self.live = dict(sorted(self.live.items(), key=lambda item: len(item[1].prompt)))
         if changed and self.pool:
             self.dispatch.update_blocks(self.pool.table)
         decoding = [r for r, j in self.live.items() if j.generated]
@@ -443,12 +489,12 @@ class Scheduler:
             # The row sets are disjoint. Newly freed slots are not reused
             # until the next admission pass, even if a short job finishes.
             self.first_decode_swaps += 1
-            self._emit(decoding, self.dispatch.decode(decoding))
+            self._emit(decoding, self._decode(decoding))
             decoding = []
         if waiting:
             self._prefill(waiting, remaining)
         if decoding:
-            self._emit(decoding, self.dispatch.decode(decoding))
+            self._emit(decoding, self._decode(decoding))
 
     def fail(self, exc):
         if self.deferred:

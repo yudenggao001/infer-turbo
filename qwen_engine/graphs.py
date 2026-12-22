@@ -96,6 +96,9 @@ class DecodeGraph:
             raise ValueError("QWEN_GRAPH_CHAIN requires QWEN_GRAPH_INPUTS=1")
         self.verification = self.next_packet = None
         self.window = None if target else getattr(model, "draft_window", None)
+        # Width-one graphs finish prompt proposals. Preserve their original
+        # full-window reads, just like the eager and singleton prompt paths.
+        self.split = self.window is not None and width > 1 and self.window.short is not None
         self.tail = not target and model.mtp_tail and width > 1
         accepted = (
             torch.ones(batch, device=model.device, dtype=torch.int32)
@@ -131,9 +134,8 @@ class DecodeGraph:
                 # position is the verified prefix end plus the step number.
                 read = None
                 if self.window:
-                    read = self.window.rollout(
-                        self.b.block_table, self.positions + self.last, model.mtp_steps
-                    )
+                    plan = self.window.split_rollout if self.split else self.window.rollout
+                    read = plan(self.b.block_table, self.positions + self.last, model.mtp_steps)
                 h, token = model.predict_step(
                     self.hidden,
                     self.b,
@@ -167,7 +169,11 @@ class DecodeGraph:
                     b.cumulative = list(range(1, batch + 1))
                     b.lengths = [2 + step] * batch
                     h, token = model.predict_step(
-                        h, b, self.last, draft_table=read[step] if read is not None else None
+                        h,
+                        b,
+                        self.last,
+                        draft_table=read[step] if read is not None else None,
+                        draft_step=step if self.split else 0,
                     )
                     drafts.append(token)
                 if chain and (not model.lookup or model.expand):
@@ -251,7 +257,10 @@ class DecodeGraph:
                     else b.lengths
                 )
                 if getattr(self, "window", None) is not None:
-                    kwargs["actual_seq_lengths_kv"] = self.window.lengths(
+                    window = (
+                        self.window.for_step(step) if getattr(self, "split", False) else self.window
+                    )
+                    kwargs["actual_seq_lengths_kv"] = window.lengths(
                         kwargs["actual_seq_lengths_kv"]
                     )
                 if grouped is not None:

@@ -6,7 +6,7 @@ import torch
 
 
 class DraftWindow:
-    def __init__(self, layout, tokens):
+    def __init__(self, layout, tokens, *, late="0", steps=0):
         if tokens < 2 * layout.block or tokens % layout.block:
             raise ValueError("QWEN_MTP_WINDOW needs at least two complete KV blocks")
         self.tokens = tokens
@@ -14,6 +14,31 @@ class DraftWindow:
         # The prefix page, recent complete pages and a partial tail.
         self.width = min(tokens // self.block + 1, layout.blocks.size(1))
         self.cols = layout.steps[1 : self.width].view(1, -1)
+        self.short = None
+        if late != "0":
+            try:
+                after, size = map(int, late.split("/"))
+            except ValueError:
+                raise ValueError("QWEN_MTP_LATE_WINDOW needs steps/short_window") from None
+            if not (
+                1 <= after < steps and 2 * self.block <= size < tokens and not size % self.block
+            ):
+                raise ValueError("QWEN_MTP_LATE_WINDOW needs a proper prefix and fewer whole pages")
+            self.after = after
+            self.short = DraftWindow(layout, size)
+
+    def for_step(self, step):
+        """Only later queries of a decode rollout may read a shorter suffix."""
+        return self.short if self.short is not None and step >= self.after else self
+
+    def split_rollout(self, table, first, steps):
+        # Keep each physical table independently aligned. At the transition
+        # the RoPE and write positions continue to advance from the real end.
+        prefix = self.rollout(table, first, self.after)
+        suffix = self.short.rollout(table, first + self.after, steps - self.after)
+        return tuple(prefix[i] for i in range(self.after)) + tuple(
+            suffix[i] for i in range(steps - self.after)
+        )
 
     def history_segments(self, starts, width):
         """Keep all rows visible to any query at the chunk end or later.
