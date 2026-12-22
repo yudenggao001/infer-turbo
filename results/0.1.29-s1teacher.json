@@ -1,0 +1,78 @@
+{
+  "scope": "First eight frozen S1 inputs, one full 8192 token prefill per request, no refill slots, 8192 outputs per request. Single-step check uses the same prefix. Coverage of official HTTP determined by full sequence matches.",
+  "candidate_version": "0.1.29",
+  "batch": 8,
+  "groups": 1,
+  "checks": [
+    {
+      "positions": 65536,
+      "mismatches": 0,
+      "per_row": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "first_indices": [
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        []
+      ],
+      "teacher_forced_max_token_share": [
+        0.067626953125,
+        0.08837890625,
+        0.1383056640625,
+        0.1480712890625,
+        0.0660400390625,
+        0.0706787109375,
+        0.0723876953125,
+        0.10693359375
+      ]
+    }
+  ],
+  "speculative": [
+    {
+      "spec_steps": 844,
+      "prefill_budget": 0,
+      "old_alerts": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "full_sequence_matches": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "max_token_share": [
+        0.067626953125,
+        0.08837890625,
+        0.1383056640625,
+        0.1480712890625,
+        0.0660400390625,
+        0.0706787109375,
+        0.0723876953125,
+        0.10693359375
+      ]
+    }
+  ]
+}
