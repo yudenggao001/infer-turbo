@@ -1,0 +1,45 @@
+{
+  "scope": "Post-hoc descriptive subset of 0.1.29 S3 responses with at least 1500 output tokens. Replay the same request identities in the 0.1.28 measurements for pairing. No server-side grouping recorded for these two official runs. No filtering in the aggregate score or speed.",
+  "results": {
+    "0.1.28": {
+      "all": {
+        "requests": 64,
+        "token_count": 22594,
+        "mean_ttft_ms": 156.75437835307093,
+        "mean_last_ms": 2629.2289474149584,
+        "quality_pct": 95.3125
+      },
+      "wall_s": 21.980402717832476,
+      "max_output": 735,
+      "avg_inflight_to_last": 7.655485424661536,
+      "pair": {
+        "requests": 2,
+        "token_count": 833,
+        "mean_ttft_ms": 112.38121055066586,
+        "mean_last_ms": 3209.0287369210273,
+        "quality_pct": 50.0
+      }
+    },
+    "0.1.29": {
+      "all": {
+        "requests": 64,
+        "token_count": 25346,
+        "mean_ttft_ms": 177.4041712997132,
+        "mean_last_ms": 2947.9695858972264,
+        "quality_pct": 95.3125
+      },
+      "wall_s": 30.784810443408787,
+      "max_output": 2048,
+      "avg_inflight_to_last": 6.128673549712173,
+      "pair": {
+        "requests": 2,
+        "token_count": 3876,
+        "mean_ttft_ms": 254.93368809111416,
+        "mean_last_ms": 13561.18369428441,
+        "quality_pct": 50.0
+      }
+    }
+  },
+  "full_output_matches": 46,
+  "score_equal": 62
+}

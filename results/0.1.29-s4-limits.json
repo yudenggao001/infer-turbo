@@ -1,0 +1,68 @@
+{
+  "scope": "Same S4 inputs, grouped by request output limit before generation, HTTP 0.1.28 and 0.1.29",
+  "groups": {
+    "limit512": {
+      "version28": {
+        "requests": 4,
+        "output_tokens": 2048,
+        "mean_ttft_ms": 3239.0435049310327,
+        "mean_after_first_ms": 10047.201596200466,
+        "mean_to_last_ms": 13286.245101131499,
+        "weighted_ms_per_token": 19.661842654012656
+      },
+      "version29": {
+        "requests": 4,
+        "output_tokens": 2048,
+        "mean_ttft_ms": 3225.6862786598504,
+        "mean_after_first_ms": 10003.804715583101,
+        "mean_to_last_ms": 13229.490994242951,
+        "weighted_ms_per_token": 19.576917251630334
+      },
+      "ttft_reduced": 4,
+      "last_reduced": 4,
+      "equal_scores": 4
+    },
+    "others": {
+      "version28": {
+        "requests": 20,
+        "output_tokens": 551,
+        "mean_ttft_ms": 2235.6538564432412,
+        "mean_after_first_ms": 1665.2583346469328,
+        "mean_to_last_ms": 3900.912191090174,
+        "weighted_ms_per_token": 62.721594525308205
+      },
+      "version29": {
+        "requests": 20,
+        "output_tokens": 551,
+        "mean_ttft_ms": 2222.2489855717868,
+        "mean_after_first_ms": 1655.798768135719,
+        "mean_to_last_ms": 3878.0477537075058,
+        "weighted_ms_per_token": 62.36530200134535
+      },
+      "ttft_reduced": 19,
+      "last_reduced": 19,
+      "equal_scores": 20
+    },
+    "all": {
+      "version28": {
+        "requests": 24,
+        "output_tokens": 2599,
+        "mean_ttft_ms": 2402.8854645245397,
+        "mean_after_first_ms": 3062.2488782391883,
+        "mean_to_last_ms": 5465.1343427637285,
+        "weighted_ms_per_token": 28.541348768054572
+      },
+      "version29": {
+        "requests": 24,
+        "output_tokens": 2599,
+        "mean_ttft_ms": 2389.4885344197974,
+        "mean_after_first_ms": 3047.1330927102827,
+        "mean_to_last_ms": 5436.62162713008,
+        "weighted_ms_per_token": 28.4004637767172
+      },
+      "ttft_reduced": 23,
+      "last_reduced": 23,
+      "equal_scores": 24
+    }
+  }
+}
