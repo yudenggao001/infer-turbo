@@ -323,6 +323,133 @@
           []
         ]
       }
+    ],
+    "overlap_strict": [
+      {
+        "batch": 2,
+        "prompt_length": 252,
+        "steps": 12,
+        "ssm": "bf16",
+        "mtp": 5,
+        "output_lengths": [
+          56,
+          47
+        ],
+        "graph_trace_equal": true,
+        "single_step_top1_matches": 103,
+        "single_step_positions": 103,
+        "mismatch_positions": [
+          [],
+          []
+        ]
+      },
+      {
+        "batch": 1,
+        "prompt_length": 20480,
+        "steps": 12,
+        "ssm": "bf16",
+        "mtp": 5,
+        "output_lengths": [
+          30
+        ],
+        "graph_trace_equal": true,
+        "single_step_top1_matches": 30,
+        "single_step_positions": 30,
+        "mismatch_positions": [
+          []
+        ]
+      },
+      {
+        "batch": 4,
+        "prompt_length": 2048,
+        "steps": 12,
+        "ssm": "bf16",
+        "mtp": 5,
+        "output_lengths": [
+          47,
+          35,
+          34,
+          28
+        ],
+        "graph_trace_equal": true,
+        "single_step_top1_matches": 144,
+        "single_step_positions": 144,
+        "mismatch_positions": [
+          [],
+          [],
+          [],
+          []
+        ]
+      },
+      {
+        "batch": 8,
+        "prompt_length": 511,
+        "steps": 12,
+        "ssm": "bf16",
+        "mtp": 5,
+        "output_lengths": [
+          41,
+          33,
+          29,
+          36,
+          46,
+          37,
+          25,
+          44
+        ],
+        "graph_trace_equal": true,
+        "single_step_top1_matches": 291,
+        "single_step_positions": 291,
+        "mismatch_positions": [
+          [],
+          [],
+          [],
+          [],
+          [],
+          [],
+          [],
+          []
+        ]
+      },
+      {
+        "batch": 8,
+        "prompt_length": [
+          1,
+          35,
+          127,
+          128,
+          129,
+          231,
+          511,
+          669
+        ],
+        "steps": 12,
+        "ssm": "bf16",
+        "mtp": 5,
+        "output_lengths": [
+          29,
+          26,
+          25,
+          43,
+          43,
+          39,
+          39,
+          35
+        ],
+        "graph_trace_equal": true,
+        "single_step_top1_matches": 279,
+        "single_step_positions": 279,
+        "mismatch_positions": [
+          [],
+          [],
+          [],
+          [],
+          [],
+          [],
+          [],
+          []
+        ]
+      }
     ]
   }
 }
