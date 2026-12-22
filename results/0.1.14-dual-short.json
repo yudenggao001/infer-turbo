@@ -1,0 +1,55 @@
+{
+  "valdu14": {
+    "capture": "Captured 112 singleton prefill graphs for 48..159 in 28.89s, extra allocated 279.24 MiB",
+    "cases": [
+      {
+        "length": 48,
+        "hidden_errors": 0,
+        "cache_errors": 0,
+        "eager_ms": 128.004705067724,
+        "replay_ms": 28.133893385529518,
+        "real_s3": false,
+        "graph_trace_equal": true,
+        "output_equal": true,
+        "single_step_top1_matches": 12,
+        "single_step_positions": 12
+      },
+      {
+        "length": 104,
+        "hidden_errors": 0,
+        "cache_errors": 0,
+        "eager_ms": 111.90215405076742,
+        "replay_ms": 31.935526989400387,
+        "real_s3": true,
+        "graph_trace_equal": true,
+        "output_equal": true,
+        "single_step_top1_matches": 16,
+        "single_step_positions": 16
+      },
+      {
+        "length": 159,
+        "hidden_errors": 0,
+        "cache_errors": 0,
+        "eager_ms": 114.12907624617219,
+        "replay_ms": 41.344963014125824,
+        "real_s3": false,
+        "graph_trace_equal": true,
+        "output_equal": true,
+        "single_step_top1_matches": 18,
+        "single_step_positions": 18
+      },
+      {
+        "length": 48,
+        "hidden_errors": 0,
+        "cache_errors": 0,
+        "eager_ms": 109.94240501895547,
+        "replay_ms": 26.86681505292654,
+        "real_s3": false,
+        "graph_trace_equal": true,
+        "output_equal": true,
+        "single_step_top1_matches": 10,
+        "single_step_positions": 10
+      }
+    ]
+  }
+}
