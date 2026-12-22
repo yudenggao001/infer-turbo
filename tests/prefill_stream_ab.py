@@ -1,6 +1,7 @@
 """Measure prefill choices together with downstream greedy decode on fixed inputs."""
 
 import argparse
+import gc
 import json
 import os
 from dataclasses import asdict, dataclass
@@ -11,6 +12,7 @@ import torch
 import torch.distributed as dist
 
 from qwen_engine.bench import CASES, read_inputs, score_round
+from qwen_engine.draft_window import DraftWindow
 from qwen_engine.graphs import capture
 from qwen_engine.model import Model, Runner
 from qwen_engine.scheduler import Dispatch
@@ -27,12 +29,16 @@ class Plan:
     fused_qk: int
     stride: int = 0
     wave: int = 0
+    three_min: int = 0
+    burst: int = 0
 
     @staticmethod
     def parse(text):
         fields = list(map(int, text.split("/")))
-        if len(fields) not in (5, 7):
-            raise ValueError("Expected chunk/window/first/parallel/fused_qk[/stride/wave]")
+        if len(fields) not in (5, 7, 9):
+            raise ValueError(
+                "Expected chunk/window/first/parallel/fused_qk[/stride/wave[/three_min/burst]]"
+            )
         p = Plan(*fields)
         if (
             not 4096 <= p.chunk <= 32768
@@ -47,11 +53,17 @@ class Plan:
             raise ValueError("Bad singleton slice")
         if p.wave not in (0, 1):
             raise ValueError("Bad schedule")
+        if p.three_min and not 9216 <= p.three_min <= 29952:
+            raise ValueError("Invalid three-way threshold")
+        if p.burst < 0:
+            raise ValueError("Negative decode burst")
         return p
 
     def apply(self, m):
         if self.parallel and not hasattr(m, "rs_gather"):
             raise ValueError("Load with QWEN_RS_PARALLEL=1")
+        m.rs_three_min = self.three_min
+        os.environ["QWEN_DECODE_BURST"] = str(self.burst)
         m.rs_window = self.window
         m.rs_slice = self.stride
         m.rs_order = "wave" if self.wave else "stagger"
@@ -72,6 +84,36 @@ def quality(name, rows, outputs, tokenizer):
         "alerts": sum(s["repetitive"] for s in result),
         "capped": sum(len(o) == r["max_tokens"] for o, r in zip(outputs, rows, strict=True)),
     }
+
+
+def parse_draft(text):
+    steps, window = map(int, text.split("/"))
+    if steps not in range(1, 8) or window < 256 or window % 128:
+        raise ValueError("Use MTP steps 1..7 and a paged context")
+    return steps, window
+
+
+def combinations(args):
+    if not args.drafts:
+        yield from ((p, None) for p in args.plans)
+        return
+    if args.mtp != 7 or len(args.plans) != 1 or args.case != "S4":
+        raise ValueError("A draft sweep needs a single S4 prefill plan at --mtp 7")
+    for draft in args.drafts:
+        yield args.plans[0], draft
+
+
+def recapture(m, steps, window, n):
+    if m.expand or m.draft != 7 or not m.trim_history or window > m.max_length:
+        raise ValueError("Need a static width-8 target and windowed draft history")
+    torch.npu.synchronize()
+    dist.barrier()
+    m.graphs.clear()
+    gc.collect()
+    m.draft_window = DraftWindow(m.layout, window)
+    m.mtp_steps, m.lookup = steps, steps < m.draft
+    os.environ["QWEN_MTP_STEPS"] = str(steps)
+    capture(m, list(range(1, n + 1)))
 
 
 @torch.inference_mode()
@@ -98,10 +140,13 @@ def measure(args, device):
         from tokenizers import Tokenizer
 
         tokenizer = Tokenizer.from_file(str(args.model / "tokenizer.json"))
-    capture(m, list(range(1, max(n, 2) + 1)))
+    if not args.drafts:
+        capture(m, list(range(1, max(n, 2) + 1)))
     ref = None
-    for cfg in args.plans:
+    for cfg, draft in combinations(args):
         cfg.apply(m)
+        if draft:
+            recapture(m, *draft, n)
         runner = Runner(m)
         dispatch = Dispatch(runner)
         dist.barrier()
@@ -123,6 +168,8 @@ def measure(args, device):
                     "data_sha256": digest,
                     "plan": asdict(cfg),
                     "mtp": args.mtp,
+                    "draft_steps": m.mtp_steps,
+                    "draft_window": m.draft_window.tokens if m.draft_window else None,
                     "requests": len(rows),
                     "matching_first": sum(a == b for a, b in zip(outputs, ref, strict=True)),
                     **metrics,
@@ -144,6 +191,7 @@ def main():
     p.add_argument("--inputs", type=Path, required=True)
     p.add_argument("--case", choices=["S2", "S4", "S5"], required=True)
     p.add_argument("--limit", type=int, default=0)
+    p.add_argument("--drafts", nargs="+", type=parse_draft)
     p.add_argument("--plans", nargs="+", type=Plan.parse, required=True)
     p.add_argument("--mtp", type=int, choices=[7, 31], default=7)
     p.add_argument("--kv-tokens", type=int, default=196608)

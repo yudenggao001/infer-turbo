@@ -94,3 +94,20 @@ def test_draft_sweep_keeps_target(monkeypatch):
         next(plans)
     with pytest.raises(ValueError):
         list(sweep.draft_configs(model, None, [(200000, 4096)]))
+
+
+@pytest.mark.parametrize("bad", ["2/12/70/4", "8/7/50/8", "16/16/0/17", "12/0/101/0", "16/0/25"])
+def test_lookup_guards(bad):
+    with pytest.raises(ValueError):
+        sweep.parse_lookup(bad)
+
+
+def test_lookup_sweep_uses_same_graphs():
+    m = NS(mtp_steps=7, direct=12, row_lookup=0, expand_percent=25, post_lead=0)
+    proposed = [sweep.parse_lookup(x) for x in ["8/8/50/0", "12/0/50/8"]]
+    original = (12, 0, 25, 0)
+    for i, ((steps, window, recapture), want) in enumerate(
+        zip(sweep.lookup_configs(m, proposed), [original, *proposed, original], strict=True)
+    ):
+        assert steps == 7 and window is None and recapture == (i == 0)
+        assert (m.direct, m.row_lookup, m.expand_percent, m.post_lead) == want

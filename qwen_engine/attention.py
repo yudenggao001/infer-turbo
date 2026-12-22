@@ -465,7 +465,23 @@ class Delta:
             return self.split_proj
         return self.proj
 
-    def __call__(self, x, b, *, qkvz=None, ab=None):
+    def _rs_output(self, y, pad):
+        """Write BF16 output directly into the real prefix of a TP4 RS buffer."""
+        rows = y.flatten(0, 1)
+        n = rows.size(0)
+        if not n or not 1 <= pad <= 3 or (n + pad) % 4:
+            raise ValueError("Expected a TP4 tail of 1..3 rows")
+        if self.output.scale is not None or self.output.weight.dtype != torch.bfloat16:
+            return self.output(y)
+        # Preserve GEMM M, K and N. Only the output allocation is enlarged.
+        # A second full-width cat would reread and rewrite every real row.
+        weight = self.output.weight
+        dst = rows.new_empty((n + pad, weight.size(0)))
+        torch.mm(rows, weight.t(), out=dst[:n])
+        dst[n:].copy_(dst[n - 1 : n])
+        return dst
+
+    def __call__(self, x, b, *, qkvz=None, ab=None, rs_pad=0):
         if b.fresh is not None and b.gdn_reads is None:
             self.history.index_fill_(0, b.fresh, 0)
             self.state.index_fill_(0, b.fresh, 0)
@@ -529,4 +545,4 @@ class Delta:
             read_pages=b.gdn_reads,
             group_tokens=self.layout.gdn_group_tokens,
         )
-        return self.output(y)
+        return self._rs_output(y, rs_pad) if rs_pad else self.output(y)

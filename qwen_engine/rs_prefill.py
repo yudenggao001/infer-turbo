@@ -7,6 +7,7 @@ half waits only for its own ready event, never the other half's gather.
 
 import os
 from functools import lru_cache
+from itertools import pairwise
 
 import torch
 import torch.distributed as dist
@@ -32,6 +33,9 @@ def prepare(model):
     model.rs_slice = int(os.getenv("QWEN_RS_SLICE", "0"))
     if model.rs_slice and (model.rs_slice % 128 or not 4096 <= model.rs_slice <= 10240):
         raise ValueError("QWEN_RS_SLICE requires 4096..10240 in multiples of 128 or zero")
+    model.rs_three_min = int(os.getenv("QWEN_RS_THREE_MIN", "0"))
+    if model.rs_three_min and not 9216 <= model.rs_three_min <= 29952:
+        raise ValueError("QWEN_RS_THREE_MIN requires 9216..29952 or zero")
     model.rs_order = os.getenv("QWEN_RS_ORDER", "wave")
     if model.rs_window and (model.rs_window < 256 or model.rs_window % 256):
         raise ValueError("QWEN_RS_WINDOW must be zero or a positive multiple of 256")
@@ -50,6 +54,10 @@ def prepare(model):
     if down not in ("0", "1") or (down == "1" and not model.rs_gate_pad):
         raise ValueError("QWEN_RS_DOWN_PAD=1 requires QWEN_RS_GATE_PAD=1")
     model.rs_down_pad = down == "1"
+    gdn_pad = os.getenv("QWEN_RS_GDN_PAD", "0")
+    if gdn_pad not in ("0", "1"):
+        raise ValueError("QWEN_RS_GDN_PAD must be 0 or 1")
+    model.rs_gdn_pad = gdn_pad == "1"
     for layer in model.layers[1:]:
         attn = layer.attn
         if isinstance(attn, Delta):
@@ -120,6 +128,7 @@ class _Half:
         self.done = torch.npu.Event() if side is not None else None
         self.pad = -batch.ids.numel() % model.tp
         self.down_pad = bool(self.pad and getattr(model, "rs_down_pad", False))
+        self.gdn_pad = self.pad if getattr(model, "rs_gdn_pad", False) else 0
         self.initial = self._padded(x)
         self.x = self.initial[: batch.ids.numel()].view_as(x)
         self.local = self.initial.chunk(model.tp)[model.rank]
@@ -181,9 +190,9 @@ class _Half:
 
     def submit(self, data, norm, following=None):
         # Keep the main-stream partial alive through the consumer wait.
-        # Only an aligned FFN partial is already in RS format. Attention
-        # and fallback FFNs still supply precisely the original real rows.
-        if self.down_pad and data.shape == self.initial.shape:
+        # Direct GDN stores and aligned FFN partials already have the
+        # correct TP tail. Unpadded attention stays on the ordinary path.
+        if (self.down_pad or self.gdn_pad) and data.shape == self.initial.shape:
             self.partial = data.contiguous()
         else:
             self.partial = self._padded(data)
@@ -206,6 +215,8 @@ class _Half:
     def attention(self, layer):
         attn, b = layer.attn, self.batch
         if self.pending is None:
+            if self.gdn_pad and isinstance(attn, Delta):
+                return attn(layer.pre(self.x), b, rs_pad=self.gdn_pad)
             return attn(layer.pre(self.x), b)
         q, step, *extra = self.take()
         shape = (*b.ids.shape, -1)
@@ -213,6 +224,8 @@ class _Half:
             y = attn.input_projection(b).from_quant(q, step, self.x.dtype)
             qkvz = tuple(t.view(shape) for t in y) if isinstance(y, tuple) else y.view(shape)
             ab = extra[0].view(*b.ids.shape, self.model.tp, -1)[..., self.model.rank, :]
+            if self.gdn_pad:
+                return attn(None, b, qkvz=qkvz, ab=ab, rs_pad=self.gdn_pad)
             return attn(None, b, qkvz=qkvz, ab=ab)
         return attn.projected(attn.qkv.from_quant(q, step, self.x.dtype).view(shape), b)
 
@@ -245,7 +258,69 @@ class _Half:
         return layer.mlp.out(swiglu(gate))
 
 
+def _thirds(sizes):
+    """Return three contiguous groups of (index, offset, length) triples.
+
+    A cut inside a request is always relative to that request, never a
+    multiple of 128 in the flat buffer. Prefer an existing boundary up to
+    one tile away. Short packed neighbours remain intact.
+    """
+    total = sum(sizes)
+    if total < 9216 or min(sizes) < 1:
+        raise ValueError("Three-way overlap requires at least 9216 real tokens")
+    bounds = [0]
+    for length in sizes:
+        bounds.append(bounds[-1] + length)
+
+    def boundary(target):
+        near = min(bounds, key=lambda b: abs(b - target))
+        if abs(near - target) <= 128:
+            return near
+        start = max(b for b in bounds if b < target)
+        return start + ((target - start + 64) // 128) * 128
+
+    a, b = boundary(total // 3), boundary((2 * total) // 3)
+    return tuple(
+        tuple(
+            (i, max(left, p) - p, min(right, q) - max(left, p))
+            for i, (p, q) in enumerate(pairwise(bounds))
+            if left < q and right > p
+        )
+        for left, right in ((0, a), (a, b), (b, total))
+    )
+
+
+def _third_parts(model, x, batch, main, side, alternate):
+    sizes = batch.sizes or [batch.ids.size(1)]
+    parts = []
+    begin = 0
+    for index, group in enumerate(_thirds(sizes)):
+        rows = [batch.rows[i] for i, _, _ in group]
+        starts = [batch.starts[i] + offset for i, offset, _ in group]
+        lengths = [count for _, _, count in group]
+        end = begin + sum(lengths)
+        segment = Batch(
+            model.layout,
+            batch.ids[:, begin:end].contiguous(),
+            rows,
+            starts,
+            prefill=True,
+            lengths=lengths if len(group) > 1 else None,
+        )
+        stream = alternate if index % 2 else side
+        parts.append(_Half(model, x[:, begin:end], segment, main, stream))
+        begin = end
+    return 1, parts
+
+
 def _parts(model, x, batch, main, side, alternate):
+    minimum = getattr(model, "rs_three_min", 0)
+    if (
+        minimum
+        and minimum <= batch.ids.size(1) <= 29952
+        and (batch.sizes is not None or len(batch.rows) == 1)
+    ):
+        return _third_parts(model, x, batch, main, side, alternate)
     # Dense singletons can use one lane per slice. Keep a complete tile
     # at every interior boundary and retain the existing path for short tails.
     stride = getattr(model, "rs_slice", 0)

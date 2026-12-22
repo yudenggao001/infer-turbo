@@ -143,7 +143,9 @@ def main():
                 generate(runner, tokenizer, args)
             else:
                 from .server import serve
+                from .startup import startup_collection
 
+                startup_collection(os.getenv("QWEN_GC_STARTUP", "off"), model.rank)
                 serve(runner, tokenizer, args)
     finally:
         if dist.is_initialized():

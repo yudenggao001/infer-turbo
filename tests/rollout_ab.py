@@ -64,6 +64,24 @@ def compare(outputs, reference):
     }
 
 
+def parse_lookup(text):
+    direct, row, pct, lead = map(int, text.split("/"))
+    if not (8 <= direct <= 16 and (row == 0 or 8 <= row <= 16)):
+        raise ValueError("Require 8..16 for direct and zero or 8..16 for individual rows")
+    if not 0 <= pct <= 100 or not 0 <= lead <= 16:
+        raise ValueError("Threshold must be 0..100 and lead match must be 0..16")
+    return direct, row, pct, lead
+
+
+def lookup_configs(model, policies):
+    # The graphs see the same narrow and wide shapes. Only the selection
+    # between them and the proposed continuations change across replays.
+    current = model.direct, model.row_lookup, model.expand_percent, model.post_lead
+    for i, policy in enumerate([current, *policies, current]):
+        model.direct, model.row_lookup, model.expand_percent, model.post_lead = policy
+        yield model.mtp_steps, None, i == 0
+
+
 def capture_plan(configs):
     # Only rank zero stores the reference outputs. Base collective graph
     # capture exclusively on the common launch sequence, never on local data.
@@ -127,6 +145,8 @@ def run(args, device):
     else:
         configs = [(k, None) for k in dict.fromkeys([7, *args.steps])]
     plans = capture_plan(configs)
+    if args.lookup:
+        plans = lookup_configs(m, args.lookup)
     if args.drafts:
         if m.draft_window is None or os.getenv("QWEN_MTP_INT8") != "1":
             raise ValueError("Use a windowed INT8 draft")
@@ -166,6 +186,12 @@ def run(args, device):
                             "concurrency": n,
                             "chunk": args.chunk,
                             "narrow_steps": steps,
+                            "lookup_policy": [
+                                m.direct,
+                                m.row_lookup,
+                                m.expand_percent,
+                                m.post_lead,
+                            ],
                             "rs_window": window,
                             "draft_vocab": m.draft_vocab,
                             "draft_context": m.draft_window.tokens if m.draft_window else None,
@@ -196,6 +222,9 @@ def main():
     )
     sweep.add_argument(
         "--drafts", nargs="+", type=parse_draft, help="Compare draft vocab/window to the original"
+    )
+    sweep.add_argument(
+        "--lookup", nargs="+", type=parse_lookup, help="direct/row/percent/post-lead"
     )
     sweep.add_argument("--steps", type=int, choices=range(1, 16), nargs="+", default=[5, 9, 11, 15])
     p.add_argument("--kv-tokens", type=int, default=98304)

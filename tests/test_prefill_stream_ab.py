@@ -2,7 +2,7 @@ from types import SimpleNamespace as NS
 
 import pytest
 
-from tests.prefill_stream_ab import Plan, quality
+from tests.prefill_stream_ab import Plan, combinations, parse_draft, quality
 
 
 def test_apply_on_all_ranks(monkeypatch):
@@ -34,3 +34,17 @@ def test_stop_and_aggregate():
         "alerts": 1,
         "capped": 1,
     }
+
+
+def test_s4_sweep():
+    cfg = Plan.parse("20480/16384/1/0/0")
+    args = NS(plans=[cfg], drafts=None, case="S4", mtp=7)
+    assert list(combinations(args)) == [(cfg, None)]
+    args.drafts = [parse_draft("7/4096"), parse_draft("4/2048")]
+    assert list(combinations(args)) == [(cfg, (7, 4096)), (cfg, (4, 2048))]
+    for bad in ["8/512", "0/8192", "2/4176", "2/128"]:
+        with pytest.raises(ValueError):
+            parse_draft(bad)
+    args.case = "S5"
+    with pytest.raises(ValueError):
+        list(combinations(args))
