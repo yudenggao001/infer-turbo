@@ -13,15 +13,16 @@ def library():
     ptr = ctypes.c_void_p
     lib.run_gdn.argtypes = [ptr] * 17 + [ctypes.c_int, ctypes.c_int64, ctypes.c_int64, ctypes.c_int]
     lib.run_gdn.restype = None
-    lib.run_commit.argtypes = [ptr] * 4 + [ctypes.c_int, ctypes.c_int]
-    lib.run_commit.restype = None
+    for fn, nptrs, ints in ((lib.run_plan, 6, 4), (lib.run_prepare, 7, 4), (lib.run_finish, 17, 7)):
+        fn.argtypes = [ptr] * nptrs + [ctypes.c_int] * ints
+        fn.restype = None
     return lib
 
 
 @lru_cache(None)
 def scratch(device):
     # Maximum capacity reused by all layers in a single ordered decode stream.
-    return torch.empty((8, 12, 128, 128), dtype=torch.float32, device=device)
+    return torch.empty((8, 12, 2, 128, 128), dtype=torch.float32, device=device)
 
 
 def launch(inputs, state, pages, starts, accepted, parents, out):
@@ -36,7 +37,7 @@ def launch(inputs, state, pages, starts, accepted, parents, out):
     assert out.shape == z.shape and out.is_contiguous()
     assert all(t.dtype == torch.bfloat16 for t in (q,z,b,a,w,conv,ssm,norm,out))
     assert alog.dtype == bias.dtype == torch.float32
-    assert starts.numel() >= n + 1 and min(accepted.numel(), parents.numel()) >= n
+    assert starts.numel() >= n + 1 and min(accepted.numel(), parents.numel()) >= n and parents.shape[1] == 16
     args = [t.contiguous() for t in (q,z,b,a,w)] + [conv, alog.contiguous(), bias.contiguous(), ssm]
     args += [t.to(torch.int32).contiguous() for t in (pages,starts,accepted)]
     args += [norm.contiguous(), parents, scratch(q.device), out]
@@ -78,8 +79,7 @@ class Commit:
         assert len(set(self.layout.values())) <= 1
         self.entries = torch.tensor(entries, device=device, dtype=torch.int64)
 
-    def __call__(self, meta, destinations):
-        n = len(destinations)
+    def collect(self, meta, n):
         arrays = []
         for name, gdn in self.names:
             m = meta[name]
@@ -89,18 +89,56 @@ class Commit:
                 v = m.slot_mapping
             arrays.append(v.reshape(-1)[:6*n])
         maps = torch.stack(arrays).int()
-        if self.layout:
-            size,stride = next(iter(self.layout.values()))
-            if stride != size:
-                kv = maps[self.gdn_count:]
-                kv.add_((kv // size) * (stride-size))
-        self.move(maps, destinations)
+        return maps
 
-    def move(self, maps, destinations):
-        n = len(destinations)
-        assert maps.shape == (len(self.names),6*n) and destinations.shape == (n,)
-        assert maps.is_contiguous() and destinations.is_contiguous()
-        assert maps.dtype == destinations.dtype == torch.int32
-        assert maps.device == destinations.device == self.entries.device
-        library().run_commit(torch.npu.current_stream().npu_stream, self.entries.data_ptr(),
-                             maps.data_ptr(), destinations.data_ptr(), n, len(self.entries))
+
+def plan(proposals, tokens, positions, buffer, indices, trim=0, mode=0):
+    n = len(proposals)
+    assert 0 < n <= 8 and trim in (0, 1)
+    assert proposals.shape == (n, 16) and buffer.shape == (n, 16)
+    assert tokens.numel()==positions.numel()==6*n and indices.numel()>=6*n-trim
+    assert tokens.dtype in (torch.int32, torch.int64)
+    assert indices.dtype==positions.dtype==torch.int64 and buffer.dtype==proposals.dtype==torch.int32
+    if mode>=100:
+        a,b=(mode-100)&7,(mode-100)>>3
+        assert a<=3 and b<=4 and (a!=b or a==3)
+    _call(library().run_plan, (proposals,tokens,positions,buffer,indices),
+          (n,trim,mode,int(tokens.dtype==torch.int64)))
+
+
+def _call(func, arrays, scalars):
+    dev = arrays[0].device
+    assert dev.type=="npu" and all(t.is_contiguous() and t.device==dev for t in arrays)
+    func(torch.npu.current_stream().npu_stream, *(t.data_ptr() for t in arrays), *scalars)
+
+
+def prepare(buffer, lengths, mask, prev, tables, pages, stride, ratio):
+    n = len(buffer)
+    assert buffer.shape==(n,16) and lengths.shape==(n,) and prev.numel()>=16*n
+    assert lengths.dtype==prev.dtype==buffer.dtype==pages.dtype==torch.int32
+    assert mask.dtype==torch.bool and mask.shape==(n,1,6,75808)
+    assert 0 < stride <=640 and ratio==2 and tables.dtype==torch.int64
+    assert len(tables)<=16 and pages.numel()>=len(tables)*5120
+    _call(library().run_prepare,(buffer,lengths,mask,prev,tables,pages),(n,stride,len(tables),ratio))
+
+
+def finish(commit, maps, buffer, pred, counts, tokens, pos, states):
+    n = len(buffer)
+    assert 1<=n<=8 and buffer.shape==(n,16)
+    assert maps.shape==(len(commit.names),6*n)
+    assert pred.numel() in (6*n,6*n-1) and counts.numel()>=24
+    assert maps.dtype==buffer.dtype==pred.dtype==counts.dtype==torch.int32
+    assert pos.dtype==torch.int64 and tokens.dtype in (torch.int32,torch.int64)
+    assert tokens.numel()==pos.numel()==6*n
+    assert 1<=len(states)<=6
+    width=states[0].shape[-1]
+    assert width%16==0 and all(x.dtype==torch.bfloat16 and x.ndim==2 and
+                                x.shape[0]>=6*n and x.shape[1]==width for x in states)
+    h=states+[states[0]]*(6-len(states))
+    output=torch.empty((n,6),device=buffer.device,dtype=torch.int32)
+    accepted=torch.empty((n,),device=buffer.device,dtype=torch.int32)
+    rejected=torch.empty_like(accepted)
+    block,stride=next(iter(commit.layout.values()),(1,1))
+    _call(library().run_finish,(commit.entries,maps,buffer,pred,output,accepted,rejected,
+          counts,tokens,pos,*h),(n,len(commit.entries),int(tokens.dtype==torch.int64),len(states),width,stride,block))
+    return output,accepted,rejected

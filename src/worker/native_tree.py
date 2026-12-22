@@ -4,8 +4,8 @@ from collections import Counter
 import torch
 
 from .native_fia import patch_attention
-from .native_kernel import Commit, launch, library, scratch
-from .native_policy import choose, compact, patch_proposer, tree_mask
+from .native_kernel import Commit, launch, library, scratch, plan, prepare, finish
+from .native_policy import patch_proposer
 
 
 class Runtime:
@@ -14,29 +14,40 @@ class Runtime:
         self.tables = {}
         self.captures = Counter()
         self.commit = None
+        self.fixture = None
 
     def setup(self, spec):
+        import os
+        self.pool = int(os.getenv("SPECPILOT_POOL", "1"))
+        self.local = int(os.getenv("SPECPILOT_LOCAL", "1"))
+        self.mode = int(os.getenv("SPECPILOT_LINEAR", "0"))
+        assert self.mode in (0,1) and self.pool in (0,1)
         dev = spec.device
         library()
         scratch(dev)
         def tensor(*shape):
             return torch.zeros(shape, dtype=torch.int32, device=dev)
-
-        spec._nodes = tensor(spec.max_num_reqs, 7)
-        spec._by_slot = tensor(spec.max_num_reqs, 7)
-        self.page_buffers = tensor(16,8*640)
-        self.parent = tensor(8).fill_(4)
+        spec._nodes = tensor(spec.max_num_reqs,16)
+        spec._by_slot = tensor(spec.max_num_reqs,16)
+        self.page_buffers = tensor(16,5120)
+        self.parent = tensor(8,16)
+        self.parent[:,6].fill_(35)
+        self.parent[:,7].fill_(6)
+        self.previous = tensor(8,16).fill_(-1)
+        self.select = torch.arange(48,device=dev)
         self.mask = torch.zeros((8,1,6,75808), dtype=torch.bool, device=dev)
-        self.cols = torch.arange(75808,dtype=torch.int32,device=dev)[None,None,:]
-        self.index = torch.arange(6,dtype=torch.int32,device=dev)
-        self.names = ["requests","branches","wins","tail_blocked","stale"] + [
-            prefix + str(i) for prefix in ("plan","win") for i in range(4)]
-        self.counts = tensor(len(self.names))
+        self.aliases = {}
+        self.names = ["requests","branches","wins","stale","trimmed","nested","extension",
+                      "extended_wins","projected","accepted_with_bonus","linear","fork_count","moved","main4"]
+        self.names += ["reserved0","reserved1"]+["donor"+str(j) for j in range(8)]
+        self.counts = tensor(24)
         self.stats = Counter()
         spec.native_stats = self.read
+        self.checked = set()
 
     def read(self):
-        return {**self.stats, "replays":self.stats["graphs"]-self.stats["batches"], **dict(zip(self.names,self.counts.cpu().tolist()))}
+        return {**self.stats, "replays":self.stats["graphs"]-self.stats["batches"],
+                **dict(zip(self.names,self.counts.cpu().tolist()))}
 
     def count(self,n,key):
         self.captures[n,key] += 1
@@ -47,65 +58,79 @@ class Runtime:
             gdn = [(k,True,*l.kv_cache) for k,l in ctx.items() if hasattr(l,"_mega_gdn_prefill_rows")]
             kv = [(k,False,l.key_cache,l.value_cache) for k,l in self.attn.items()]
             print("NATIVE capture",self.captures,"banks",len(gdn),len(kv),flush=True)
-            assert len(gdn) == 48 and len(kv) == 16
-            self.commit = Commit(gdn+kv, self.mask.device)
-        assert self.captures[n,"gdn"] >= 48 and self.captures[n,"fia"] >= 16
+            assert len(gdn)==48 and len(kv)==16
+            self.commit = Commit(gdn+kv,self.mask.device)
+        assert self.captures[n,"gdn"]==48 and self.captures[n,"fia"]==16
 
     def begin(self,r,b):
         from vllm_ascend.ops.rotary_embedding import update_cos_sin
-        n = b.num_reqs
+        n=b.num_reqs
         self.bind(r,n)
-        for name in self.attn:
-            if (n,name) in self.tables:
-                buf,ratio = self.tables[n,name]
-                torch.mul(r.model_state.attn_metadata[name].block_tables,ratio,out=buf)
-        view = b.input_ids[:n*6].view(n,6)
-        info = r.speculator._by_slot.index_select(0,b.idx_mapping.long())
-        stale = (info[:,:5] != view[:,1:]).any(dim=1)
-        parent = torch.where(stale,4,info[:,5])
-        self.parent[:n].copy_(parent)
-        view[:,5].copy_(torch.where(parent < 4,info[:,6],view[:,5]))
-        self.mask[:n].copy_(tree_mask(self.cols,b.seq_lens[:n].int(),parent,self.index[None,None,:]))
-        pos = b.positions[:n*6].view(n,6)
-        pos[:,5].copy_(pos[:,0] + parent.long()+1)
+        meta=r.model_state.attn_metadata
+        tables=[meta[k].block_tables for k in self.attn]
+        keys=tuple(t.data_ptr() for t in tables)
+        if self.aliases.get(n,(None,))[0]!=keys:
+            assert all(t.dtype==torch.int32 and t.is_contiguous() and t.shape==tables[0].shape
+                       and t.device==self.parent.device and self.tables[n,k][0].shape==t.shape
+                       for k,t in zip(self.attn,tables))
+            self.aliases[n]=(keys,torch.tensor(keys,dtype=torch.int64,device=self.parent.device),tables)
+        info=r.speculator._by_slot.index_select(0,b.idx_mapping.long())
+        trim=int(self.pool and n>=4 and not self.mode)
+        mode=self.mode
+        if self.fixture:
+            info,mode=self.fixture.begin(b,info)
+            trim=0
+        buf=self.parent[:n]
+        plan(info,b.input_ids,b.positions,buf,self.select,trim,mode)
+        prepare(buf,b.seq_lens[:n].int(),self.mask[:n],self.previous,
+                self.aliases[n][1],self.page_buffers,tables[0].shape[1],2)
         rope = r.model_state.rope_state
         if rope is not None:
-            mp = rope.get_positions(n*6)
-            mp[:,5::6].copy_(mp[:,::6] + parent.long()[None,:]+1)
+            mp=rope.get_positions(n*6)
+            mp[:,4::6].copy_(mp[:,::6]+(b.positions[4::6]-b.positions[::6])[None,:])
+            mp[:,5::6].copy_(mp[:,::6]+(b.positions[5::6]-b.positions[::6])[None,:])
         update_cos_sin(b.positions)
-        return stale, info[:,4]
+        return trim
 
-    def sample(self,r,b,hidden,aux,decision):
-        stale, last_primary = decision
+    def predict(self, model, h):
+        if not self.local:
+            return model.compute_logits(h).argmax(-1).int()
+        from vllm.distributed.parallel_state import get_tp_group
+        tp=get_tp_group()
+        logits=model.compute_logits_local(h)
+        assert tp.world_size==4 and logits.shape==(len(h),62080)
+        ids=logits.argmax(-1,keepdim=True)
+        values=logits.gather(1,ids).float()
+        pair=torch.cat((values,ids.float()+tp.rank_in_group*62080),1)
+        best=tp.all_gather(pair,dim=0).view(4,len(h),2)
+        index=best[:,:,0].T.contiguous().argmax(1,keepdim=True)
+        pred=best[:,:,1].T.contiguous().gather(1,index).flatten().int()
+        if len(h) not in self.checked or self.fixture:
+            ref=model.compute_logits(h)
+            assert torch.equal(pred,ref.argmax(-1).int()),"TP top1 mismatch"
+            if self.fixture: self.fixture.record(h,ref)
+            self.checked.add(len(h))
+        return pred
+
+    def sample(self,r,b,hidden,aux,trim):
         from vllm.v1.worker.gpu.sample.output import SamplerOutput
-        n = b.num_reqs
-        tokens = b.input_ids[:6*n].view(n,6)
-        parent = self.parent[:n]
-        logits = r.model.compute_logits(hidden[b.logits_indices])
-        assert logits.shape[0] == 6*n
-        predictions = logits.argmax(-1).view(n,6).int()
-        ids, counts, dst = choose(tokens,predictions,parent,self.index)
-        branched = parent < 4
-        lost = branched & (predictions[:,:4] == tokens[:,1:5]).all(1) & (predictions[:,4]==last_primary)
-        self.commit(r.model_state.attn_metadata, dst)
-        for tensor in [hidden, *(aux or [])]:
-            compact(tensor,dst,n)
-        compact(b.input_ids,dst,n)
-        # DFlash context and the scheduler consume contiguous logical positions.
-        pos = b.positions[:n*6].view(n,6)
-        pos[:,5].copy_(pos[:,0]+5)
-        hit = dst >= 0
-        counters = [torch.ones_like(parent),branched,hit,lost,stale]
-        counters.extend(parent==i for i in range(4))
-        counters.extend(hit & (parent==i) for i in range(4))
-        self.counts.add_(torch.stack([t.int() for t in counters],0).sum(1,dtype=torch.int32))
-        self.stats["batches"] += 1
-        self.stats["rows"] += n*6
-        self.stats["gdn_calls"] += 48
-        self.stats["fia_calls"] += 16
-        rejected = 6-counts
-        output = SamplerOutput(ids,None,None,counts,rejected)
-        return output,counts,rejected
+        n=b.num_reqs
+        h=hidden.index_select(0,self.select[:6*n-trim]) if trim else hidden[:6*n]
+        pred=self.predict(r.model,h)
+        states=[hidden,*(aux or [])]
+        if not self.stats["batches"]:
+            print("FLEX shapes",[(t.shape,t.dtype,t.stride()) for t in states],b.positions.dtype,
+                  b.input_ids.dtype,flush=True)
+        maps=self.commit.collect(r.model_state.attn_metadata,n)
+        if self.fixture: pred=self.fixture.force(self.parent[:n],pred)
+        ids,counts,rejected=finish(self.commit,maps,self.parent[:n],pred,self.counts,
+                                    b.input_ids,b.positions,states)
+        if self.fixture:self.fixture.verify(ids,counts)
+        self.stats["batches"]+=1
+        self.stats["rows"]+=n*6
+        self.stats["gdn_calls"]+=48
+        self.stats["fia_calls"]+=16
+        return SamplerOutput(ids,None,None,counts,rejected),counts,rejected
 
 
 def install():

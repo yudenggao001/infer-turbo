@@ -49,6 +49,7 @@ def patch_attention(runtime):
             k,v = dense(k),dense(v)
             # Never record a multiply of a dummy graph-capture block table.
             # The live table is refreshed before each replay.
+            assert ratio == 2 and table.shape[1] <= 640 and table.dtype==torch.int32
             names = list(runtime.attn)
             layer_idx = names.index(self._layer_name) if self._layer_name in names else len(names)
             table = runtime.page_buffers[layer_idx,:table.numel()].view_as(table)

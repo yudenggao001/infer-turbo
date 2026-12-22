@@ -42,56 +42,6 @@ def select_chain(base, anchor, w1, w2, remap, table, branches=False):
     return primary, second, gap
 
 
-def allocate(gaps):
-    """Spend the last node on the highest expected extra accepted token.
-
-    Compare P(reach parent)*P(second|parent) for each possible fork to
-    P(accept the full chain). The leading five rows are always shared.
-    """
-    p = torch.sigmoid(gaps.float())
-    reach = torch.ones_like(p[:, 0])
-    values = []
-    for step in range(5):
-        values.append(reach * (1 - p[:, step]) if step < 4 else reach * p[:, step])
-        reach = reach * p[:, step]
-    # Prefer the primary path on ties. Margins are proxies, not calibrated.
-    scores = torch.stack(values, 1)
-    fork = scores[:, :4].argmax(1, keepdim=True)
-    best = scores.gather(1, fork)
-    return torch.where(best > scores[:, 4:5], fork, torch.full_like(fork, 4)).flatten().int()
-
-
-def tree_mask(columns, lengths, parents, query_rows):
-    """Physical slots stay consecutive. Only row 5 can skip preceding keys."""
-    query_rows = query_rows.reshape(1,6,1)
-    end = lengths[:, None, None] - 6
-    limit = end + torch.where(query_rows == 5, parents[:, None, None], query_rows)
-    return ((columns > limit) & (columns != end + query_rows)).unsqueeze(1)
-
-
-def choose(tokens, predictions, parents, offsets):
-    """Longest prefix in the tree plus the bonus from its own target row."""
-    match = predictions[:, :5] == tokens[:, 1:]
-    pos = torch.where(match, 5, offsets[None, :5]).amin(dim=1)
-    branched = parents < 4
-    hit = branched & (pos == parents) & (
-        predictions.gather(1, parents.long()[:, None]).flatten() == tokens[:, 5])
-    # A rejected sibling is not a possible continuation of the primary chain.
-    accepted = torch.where(branched & (pos == 5), 4, pos)
-    target = torch.where(hit, parents + 1, -1).int()
-    count = (accepted + hit.int() + 1).int()
-    output = torch.where(offsets[None, :] == target[:, None], predictions[:, 5:6], predictions)
-    return output.int(), count, target
-
-
-def compact(x, dst, n):
-    """Copy a leaf to its accepted position. Do not touch a neighboring row."""
-    view = x[:n*6].view(n, 6, -1)
-    dest = torch.where(dst >= 0, dst, 5).long()
-    ix = dest[:, None, None].expand(-1, 1, view.shape[2])
-    view.scatter_(1, ix, view[:, 5:6].clone())
-
-
 def patch_proposer(C, setup):
     old_load = C.load_draft_model
     old_sample = C._sample_sequential
@@ -125,10 +75,9 @@ def patch_proposer(C, setup):
         raw = self.model.compute_draft_logits(hidden[self.sample_indices[:n * 5]])
         anchor = self.input_buffers.input_ids[self._anchor_idx[:n]]
         main, alt, gaps = select_chain(raw.view(n, 5, -1), anchor, *self._pilot_state, branches=True)
-        parent = allocate(gaps)
-        sibling = alt.gather(1, parent.long()[:, None])
+        # Planning runs on the live batch after scheduler reordering.
         self.draft_tokens[:n, :5].copy_(main)
-        self._nodes[:n].copy_(torch.cat([main.int(), parent[:, None], sibling.int()], 1))
+        self._nodes[:n,:15].copy_(torch.cat([main.int(),alt.int(),(gaps.sigmoid()*1024).int()],1))
         self._pilot_calls.add_(1)
 
     def propose(self, input_batch, *args, **kwargs):
