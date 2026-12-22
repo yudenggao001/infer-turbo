@@ -24,6 +24,7 @@ ORDERED = {
     "prefill": ("shortest", "fifo", 0, 2, 1, True, True),
     "hold": ("shortest", "fifo", 0, 2, 1, False, True),
     "fair": ("tier", "tier", 64, 1, 2, False, True),
+    "joined": ("tier", "tier", 64, 1, 2, False, True),
     "tier": ("tier", "tier", 32, 2, 1, False, True),
     "fairbase": ("tier", "tier", 64, 1, 2, False, False),
     "tierbase": ("tier", "tier", 32, 2, 1, False, False),
@@ -162,6 +163,7 @@ def run(args, device):
         reference = None
         for mode in args.modes:
             if args.ordered:
+                os.environ["QWEN_JOIN_DECODE"] = str(int(mode == "joined"))
                 initial, refill, cap, burst, first, pair, pre = ORDERED[mode]
                 os.environ.update(QWEN_DECODE_BURST=str(burst), QWEN_DECODE_FIRST_ROUNDS=str(first))
                 for layer, op in ops:

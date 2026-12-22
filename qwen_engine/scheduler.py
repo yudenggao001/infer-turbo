@@ -280,6 +280,10 @@ class Scheduler:
         self.first_rounds = int(os.getenv("QWEN_DECODE_FIRST_ROUNDS", "1"))
         if self.first_rounds < 1:
             raise ValueError("QWEN_DECODE_FIRST_ROUNDS must be positive")
+        join_decode = os.getenv("QWEN_JOIN_DECODE", "0")
+        if join_decode not in ("0", "1"):
+            raise ValueError("QWEN_JOIN_DECODE must be 0 or 1")
+        self.join_decode = join_decode == "1"
         self.decode_rounds = [0] * self.slots
         m = dispatch.model
         self.packed = (
@@ -613,6 +617,15 @@ class Scheduler:
             decoding = []
         if waiting:
             self._prefill(waiting, remaining)
+            if self.join_decode and decoding:
+                # Existing work only. A swapped decode already cleared this list.
+                # Fresh jobs have a first prediction and their own bound draft.
+                # Use live order and never revive an EOS, canceled or partial row.
+                decoding = [
+                    row
+                    for row, job in self.live.items()
+                    if job.generated and not job.cancel.is_set()
+                ]
         if decoding:
             self._emit(decoding, self._decode(decoding))
 
