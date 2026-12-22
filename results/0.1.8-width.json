@@ -1,0 +1,431 @@
+{
+  "tp": 4,
+  "checkpoint": "Qwen3.6-27B-W8A8",
+  "device": "910B4",
+  "ssm": "bf16",
+  "probes": [
+    {
+      "mode": "nz",
+      "results": [
+        {
+          "batch": 8,
+          "prompt": 511,
+          "width": 6,
+          "first_differences": [],
+          "hidden_differences": 0,
+          "token_differences": 0
+        },
+        {
+          "batch": 8,
+          "prompt": 511,
+          "width": 8,
+          "first_differences": [
+            [
+              "9out",
+              2451
+            ],
+            [
+              "10out",
+              4401
+            ],
+            [
+              "11out",
+              4760
+            ],
+            [
+              "12out",
+              4892
+            ],
+            [
+              "13out",
+              12609
+            ],
+            [
+              "14out",
+              17590
+            ],
+            [
+              "15out",
+              19304
+            ],
+            [
+              "16out",
+              37727
+            ]
+          ],
+          "hidden_differences": 170246,
+          "token_differences": 0
+        },
+        {
+          "batch": 8,
+          "prompt": 511,
+          "width": 16,
+          "first_differences": [
+            [
+              "1ab",
+              1
+            ],
+            [
+              "1attn",
+              768
+            ],
+            [
+              "1sumA",
+              121
+            ],
+            [
+              "1post",
+              132
+            ],
+            [
+              "1gate",
+              3861
+            ],
+            [
+              "1mlp",
+              4648
+            ],
+            [
+              "1out",
+              3926
+            ],
+            [
+              "2pre",
+              3946
+            ]
+          ],
+          "hidden_differences": 453876,
+          "token_differences": 5
+        },
+        {
+          "batch": 4,
+          "prompt": 511,
+          "width": 16,
+          "first_differences": [
+            [
+              "4out",
+              19386
+            ],
+            [
+              "5out",
+              54788
+            ],
+            [
+              "6out",
+              59234
+            ],
+            [
+              "7out",
+              59689
+            ],
+            [
+              "8out",
+              83023
+            ],
+            [
+              "9out",
+              96430
+            ],
+            [
+              "10out",
+              98246
+            ],
+            [
+              "11out",
+              99326
+            ]
+          ],
+          "hidden_differences": 216023,
+          "token_differences": 0
+        },
+        {
+          "batch": 1,
+          "prompt": 511,
+          "width": 17,
+          "first_differences": [],
+          "hidden_differences": 0,
+          "token_differences": 0
+        },
+        {
+          "batch": 8,
+          "prompt": 511,
+          "width": 17,
+          "first_differences": [
+            [
+              "1ab",
+              1
+            ],
+            [
+              "1attn",
+              768
+            ],
+            [
+              "1sumA",
+              121
+            ],
+            [
+              "1post",
+              132
+            ],
+            [
+              "1gate",
+              3861
+            ],
+            [
+              "1mlp",
+              4648
+            ],
+            [
+              "1out",
+              3926
+            ],
+            [
+              "2pre",
+              3946
+            ]
+          ],
+          "hidden_differences": 604013,
+          "token_differences": 9
+        }
+      ]
+    },
+    {
+      "mode": "packed",
+      "results": [
+        {
+          "batch": 8,
+          "prompt": 511,
+          "width": 6,
+          "first_differences": [],
+          "hidden_differences": 0,
+          "token_differences": 0
+        },
+        {
+          "batch": 8,
+          "prompt": 511,
+          "width": 8,
+          "first_differences": [
+            [
+              "5out",
+              21
+            ],
+            [
+              "6out",
+              8472
+            ],
+            [
+              "7out",
+              26568
+            ],
+            [
+              "8out",
+              28965
+            ],
+            [
+              "9out",
+              29323
+            ],
+            [
+              "10out",
+              29594
+            ],
+            [
+              "11out",
+              29824
+            ],
+            [
+              "12out",
+              33676
+            ]
+          ],
+          "hidden_differences": 166016,
+          "token_differences": 2
+        },
+        {
+          "batch": 8,
+          "prompt": 511,
+          "width": 16,
+          "first_differences": [
+            [
+              "1ab",
+              1
+            ],
+            [
+              "1attn",
+              768
+            ],
+            [
+              "1sumA",
+              121
+            ],
+            [
+              "1post",
+              132
+            ],
+            [
+              "1gate",
+              3861
+            ],
+            [
+              "1mlp",
+              4648
+            ],
+            [
+              "1out",
+              3926
+            ],
+            [
+              "2pre",
+              3946
+            ]
+          ],
+          "hidden_differences": 443408,
+          "token_differences": 4
+        },
+        {
+          "batch": 4,
+          "prompt": 511,
+          "width": 16,
+          "first_differences": [
+            [
+              "2ab",
+              1
+            ],
+            [
+              "2attn",
+              1013
+            ],
+            [
+              "2sumA",
+              143
+            ],
+            [
+              "2post",
+              137
+            ],
+            [
+              "2gate",
+              4235
+            ],
+            [
+              "2mlp",
+              5006
+            ],
+            [
+              "2out",
+              4519
+            ],
+            [
+              "3pre",
+              4525
+            ]
+          ],
+          "hidden_differences": 181092,
+          "token_differences": 1
+        },
+        {
+          "batch": 1,
+          "prompt": 511,
+          "width": 17,
+          "first_differences": [],
+          "hidden_differences": 0,
+          "token_differences": 0
+        },
+        {
+          "batch": 8,
+          "prompt": 511,
+          "width": 17,
+          "first_differences": [
+            [
+              "1ab",
+              1
+            ],
+            [
+              "1attn",
+              768
+            ],
+            [
+              "1sumA",
+              121
+            ],
+            [
+              "1post",
+              132
+            ],
+            [
+              "1gate",
+              3861
+            ],
+            [
+              "1mlp",
+              4648
+            ],
+            [
+              "1out",
+              3926
+            ],
+            [
+              "2pre",
+              3946
+            ]
+          ],
+          "hidden_differences": 478785,
+          "token_differences": 3
+        }
+      ]
+    },
+    {
+      "mode": "packed_ab48",
+      "results": [
+        {
+          "batch": 8,
+          "prompt": 511,
+          "width": 6,
+          "first_differences": [],
+          "hidden_differences": 0,
+          "token_differences": 0
+        },
+        {
+          "batch": 8,
+          "prompt": 511,
+          "width": 8,
+          "first_differences": [],
+          "hidden_differences": 0,
+          "token_differences": 0
+        },
+        {
+          "batch": 8,
+          "prompt": 511,
+          "width": 16,
+          "first_differences": [],
+          "hidden_differences": 0,
+          "token_differences": 0
+        },
+        {
+          "batch": 4,
+          "prompt": 511,
+          "width": 16,
+          "first_differences": [],
+          "hidden_differences": 0,
+          "token_differences": 0
+        },
+        {
+          "batch": 1,
+          "prompt": 511,
+          "width": 17,
+          "first_differences": [],
+          "hidden_differences": 0,
+          "token_differences": 0
+        },
+        {
+          "batch": 8,
+          "prompt": 511,
+          "width": 17,
+          "first_differences": [],
+          "hidden_differences": 0,
+          "token_differences": 0
+        }
+      ]
+    }
+  ]
+}

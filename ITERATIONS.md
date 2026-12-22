@@ -308,6 +308,22 @@ S3 吞吐增至 1.474 请求/s，但 60/64 仍低于原生 121/128 的正确率�
 
 在 0.1.7 基础上单独增加 `QWEN_GDN_FULL=1`，把 QKVZ 与 A/B 投影放进 GDN 解码内核。其 QKVZ 权重使用融合算子要求的 NZ 视图。[模型精度检查](results/0.1.7-full-parity.json)为五组各 10 轮，690/690 个位置一致。[S1～S5 首批平均每轮解码](results/0.1.7-full-profile.json)分别耗时 41.21、36.81、37.32、32.51、31.24 ms，仅 S2 略快。保留默认关闭，未用这个额外开关测正式 HTTP。
 
+## 0.1.8 · 宽验证包的 A/B 投影
+
+扩展验证宽度后发现另一处数值差异。使用 0.1.4 的预填充和解码设置，试验请求内后缀草稿。7、15、16 个草稿位分别有 4/283、11/286、9/277 个位置和同前缀单步首选不符。没有对这些失败配置测量正式吞吐。
+
+按顺序输入相同的已知 token，在每次重置后复查起始状态。TP4 的 GDN 每卡 A/B 权重为 BF16 `[24,5120]`。B8 × 16 个位置的对照中，第二层的 A/B 投影仅有 1 个元素发生变化，却使打包 W8A8 路径最终有 4 个位置的首选不同。修正仅把超过 48 行的这项验证投影按 48 行拆分，随后恢复批次和时间维度。GDN 卷积、递归、页表、拒绝与回滚仍按整个包处理。MTP5 在 B8 下刚好 48 行，不受影响。额外的完整 GDN 融合内核不走这项修正。
+
+[逐层对照摘要](results/0.1.8-width.json)使用 511 token 的前缀，分别检查 B8 × 6、8、16、17，B4 × 16 和 B1 × 17。仅改 A/B 投影后，打包路径这六组的最终隐藏状态和首选 token 与逐列计算完全相同。这个检查给定相同输入序列，不用实际草稿命中率代替精度。
+
+```bash
+export HCCL_DETERMINISTIC=strict QWEN_P2P_DECODE=1 QWEN_W8A8_PACKED=1
+export QWEN_MTP_PREFILL_KV=1 QWEN_MTP_INT8=1 QWEN_PACKED_PREFILL=1
+export QWEN_OVERLAP_MIN_TOKENS=4096
+torchrun --standalone --nproc-per-node=4 -m tests.width_parity \
+  --model "$MODEL" --inputs "$INPUTS"
+```
+
 ## 复现
 
 在仓库根目录加载 [README 中的修正算子](README.md)并设置 [INPUTS](BENCHMARK.md)。先执行逐 token 校验，再独立采集分阶段用时与算子跟踪。正式吞吐使用 [HTTP 压测](BENCHMARK.md)，测量期间禁用 profiler。

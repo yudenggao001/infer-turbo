@@ -278,6 +278,21 @@ class Delta:
         self.state = torch.empty((pages, heads, dk, dv), device=w.device, dtype=layout.ssm_dtype)
         self.full = prepare_full(self)
 
+    def project_ab(self, x, batch):
+        """Keep the narrow BF16 projection on the single-token reduction path."""
+        # On TP4 27B the [24,5120] matmul can change a rounded A or B at
+        # 64+ rows. Split just this projection. Convolution and state still
+        # consume the original, unbroken verification packets.
+        if (
+            batch.accepted is not None
+            and x.shape[0] * x.shape[1] > 48
+            and self.ab.weight.shape == (24, 5120)
+            and self.ab.weight.dtype == torch.bfloat16
+        ):
+            ab = torch.cat([self.ab(rows) for rows in x.flatten(0, 1).split(48)])
+            return ab.view(*x.shape[:2], -1)
+        return self.ab(x)
+
     def __call__(self, x, b):
         if b.fresh is not None:
             self.history.index_fill_(0, b.fresh, 0)
@@ -285,7 +300,7 @@ class Delta:
         if self.full is not None and not b.prefill and (b.accepted is not None or x.size(1) == 1):
             return self.output(self.full(x, b.pages, b.accepted))
         qkvz = self.proj(x)
-        a, beta = self.ab(x).chunk(2, -1)
+        a, beta = self.project_ab(x, b).chunk(2, -1)
         y = gdn(
             qkvz[..., : self.channels],
             qkvz[..., self.channels :],
