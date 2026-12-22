@@ -80,6 +80,15 @@ def number(x, fmt=".2f", unit=""):
     return "—" if x is None else format(x, fmt) + unit
 
 
+def throughput_ratio(value):
+    # Preserve the side of the 2x gate even for sub-millisecond margins.
+    if value is not None and value != 2 and f"{value:.3f}" == "2.000":
+        if f"{value:.6f}" == "2.000000":
+            return f"{value!r}×"
+        return f"{value:.6f}×"
+    return number(value, ".3f", "×")
+
+
 def report(data):
     lines = [
         "# HTTP 时延对照",
@@ -170,7 +179,7 @@ def report(data):
             cells = [
                 row["case"],
                 number(row["baseline_tok_s"]) + " → " + number(row["candidate_tok_s"]),
-                number(row["throughput_speedup"], ".3f", "×"),
+                throughput_ratio(row["throughput_speedup"]),
             ]
             for k in ("requests", "tokens_per_request", "quality_pct"):
                 fmt = "d" if k == "requests" else ".2f"

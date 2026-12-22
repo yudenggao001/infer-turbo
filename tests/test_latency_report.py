@@ -55,6 +55,14 @@ def test_reports(tmp_path):
     assert "8、4、8、8、1" in text
     assert text.count("| S2 | 8 | 100.00 | 8.00 | 8.00 | 8.00 | 8.00 |") == 1
     assert "100.00 → 175.00 | 1.750×" in text
+    for raw, label in (
+        (1.99995294468371, "1.999953×"),
+        (1.99999999, "1.99999999×"),
+        (2, "2.000×"),
+        (2.000047, "2.000047×"),
+    ):
+        rendered = report([dict(data[0], throughput_speedup=raw)])
+        assert f"100.00 → 175.00 | {label}" in rendered
     assert "-25.0%" in text and "50.0%" in text and "S1 |" not in text
     archive = tmp_path / "vllm-ascend-0.30.0-mtp5.json"
     frozen = json.loads(json.dumps(doc))
