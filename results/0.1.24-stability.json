@@ -1,0 +1,202 @@
+{
+  "versions": [
+    "0.1.21",
+    "0.1.22",
+    "0.1.23",
+    "0.1.24"
+  ],
+  "same_score_absolute_tolerance": 1e-09,
+  "cases": {
+    "S3": {
+      "requests": 64,
+      "identical_all_outputs": 39,
+      "same_score_all_versions": 63,
+      "vs_latest_equal_output": [
+        50,
+        46,
+        46,
+        64
+      ],
+      "score_pct": [
+        95.3125,
+        95.3125,
+        96.875,
+        95.3125
+      ],
+      "output_tokens": [
+        22826,
+        22596,
+        24442,
+        22668
+      ],
+      "score_by_round_counts": {
+        "0000": 2,
+        "0010": 1,
+        "1111": 61
+      }
+    },
+    "S4": {
+      "requests": 24,
+      "identical_all_outputs": 13,
+      "same_score_all_versions": 17,
+      "vs_latest_equal_output": [
+        16,
+        16,
+        19,
+        24
+      ],
+      "score_pct": [
+        58.69919094305979,
+        52.57590703181083,
+        50.785416440428335,
+        55.02050991684651
+      ],
+      "output_tokens": [
+        2592,
+        2601,
+        2653,
+        2607
+      ],
+      "tasks": {
+        "gov_report": {
+          "requests": 4,
+          "identical_all_outputs": 1,
+          "same_score_all_versions": 1,
+          "vs_latest_equal_output": [
+            2,
+            2,
+            3,
+            4
+          ],
+          "score_pct": [
+            16.144725490291478,
+            17.957653601745104,
+            16.16207847450277,
+            16.572639333011804
+          ],
+          "output_tokens": [
+            2048,
+            2048,
+            2048,
+            2048
+          ]
+        },
+        "hotpotqa": {
+          "requests": 4,
+          "identical_all_outputs": 4,
+          "same_score_all_versions": 4,
+          "vs_latest_equal_output": [
+            4,
+            4,
+            4,
+            4
+          ],
+          "score_pct": [
+            87.5,
+            87.5,
+            87.5,
+            87.5
+          ],
+          "output_tokens": [
+            33,
+            33,
+            33,
+            33
+          ]
+        },
+        "lcc": {
+          "requests": 4,
+          "identical_all_outputs": 1,
+          "same_score_all_versions": 2,
+          "vs_latest_equal_output": [
+            2,
+            1,
+            4,
+            4
+          ],
+          "score_pct": [
+            84.28571428571429,
+            45.733082706766915,
+            61.78571428571429,
+            61.78571428571429
+          ],
+          "output_tokens": [
+            256,
+            256,
+            256,
+            256
+          ]
+        },
+        "passage_count": {
+          "requests": 4,
+          "identical_all_outputs": 3,
+          "same_score_all_versions": 3,
+          "vs_latest_equal_output": [
+            3,
+            4,
+            3,
+            4
+          ],
+          "score_pct": [
+            25.0,
+            50.0,
+            25.0,
+            50.0
+          ],
+          "output_tokens": [
+            38,
+            38,
+            38,
+            38
+          ]
+        },
+        "qasper": {
+          "requests": 4,
+          "identical_all_outputs": 4,
+          "same_score_all_versions": 4,
+          "vs_latest_equal_output": [
+            4,
+            4,
+            4,
+            4
+          ],
+          "score_pct": [
+            39.26470588235294,
+            39.26470588235294,
+            39.26470588235294,
+            39.26470588235294
+          ],
+          "output_tokens": [
+            22,
+            22,
+            22,
+            22
+          ]
+        },
+        "trec": {
+          "requests": 4,
+          "identical_all_outputs": 0,
+          "same_score_all_versions": 3,
+          "vs_latest_equal_output": [
+            1,
+            1,
+            1,
+            4
+          ],
+          "score_pct": [
+            100.0,
+            75.0,
+            75.0,
+            75.0
+          ],
+          "output_tokens": [
+            195,
+            204,
+            256,
+            210
+          ]
+        }
+      }
+    }
+  }
+}

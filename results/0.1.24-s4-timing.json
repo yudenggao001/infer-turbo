@@ -1,0 +1,104 @@
+{
+  "versions": [
+    "0.1.23",
+    "0.1.24"
+  ],
+  "tasks": {
+    "qasper": [
+      {
+        "requests": 4,
+        "mean_ttft_ms": 1572.5451358594,
+        "n_multi": 4,
+        "mean_tpot_ms": 12.420926700967053,
+        "mean_last_ms": 1632.559780497104
+      },
+      {
+        "requests": 4,
+        "mean_ttft_ms": 1078.9539917604998,
+        "n_multi": 4,
+        "mean_tpot_ms": 9.389425470726565,
+        "mean_last_ms": 1123.365715960972
+      }
+    ],
+    "hotpotqa": [
+      {
+        "requests": 4,
+        "mean_ttft_ms": 2317.806772189215,
+        "n_multi": 4,
+        "mean_tpot_ms": 11.695093204939944,
+        "mean_last_ms": 2393.0757883936167
+      },
+      {
+        "requests": 4,
+        "mean_ttft_ms": 3398.900923668407,
+        "n_multi": 4,
+        "mean_tpot_ms": 12.274612824613643,
+        "mean_last_ms": 3480.5032218573615
+      }
+    ],
+    "gov_report": [
+      {
+        "requests": 4,
+        "mean_ttft_ms": 2614.094655145891,
+        "n_multi": 4,
+        "mean_tpot_ms": 22.772177232341903,
+        "mean_last_ms": 14250.677220872603
+      },
+      {
+        "requests": 4,
+        "mean_ttft_ms": 2555.1106325583532,
+        "n_multi": 4,
+        "mean_tpot_ms": 22.092126453169595,
+        "mean_last_ms": 13844.187250128016
+      }
+    ],
+    "trec": [
+      {
+        "requests": 4,
+        "mean_ttft_ms": 2852.019506273791,
+        "n_multi": 4,
+        "mean_tpot_ms": 71.85584064646963,
+        "mean_last_ms": 7378.9374670013785
+      },
+      {
+        "requests": 4,
+        "mean_ttft_ms": 3055.1427856553346,
+        "n_multi": 4,
+        "mean_tpot_ms": 80.32544540277448,
+        "mean_last_ms": 6718.512404593639
+      }
+    ],
+    "passage_count": [
+      {
+        "requests": 4,
+        "mean_ttft_ms": 3135.269959224388,
+        "n_multi": 4,
+        "mean_tpot_ms": 72.98034017965678,
+        "mean_last_ms": 3850.4131401423365
+      },
+      {
+        "requests": 4,
+        "mean_ttft_ms": 3543.220725026913,
+        "n_multi": 4,
+        "mean_tpot_ms": 77.63200953617812,
+        "mean_last_ms": 4346.651219762862
+      }
+    ],
+    "lcc": [
+      {
+        "requests": 4,
+        "mean_ttft_ms": 2871.84074241668,
+        "n_multi": 4,
+        "mean_tpot_ms": 49.10814243050972,
+        "mean_last_ms": 5965.653715538792
+      },
+      {
+        "requests": 4,
+        "mean_ttft_ms": 1471.3468151167035,
+        "n_multi": 4,
+        "mean_tpot_ms": 49.852904096792734,
+        "mean_last_ms": 4612.079773214646
+      }
+    ]
+  }
+}
