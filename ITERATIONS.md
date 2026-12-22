@@ -1554,6 +1554,131 @@ torchrun --standalone --nproc-per-node=4 -m qwen_engine serve \
 
 [配对分析](results/0.1.20-s4-delta.json)按同一输入比较 0.1.19 与 0.1.20。24 条中有 17 条输出序列完全相同。总输出 2,603 → 2,513 token，整轮 20.86 → 21.17 秒。增长最大的两条使全体平均 TPOT 增加 26.61 ms/token，另外 22 条合计抵消了 7.82 ms/token。其中一条从 64 个输出缩至 12 个，收到末 token 的时间由 12.26 秒降至 7.39 秒，但 TPOT 由 175.00 升至 504.62 ms/token。另一条两次都只输出 2 个 token，首末块间隔由 37.79 增至 346.78 ms。HTTP 时间戳无法单独确定两者的设备等待原因。
 
+## 0.1.21 · 变长预填充与服务启动
+
+### 对照和筛选
+
+候选使用 0.1.20 相同的模型、910B4 TP4、BF16 激活和 SSM 精度。所有同步回放都单独进行。时间包含调度和显式同步，不能作为正式 HTTP 成绩。先用原版服务配置确定变化来自预填充还是解码，再用完整的 HTTP 轮次验证吞吐及延迟。
+
+**S5 草稿窗口**　将 0.1.20 的 S5 设置传入 `tests.rollout_ab --case S5 --kv-tokens 98304 --drafts 98304/8192 98304/12288 65536/4096 98304/4096`。[5 次回放](results/0.1.21-draft.json)均完成 8 条请求，2,400 个位置完全相同。不同窗口只作用于单层 MTP 草稿塔。扩大窗口后解码次数和用时均增加，缩小词表则需要更多解码轮次。沿用 98,304 词表、4,096 窗口。
+
+| 词表 | 窗口 | 解码轮次 | 预填充 s | 解码 s | 总计 s |
+|---:|---:|---:|---:|---:|---:|
+| 98,304 | 4,096 | 374 | 10.177 | 10.630 | 20.844 |
+| 98,304 | 8,192 | 376 | 9.865 | 10.849 | 20.751 |
+| 98,304 | 12,288 | 378 | 9.883 | 10.909 | 20.829 |
+| 65,536 | 4,096 | 383 | 9.822 | 10.687 | 20.546 |
+| 98,304 | 4,096 | 374 | 9.826 | 10.580 | 20.444 |
+
+**S4 调度**　[按相同顺序回放 24 条请求](results/0.1.21-s4-slices.json)。六组都输出 2,564 个 token，得分 56.71。启用独立通信组并沿用 16,384 窗口，未分块时用时 21.429 秒，启用 6,912 步长时为 22.614 秒。关闭独立通信组，6,912 步长用时 20.628 秒。首尾两次对照未启用这两项，用时分别为 21.271 和 20.703 秒。此处从两次对照来看，单独启用步长的收益不稳定。
+
+**GDN 输出对齐**　在 TP4 分片预填充中，部分变长片段只有最后 1～3 行需要补齐。使用 `QWEN_RS_GDN_PAD=1` 时，以原矩阵乘形状将 BF16 结果直接写入较大输出区，再复制最后一行。量化投影和无需补齐的片段沿用原路径。用 `tests.gdn_pad_ab --mtp 7 --repeat 3` 在 0.1.20 S4 配置下测试 64 层，两个路径均保留下投影补齐。[交替计时](results/0.1.21-gdn-pad.json)中单请求消除 48 次整段拼接，预填充中位数 1,130.03 → 1,126.89 ms。混合输入消除 96 次整段拼接，1,152.69 → 1,129.46 ms。两组预填充、接续的隐藏值和首选均逐位一致。
+
+**未启用的候选**　[MTP 全连接输入投影](results/0.1.21-fc.json)比较 TP2 和 TP4、1×1、4×1、4×8，六个控制组均通过，但所有分片候选都有数值差异。[GDN 预填充内核](results/0.1.21-gdn.json)调整执行时机后，7 组形状的生成状态相同，部分混合组变快，8,192、10,240 等长组没有明显改善。独立的跨卡归约实验在首次自定义核验证时触发 507035 设备异常，原因尚未确定，未继续执行或计入收益。
+
+**草稿与查找**　[S5 独立对照](results/0.1.21-lookup.json)用 `tests.rollout_ab --case S5 --lookup 8/8/25/0 12/12/25/0 16/16/25/0 12/0/25/8 12/12/25/4`。在候选前后都运行 0.1.20 的 12/0/25/0 设置。七组 2,400 个位置均相同。12/12/25/4 将解码调用从 374 次降到 349 次，但扩大了验证范围，实际解码 11.11 秒，比末次对照 10.52 秒更慢。另一个独立实验在 MTP 第三步后决定是否继续到七步。[按草稿置信度提前停止](results/0.1.21-draft-gate.json)最多节省 1.00% 解码时间，仍需额外的图和控制。均未选入正式配置。
+
+[S4 草稿](results/0.1.21-s4-draft.json)固定首轮优先门槛为 1。运行 `tests.prefill_stream_ab --case S4 --plans 20480/16384/1/0/0 --drafts 7/2048 7/4096 7/8192 5/4096 4/2048 3/2048 7/2048`。七步窗口从 2,048 增到 8,192，24 条输出均与对照相同，解码从对照末轮的 176 次、5.528 秒降至 163 次、5.288 秒。平均 TPOT 由 58.68 上升至 81.38 ms/token，其中其他预填充派发占用的时间由 44.96 升至 66.53 ms/token。正式配置保留原草稿窗口。
+
+### S4 服务端等待
+
+用 0.1.20 的 S4 参数去掉短图，将服务入口替换为 `torchrun --standalone --nproc-per-node=4 -m tests.http_stalls serve`，单独运行一轮。rank 0 从首次发出 token 计到最后一次，分开记录该请求已就绪时其他请求的预填充和本请求参与的解码派发，未增加设备同步。每类时长按该请求的输出长度减一折算后等权平均。[诊断轮次](results/0.1.21-stalls.json)客户端平均 TPOT 71.91 ms/token。服务端统计略有差异，可能来自 HTTP 传输、线程排队和计时位置。各项均为主机时间，未对异步硬件开销做归因。
+
+| 输出长度 | 请求 | 等过其他预填充 | 服务端 TPOT | 其中预填充 | 解码 | 其余 |
+|---|---:|---:|---:|---:|---:|---:|
+| 全部 | 24 | 15 | 71.84 | 54.98 | 13.32 | 3.55 |
+| 2～8 | 10 | 2 | 66.72 | 39.83 | 18.98 | 7.91 |
+| ≥9 | 14 | 13 | 75.50 | 65.79 | 9.28 | 0.43 |
+
+**三段预填充**　当单条或打包输入长度在 `QWEN_RS_THREE_MIN` 与 29,952 之间时，按总长度的三分之一、三分之二找切点。优先使用相距不超过 128 个 token 的请求边界。落在请求内则相对该请求开头对齐到 128 个 token。三段仍按时间顺序更新状态，TP 归约顺序不变。数值上分段会影响中间状态的舍入，输出不保证与原切分逐位置相同。设置 `QWEN_DECODE_BURST` 可以在预填充完成后先执行指定轮数的解码。
+
+[S4 同步对照](results/0.1.21-mixed.json)启用 GDN 直接写入。下表列出首尾对照和部分候选。固定分块 20,480、窗口 16,384。独立组表示在第二个通信组上执行 AllGather。步长均为 0。
+
+| 三段门槛 | 独立组 | 优先解码轮数 | 预填充 s | 解码 s | 整轮 s | 输出 token | 得分 | 平均 TPOT |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| 关闭，首轮对照 | 否 | 0 | 15.745 | 5.653 | 21.439 | 2,564 | 56.71 | 60.85 |
+| 12,288 | 是 | 2 | 14.372 | 6.243 | 20.653 | 2,653 | 59.15 | 52.21 |
+| 12,288 | 否 | 2 | 13.912 | 6.052 | 20.000 | 2,653 | 59.15 | 51.50 |
+| 关闭 | 否 | 2 | 14.263 | 5.948 | 20.247 | 2,545 | 63.02 | 54.70 |
+| 关闭，尾轮对照 | 否 | 0 | 15.010 | 5.487 | 20.533 | 2,564 | 56.71 | 58.62 |
+
+[S2 首 16 条对照](results/0.1.21-s2-block.json)在 0.1.20 配置下比较步长 6,912、7,680、7,040 和按三等分切分。再次使用 6,912 的末轮对照 29.39 秒，快于三等分的 29.53 秒。三个变体各只有 4/16 条与对照输出完全一致。保留 6,912 固定步长。
+
+[再按不同门槛和优先轮数回放](results/0.1.21-s4-schedule.json)。在 12,288、两轮下，首尾两次输出相同，吞吐为 125.26 和 132.28 token/s。换成一轮和零轮，分别为 129.15 和 128.46 token/s，两组都输出 2,645 个 token。9,216、两轮在这次对比中平均 TPOT 最低，42.46 ms/token，得分 63.32。12,288、两轮在两次独立测试中均有超过 132 token/s 的结果，正式 HTTP 选择这个组合。单次同步回放不能代替 HTTP 复验。
+
+[S5 单请求的步长](results/0.1.21-s5-block.json)比较 0.1.20 的 6,912 与三种替代切分。首尾两次对照分别用时 21.574 和 20.657 秒。7,680、7,040 和按三等分切分分别用时 24.647、23.849 和 22.455 秒，八条输出均与对照不同。解码从 374 次增加到 502、481、436 次。正式配置保留 6,912。
+
+### 启动和首轮预热
+
+`QWEN_GC_STARTUP=collect` 在图捕获后、启动服务前执行一次 Python 循环垃圾回收，不改变服务期间的回收策略。默认关闭。[S5 单独诊断](results/0.1.21-gc.json)用 GC 回调累计每个 rank 的停顿时长。开关两组分别与 0.1.20 的 8 条正式输出全部一致。启动回收用时 138.87～141.91 ms。预热请求中最慢 rank 的 GC 累计时间从 403.24 降至 0.90 ms。两边正式预填充都没有观察到整代回收，正式请求 TTFT 均值 1,246.30 和 1,243.58 ms。计时本身可能影响回收时机，预热请求已排除。另一次尝试冻结对象失败，未纳入版本。
+
+### 0.1.21 启动设置
+
+五个服务使用提交 `530d983` 的推理路径。CPU 测试 670 项通过，另跳过 6 项。每组在正式 HTTP 测量前运行逐步校验。先按[预填充门控](kernels/gate16)、[双输出投影](kernels/qkv17)、[小批量门控](kernels/gate18)、[残差分片](kernels/p2p19)、[量化残差](kernels/p2p20)、[2048 行投影](kernels/tail20)的说明编译扩展并将对应目录加入 `PYTHONPATH`，其中 tail20 的 overlay 放在 gate16 和 qkv17 之前。分别在干净的 shell 中加载[修正算子](README.md)，设置 `MODEL`、`PROFILE`。各场景独立启动服务。S3 沿用短图，S4 单独调整变长请求的预填充和调度。按[压测说明](BENCHMARK.md)为每个场景分别预热，正式轮前重置缓存。
+
+```bash
+export HCCL_DETERMINISTIC=strict QWEN_OVERLAP_MIN_TOKENS=4096 QWEN_PACKED_PREFILL=1
+export QWEN_MTP_PREFILL_KV=1 QWEN_MTP_INT8=1 QWEN_P2P_DECODE=1 QWEN_W8A8_PACKED=1
+export QWEN_MTP_P2P=1 QWEN_MTP_TAIL=1 QWEN_GRAPH_INPUTS=1 QWEN_AB_DIRECT=1
+export QWEN_PREFILL_QUANT=1 QWEN_LOCAL_CONTROL=1 QWEN_GRAPH_CHAIN=1 QWEN_BF16_NZ=1
+export QWEN_FLAT_TOP1=1 QWEN_DRAFT_INDEX=1 QWEN_GDN_FRESH=1 QWEN_QK_ROPE=decode
+export QWEN_FIA_ROWS=20 QWEN_HEAD_ALIGN=1 QWEN_FIA_STEP=2 QWEN_GATE16=div QWEN_QKV17=1
+export QWEN_P2P20_MODE=mul.mul127.fp32.raw QWEN_GC_STARTUP=collect
+case "$PROFILE" in
+  S1)
+    export QWEN_MTP_STEPS=2 QWEN_P2P_QUANT=0 QWEN_LOOKUP_WINDOW=96
+    export QWEN_PREFILL_FIXED_TILE=8192 QWEN_RESIDUAL_ROWS=32,48,64,80,96,112,128
+    export QWEN_PACKED_RESIDUAL_ROWS=32,64,96,128
+    slots=8 chunk=8192 kv=147456 width=15 ;;
+  S2)
+    export QWEN_MTP_VOCAB=98304 QWEN_P2P_PREFILL=1 QWEN_MTP_WINDOW=4096
+    export QWEN_PREFILL_BALANCE=1 QWEN_OVERLAP_TILE=1 QWEN_GDN_GROUP_TOKENS=10240
+    export QWEN_MTP_TRIM=1 QWEN_RS_PREFILL=1 QWEN_DECODE_FIRST_MIN_TOKENS=4096
+    export QWEN_RS_GATE_PAD=1 QWEN_GATE18=17 QWEN_RS_WINDOW=10240 QWEN_RS_PARALLEL=1
+    export QWEN_RS_ORDER=wave QWEN_MTP_STEPS=7 QWEN_LOOKUP_EXPAND=1
+    export QWEN_LOOKUP_EXPAND_BATCH=4 QWEN_LOOKUP_EXPAND_PERCENT=50 QWEN_LOOKUP_WINDOW=96
+    export QWEN_LOOKUP_DIRECT=12 QWEN_LOOKUP_ROW=12
+    export QWEN_RESIDUAL_ROWS=8,16,24,32,40,48,56,64,96,128
+    export QWEN_PACKED_RESIDUAL_ROWS=8,16,24,32,64,96,128 QWEN_GATE16_2048=19
+    export QWEN_QKV17_2048=40 QWEN_RS_DOWN_PAD=1 QWEN_RS_SLICE=6912
+    slots=4 chunk=20480 kv=147456 width=31 ;;
+  S3)
+    export QWEN_MTP_VOCAB=98304 QWEN_P2P_PREFILL=1 QWEN_MTP_WINDOW=2048
+    export QWEN_PREFILL_BALANCE=1 QWEN_OVERLAP_TILE=1 QWEN_GDN_GROUP_TOKENS=10240
+    export QWEN_MTP_TRIM=1 QWEN_RS_PREFILL=1 QWEN_SHORT_RANGE=48-159
+    export QWEN_DECODE_FIRST_MIN_TOKENS=4096 QWEN_RS_GATE_PAD=1 QWEN_GATE18=17
+    export QWEN_RS_WINDOW=16384 QWEN_RS_ORDER=stagger
+    export QWEN_RESIDUAL_ROWS=8,16,24,32,40,48,56,64,96,128
+    export QWEN_PACKED_RESIDUAL_ROWS=8,16,24,32,64 QWEN_GATE16_2048=19 QWEN_QKV17_2048=40
+    export QWEN_RS_DOWN_PAD=1
+    slots=8 chunk=20480 kv=196608 width=7 ;;
+  S4)
+    export QWEN_MTP_VOCAB=98304 QWEN_P2P_PREFILL=1 QWEN_MTP_WINDOW=2048
+    export QWEN_PREFILL_BALANCE=1 QWEN_OVERLAP_TILE=1 QWEN_GDN_GROUP_TOKENS=10240
+    export QWEN_MTP_TRIM=1 QWEN_RS_PREFILL=1 QWEN_RS_GDN_PAD=1 QWEN_RS_THREE_MIN=12288
+    export QWEN_DECODE_BURST=2 QWEN_DECODE_FIRST_MIN_TOKENS=1 QWEN_RS_GATE_PAD=1
+    export QWEN_GATE18=17 QWEN_RS_WINDOW=16384 QWEN_RS_ORDER=wave
+    export QWEN_RESIDUAL_ROWS=8,16,24,32,40,48,56,64,96,128
+    export QWEN_PACKED_RESIDUAL_ROWS=8,16,24,32,64 QWEN_GATE16_2048=19 QWEN_QKV17_2048=40
+    export QWEN_RS_DOWN_PAD=1
+    slots=8 chunk=20480 kv=196608 width=7 ;;
+  S5)
+    export QWEN_MTP_VOCAB=98304 QWEN_P2P_PREFILL=1 QWEN_MTP_WINDOW=4096 QWEN_MTP_TRIM=1
+    export QWEN_MTP_STEPS=7 QWEN_LOOKUP_EXPAND=1 QWEN_LOOKUP_EXPAND_BATCH=2
+    export QWEN_LOOKUP_EXPAND_PERCENT=25 QWEN_LOOKUP_WINDOW=96 QWEN_LOOKUP_DIRECT=12
+    export QWEN_RS_PREFILL=1 QWEN_RS_WINDOW=16384 QWEN_RS_ORDER=stagger QWEN_RS_PARALLEL=1
+    export QWEN_GATE18=17 QWEN_RS_GATE_PAD=1 QWEN_RESIDUAL_ROWS=8,16,32,64
+    export QWEN_PACKED_RESIDUAL_ROWS=8,16,32,64 QWEN_GATE16_2048=19 QWEN_QKV17_2048=40
+    export QWEN_RS_DOWN_PAD=1 QWEN_RS_SLICE=6912
+    slots=2 chunk=20480 kv=98304 width=31 ;;
+  *) exit 2 ;;
+esac
+torchrun --standalone --nproc-per-node=4 -m qwen_engine serve \
+  --model "$MODEL" --name qwen36 --port 8031 --slots "$slots" --max-length 75808 \
+  --chunk "$chunk" --kv-tokens "$kv" --mtp "$width" --ssm bf16 \
+  --gdn infer_ops --graph-batches $(seq "$slots")
+```
+
 ## 复现
 
 在仓库根目录加载 [README 中的修正算子](README.md)并设置 [INPUTS](BENCHMARK.md)。先执行逐 token 校验，再独立采集分阶段用时与算子跟踪。正式吞吐使用 [HTTP 压测](BENCHMARK.md)，测量期间禁用 profiler。

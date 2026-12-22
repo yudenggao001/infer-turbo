@@ -1,0 +1,1659 @@
+[
+  {
+    "reference": "nz",
+    "transport": "HCCL",
+    "world": 4
+  },
+  {
+    "check": "ND_clone_NZ_roundtrip",
+    "storage": {
+      "nd": {
+        "assembled_bad": 0,
+        "assembled_max_abs": 0.0,
+        "device_reject": false,
+        "flag_disagreement": false,
+        "local_bad": 0,
+        "local_max_abs": 0.0,
+        "loopback_bad": 0,
+        "loopback_max_abs": 0.0
+      },
+      "nz": {
+        "assembled_bad": 0,
+        "assembled_max_abs": 0.0,
+        "device_reject": false,
+        "flag_disagreement": false,
+        "local_bad": 0,
+        "local_max_abs": 0.0,
+        "loopback_bad": 0,
+        "loopback_max_abs": 0.0
+      }
+    },
+    "tp": 4
+  },
+  {
+    "controls": {
+      "ND_vs_NZ": {
+        "assembled_bad": 0,
+        "assembled_max_abs": 0.0,
+        "device_reject": false,
+        "flag_disagreement": false,
+        "local_bad": 0,
+        "local_max_abs": 0.0,
+        "loopback_bad": 0,
+        "loopback_max_abs": 0.0
+      },
+      "onehot": {
+        "assembled_bad": 0,
+        "assembled_max_abs": 0.0,
+        "device_reject": false,
+        "flag_disagreement": false,
+        "local_bad": 0,
+        "local_max_abs": 0.0,
+        "loopback_bad": 0,
+        "loopback_max_abs": 0.0
+      },
+      "reference_wire": {
+        "assembled_bad": 0,
+        "assembled_max_abs": 0.0,
+        "device_reject": false,
+        "flag_disagreement": false,
+        "local_bad": 0,
+        "local_max_abs": 0.0,
+        "loopback_bad": 0,
+        "loopback_max_abs": 0.0
+      },
+      "repeat": {
+        "assembled_bad": 0,
+        "assembled_max_abs": 0.0,
+        "device_reject": false,
+        "flag_disagreement": false,
+        "local_bad": 0,
+        "local_max_abs": 0.0,
+        "loopback_bad": 0,
+        "loopback_max_abs": 0.0
+      }
+    },
+    "sample": "onehot",
+    "shape": "1x1",
+    "tp": 4,
+    "variants": {
+      "nd": {
+        "assembled_bad": 0,
+        "assembled_max_abs": 0.0,
+        "device_reject": false,
+        "flag_disagreement": false,
+        "local_bad": 0,
+        "local_max_abs": 0.0,
+        "loopback_bad": 0,
+        "loopback_max_abs": 0.0
+      },
+      "nz": {
+        "assembled_bad": 0,
+        "assembled_max_abs": 0.0,
+        "device_reject": false,
+        "flag_disagreement": false,
+        "local_bad": 0,
+        "local_max_abs": 0.0,
+        "loopback_bad": 0,
+        "loopback_max_abs": 0.0
+      },
+      "nz_flat": {
+        "assembled_bad": 0,
+        "assembled_max_abs": 0.0,
+        "device_reject": false,
+        "flag_disagreement": false,
+        "local_bad": 0,
+        "local_max_abs": 0.0,
+        "loopback_bad": 0,
+        "loopback_max_abs": 0.0
+      },
+      "nz_m16": {
+        "assembled_bad": 0,
+        "assembled_max_abs": 0.0,
+        "device_reject": false,
+        "flag_disagreement": false,
+        "local_bad": 0,
+        "local_max_abs": 0.0,
+        "loopback_bad": 0,
+        "loopback_max_abs": 0.0
+      },
+      "nz_m32": {
+        "assembled_bad": 0,
+        "assembled_max_abs": 0.0,
+        "device_reject": false,
+        "flag_disagreement": false,
+        "local_bad": 0,
+        "local_max_abs": 0.0,
+        "loopback_bad": 0,
+        "loopback_max_abs": 0.0
+      },
+      "nz_m64": {
+        "assembled_bad": 0,
+        "assembled_max_abs": 0.0,
+        "device_reject": false,
+        "flag_disagreement": false,
+        "local_bad": 0,
+        "local_max_abs": 0.0,
+        "loopback_bad": 0,
+        "loopback_max_abs": 0.0
+      },
+      "nz_m8": {
+        "assembled_bad": 0,
+        "assembled_max_abs": 0.0,
+        "device_reject": false,
+        "flag_disagreement": false,
+        "local_bad": 0,
+        "local_max_abs": 0.0,
+        "loopback_bad": 0,
+        "loopback_max_abs": 0.0
+      },
+      "nz_n1536": {
+        "assembled_bad": 0,
+        "assembled_max_abs": 0.0,
+        "device_reject": false,
+        "flag_disagreement": false,
+        "local_bad": 0,
+        "local_max_abs": 0.0,
+        "loopback_bad": 0,
+        "loopback_max_abs": 0.0
+      },
+      "nz_n2048": {
+        "assembled_bad": 0,
+        "assembled_max_abs": 0.0,
+        "device_reject": false,
+        "flag_disagreement": false,
+        "local_bad": 0,
+        "local_max_abs": 0.0,
+        "loopback_bad": 0,
+        "loopback_max_abs": 0.0
+      },
+      "nz_n2560": {
+        "assembled_bad": 0,
+        "assembled_max_abs": 0.0,
+        "device_reject": false,
+        "flag_disagreement": false,
+        "local_bad": 0,
+        "local_max_abs": 0.0,
+        "loopback_bad": 0,
+        "loopback_max_abs": 0.0
+      },
+      "nz_n3072": {
+        "assembled_bad": 0,
+        "assembled_max_abs": 0.0,
+        "device_reject": false,
+        "flag_disagreement": false,
+        "local_bad": 0,
+        "local_max_abs": 0.0,
+        "loopback_bad": 0,
+        "loopback_max_abs": 0.0
+      }
+    }
+  },
+  {
+    "controls": {
+      "ND_vs_NZ": {
+        "assembled_bad": 0,
+        "assembled_max_abs": 0.0,
+        "device_reject": false,
+        "flag_disagreement": false,
+        "local_bad": 0,
+        "local_max_abs": 0.0,
+        "loopback_bad": 0,
+        "loopback_max_abs": 0.0
+      },
+      "reference_wire": {
+        "assembled_bad": 0,
+        "assembled_max_abs": 0.0,
+        "device_reject": false,
+        "flag_disagreement": false,
+        "local_bad": 0,
+        "local_max_abs": 0.0,
+        "loopback_bad": 0,
+        "loopback_max_abs": 0.0
+      },
+      "repeat": {
+        "assembled_bad": 0,
+        "assembled_max_abs": 0.0,
+        "device_reject": false,
+        "flag_disagreement": false,
+        "local_bad": 0,
+        "local_max_abs": 0.0,
+        "loopback_bad": 0,
+        "loopback_max_abs": 0.0
+      }
+    },
+    "sample": 1,
+    "shape": "1x1",
+    "tp": 4,
+    "variants": {
+      "nd": {
+        "assembled_bad": 1,
+        "assembled_max_abs": 0.0009765625,
+        "device_reject": true,
+        "flag_disagreement": false,
+        "local_bad": 1,
+        "local_max_abs": 0.0009765625,
+        "loopback_bad": 0,
+        "loopback_max_abs": 0.0
+      },
+      "nz": {
+        "assembled_bad": 1,
+        "assembled_max_abs": 0.0009765625,
+        "device_reject": true,
+        "flag_disagreement": false,
+        "local_bad": 1,
+        "local_max_abs": 0.0009765625,
+        "loopback_bad": 0,
+        "loopback_max_abs": 0.0
+      },
+      "nz_flat": {
+        "assembled_bad": 1,
+        "assembled_max_abs": 0.0009765625,
+        "device_reject": true,
+        "flag_disagreement": false,
+        "local_bad": 1,
+        "local_max_abs": 0.0009765625,
+        "loopback_bad": 0,
+        "loopback_max_abs": 0.0
+      },
+      "nz_m16": {
+        "assembled_bad": 2,
+        "assembled_max_abs": 0.0009765625,
+        "device_reject": true,
+        "flag_disagreement": false,
+        "local_bad": 2,
+        "local_max_abs": 0.0009765625,
+        "loopback_bad": 0,
+        "loopback_max_abs": 0.0
+      },
+      "nz_m32": {
+        "assembled_bad": 1,
+        "assembled_max_abs": 0.0009765625,
+        "device_reject": true,
+        "flag_disagreement": false,
+        "local_bad": 1,
+        "local_max_abs": 0.0009765625,
+        "loopback_bad": 0,
+        "loopback_max_abs": 0.0
+      },
+      "nz_m64": {
+        "assembled_bad": 1,
+        "assembled_max_abs": 0.0009765625,
+        "device_reject": true,
+        "flag_disagreement": false,
+        "local_bad": 1,
+        "local_max_abs": 0.0009765625,
+        "loopback_bad": 0,
+        "loopback_max_abs": 0.0
+      },
+      "nz_m8": {
+        "assembled_bad": 1,
+        "assembled_max_abs": 0.0009765625,
+        "device_reject": true,
+        "flag_disagreement": false,
+        "local_bad": 1,
+        "local_max_abs": 0.0009765625,
+        "loopback_bad": 0,
+        "loopback_max_abs": 0.0
+      },
+      "nz_n1536": {
+        "assembled_bad": 1,
+        "assembled_max_abs": 3.0517578125e-05,
+        "device_reject": true,
+        "flag_disagreement": false,
+        "local_bad": 1,
+        "local_max_abs": 3.0517578125e-05,
+        "loopback_bad": 0,
+        "loopback_max_abs": 0.0
+      },
+      "nz_n2048": {
+        "assembled_bad": 2,
+        "assembled_max_abs": 0.0009765625,
+        "device_reject": true,
+        "flag_disagreement": false,
+        "local_bad": 2,
+        "local_max_abs": 0.0009765625,
+        "loopback_bad": 0,
+        "loopback_max_abs": 0.0
+      },
+      "nz_n2560": {
+        "assembled_bad": 2,
+        "assembled_max_abs": 0.0009765625,
+        "device_reject": true,
+        "flag_disagreement": false,
+        "local_bad": 2,
+        "local_max_abs": 0.0009765625,
+        "loopback_bad": 0,
+        "loopback_max_abs": 0.0
+      },
+      "nz_n3072": {
+        "assembled_bad": 2,
+        "assembled_max_abs": 0.0009765625,
+        "device_reject": true,
+        "flag_disagreement": false,
+        "local_bad": 2,
+        "local_max_abs": 0.0009765625,
+        "loopback_bad": 0,
+        "loopback_max_abs": 0.0
+      }
+    }
+  },
+  {
+    "controls_pass": true,
+    "exact": [],
+    "shape": "1x1",
+    "tp": 4
+  },
+  {
+    "controls": {
+      "ND_vs_NZ": {
+        "assembled_bad": 0,
+        "assembled_max_abs": 0.0,
+        "device_reject": false,
+        "flag_disagreement": false,
+        "local_bad": 0,
+        "local_max_abs": 0.0,
+        "loopback_bad": 0,
+        "loopback_max_abs": 0.0
+      },
+      "onehot": {
+        "assembled_bad": 0,
+        "assembled_max_abs": 0.0,
+        "device_reject": false,
+        "flag_disagreement": false,
+        "local_bad": 0,
+        "local_max_abs": 0.0,
+        "loopback_bad": 0,
+        "loopback_max_abs": 0.0
+      },
+      "reference_wire": {
+        "assembled_bad": 0,
+        "assembled_max_abs": 0.0,
+        "device_reject": false,
+        "flag_disagreement": false,
+        "local_bad": 0,
+        "local_max_abs": 0.0,
+        "loopback_bad": 0,
+        "loopback_max_abs": 0.0
+      },
+      "repeat": {
+        "assembled_bad": 0,
+        "assembled_max_abs": 0.0,
+        "device_reject": false,
+        "flag_disagreement": false,
+        "local_bad": 0,
+        "local_max_abs": 0.0,
+        "loopback_bad": 0,
+        "loopback_max_abs": 0.0
+      }
+    },
+    "sample": "onehot",
+    "shape": "4x1",
+    "tp": 4,
+    "variants": {
+      "nd": {
+        "assembled_bad": 0,
+        "assembled_max_abs": 0.0,
+        "device_reject": false,
+        "flag_disagreement": false,
+        "local_bad": 0,
+        "local_max_abs": 0.0,
+        "loopback_bad": 0,
+        "loopback_max_abs": 0.0
+      },
+      "nz": {
+        "assembled_bad": 0,
+        "assembled_max_abs": 0.0,
+        "device_reject": false,
+        "flag_disagreement": false,
+        "local_bad": 0,
+        "local_max_abs": 0.0,
+        "loopback_bad": 0,
+        "loopback_max_abs": 0.0
+      },
+      "nz_flat": {
+        "assembled_bad": 0,
+        "assembled_max_abs": 0.0,
+        "device_reject": false,
+        "flag_disagreement": false,
+        "local_bad": 0,
+        "local_max_abs": 0.0,
+        "loopback_bad": 0,
+        "loopback_max_abs": 0.0
+      },
+      "nz_m16": {
+        "assembled_bad": 0,
+        "assembled_max_abs": 0.0,
+        "device_reject": false,
+        "flag_disagreement": false,
+        "local_bad": 0,
+        "local_max_abs": 0.0,
+        "loopback_bad": 0,
+        "loopback_max_abs": 0.0
+      },
+      "nz_m32": {
+        "assembled_bad": 0,
+        "assembled_max_abs": 0.0,
+        "device_reject": false,
+        "flag_disagreement": false,
+        "local_bad": 0,
+        "local_max_abs": 0.0,
+        "loopback_bad": 0,
+        "loopback_max_abs": 0.0
+      },
+      "nz_m64": {
+        "assembled_bad": 0,
+        "assembled_max_abs": 0.0,
+        "device_reject": false,
+        "flag_disagreement": false,
+        "local_bad": 0,
+        "local_max_abs": 0.0,
+        "loopback_bad": 0,
+        "loopback_max_abs": 0.0
+      },
+      "nz_m8": {
+        "assembled_bad": 0,
+        "assembled_max_abs": 0.0,
+        "device_reject": false,
+        "flag_disagreement": false,
+        "local_bad": 0,
+        "local_max_abs": 0.0,
+        "loopback_bad": 0,
+        "loopback_max_abs": 0.0
+      },
+      "nz_n1536": {
+        "assembled_bad": 0,
+        "assembled_max_abs": 0.0,
+        "device_reject": false,
+        "flag_disagreement": false,
+        "local_bad": 0,
+        "local_max_abs": 0.0,
+        "loopback_bad": 0,
+        "loopback_max_abs": 0.0
+      },
+      "nz_n2048": {
+        "assembled_bad": 0,
+        "assembled_max_abs": 0.0,
+        "device_reject": false,
+        "flag_disagreement": false,
+        "local_bad": 0,
+        "local_max_abs": 0.0,
+        "loopback_bad": 0,
+        "loopback_max_abs": 0.0
+      },
+      "nz_n2560": {
+        "assembled_bad": 0,
+        "assembled_max_abs": 0.0,
+        "device_reject": false,
+        "flag_disagreement": false,
+        "local_bad": 0,
+        "local_max_abs": 0.0,
+        "loopback_bad": 0,
+        "loopback_max_abs": 0.0
+      },
+      "nz_n3072": {
+        "assembled_bad": 0,
+        "assembled_max_abs": 0.0,
+        "device_reject": false,
+        "flag_disagreement": false,
+        "local_bad": 0,
+        "local_max_abs": 0.0,
+        "loopback_bad": 0,
+        "loopback_max_abs": 0.0
+      }
+    }
+  },
+  {
+    "controls": {
+      "ND_vs_NZ": {
+        "assembled_bad": 0,
+        "assembled_max_abs": 0.0,
+        "device_reject": false,
+        "flag_disagreement": false,
+        "local_bad": 0,
+        "local_max_abs": 0.0,
+        "loopback_bad": 0,
+        "loopback_max_abs": 0.0
+      },
+      "reference_wire": {
+        "assembled_bad": 0,
+        "assembled_max_abs": 0.0,
+        "device_reject": false,
+        "flag_disagreement": false,
+        "local_bad": 0,
+        "local_max_abs": 0.0,
+        "loopback_bad": 0,
+        "loopback_max_abs": 0.0
+      },
+      "repeat": {
+        "assembled_bad": 0,
+        "assembled_max_abs": 0.0,
+        "device_reject": false,
+        "flag_disagreement": false,
+        "local_bad": 0,
+        "local_max_abs": 0.0,
+        "loopback_bad": 0,
+        "loopback_max_abs": 0.0
+      }
+    },
+    "sample": 1,
+    "shape": "4x1",
+    "tp": 4,
+    "variants": {
+      "nd": {
+        "assembled_bad": 7,
+        "assembled_max_abs": 0.00390625,
+        "device_reject": true,
+        "flag_disagreement": false,
+        "local_bad": 7,
+        "local_max_abs": 0.00390625,
+        "loopback_bad": 0,
+        "loopback_max_abs": 0.0
+      },
+      "nz": {
+        "assembled_bad": 7,
+        "assembled_max_abs": 0.00390625,
+        "device_reject": true,
+        "flag_disagreement": false,
+        "local_bad": 7,
+        "local_max_abs": 0.00390625,
+        "loopback_bad": 0,
+        "loopback_max_abs": 0.0
+      },
+      "nz_flat": {
+        "assembled_bad": 7,
+        "assembled_max_abs": 0.00390625,
+        "device_reject": true,
+        "flag_disagreement": false,
+        "local_bad": 7,
+        "local_max_abs": 0.00390625,
+        "loopback_bad": 0,
+        "loopback_max_abs": 0.0
+      },
+      "nz_m16": {
+        "assembled_bad": 11,
+        "assembled_max_abs": 0.00390625,
+        "device_reject": true,
+        "flag_disagreement": false,
+        "local_bad": 11,
+        "local_max_abs": 0.00390625,
+        "loopback_bad": 0,
+        "loopback_max_abs": 0.0
+      },
+      "nz_m32": {
+        "assembled_bad": 8,
+        "assembled_max_abs": 0.00048828125,
+        "device_reject": true,
+        "flag_disagreement": false,
+        "local_bad": 8,
+        "local_max_abs": 0.00048828125,
+        "loopback_bad": 0,
+        "loopback_max_abs": 0.0
+      },
+      "nz_m64": {
+        "assembled_bad": 8,
+        "assembled_max_abs": 0.00048828125,
+        "device_reject": true,
+        "flag_disagreement": false,
+        "local_bad": 8,
+        "local_max_abs": 0.00048828125,
+        "loopback_bad": 0,
+        "loopback_max_abs": 0.0
+      },
+      "nz_m8": {
+        "assembled_bad": 7,
+        "assembled_max_abs": 0.00390625,
+        "device_reject": true,
+        "flag_disagreement": false,
+        "local_bad": 7,
+        "local_max_abs": 0.00390625,
+        "loopback_bad": 0,
+        "loopback_max_abs": 0.0
+      },
+      "nz_n1536": {
+        "assembled_bad": 6,
+        "assembled_max_abs": 0.00390625,
+        "device_reject": true,
+        "flag_disagreement": false,
+        "local_bad": 6,
+        "local_max_abs": 0.00390625,
+        "loopback_bad": 0,
+        "loopback_max_abs": 0.0
+      },
+      "nz_n2048": {
+        "assembled_bad": 7,
+        "assembled_max_abs": 0.001953125,
+        "device_reject": true,
+        "flag_disagreement": false,
+        "local_bad": 7,
+        "local_max_abs": 0.001953125,
+        "loopback_bad": 0,
+        "loopback_max_abs": 0.0
+      },
+      "nz_n2560": {
+        "assembled_bad": 12,
+        "assembled_max_abs": 0.0625,
+        "device_reject": true,
+        "flag_disagreement": false,
+        "local_bad": 12,
+        "local_max_abs": 0.0625,
+        "loopback_bad": 0,
+        "loopback_max_abs": 0.0
+      },
+      "nz_n3072": {
+        "assembled_bad": 7,
+        "assembled_max_abs": 0.001953125,
+        "device_reject": true,
+        "flag_disagreement": false,
+        "local_bad": 7,
+        "local_max_abs": 0.001953125,
+        "loopback_bad": 0,
+        "loopback_max_abs": 0.0
+      }
+    }
+  },
+  {
+    "controls_pass": true,
+    "exact": [],
+    "shape": "4x1",
+    "tp": 4
+  },
+  {
+    "controls": {
+      "ND_vs_NZ": {
+        "assembled_bad": 0,
+        "assembled_max_abs": 0.0,
+        "device_reject": false,
+        "flag_disagreement": false,
+        "local_bad": 0,
+        "local_max_abs": 0.0,
+        "loopback_bad": 0,
+        "loopback_max_abs": 0.0
+      },
+      "onehot": {
+        "assembled_bad": 0,
+        "assembled_max_abs": 0.0,
+        "device_reject": false,
+        "flag_disagreement": false,
+        "local_bad": 0,
+        "local_max_abs": 0.0,
+        "loopback_bad": 0,
+        "loopback_max_abs": 0.0
+      },
+      "reference_wire": {
+        "assembled_bad": 0,
+        "assembled_max_abs": 0.0,
+        "device_reject": false,
+        "flag_disagreement": false,
+        "local_bad": 0,
+        "local_max_abs": 0.0,
+        "loopback_bad": 0,
+        "loopback_max_abs": 0.0
+      },
+      "repeat": {
+        "assembled_bad": 0,
+        "assembled_max_abs": 0.0,
+        "device_reject": false,
+        "flag_disagreement": false,
+        "local_bad": 0,
+        "local_max_abs": 0.0,
+        "loopback_bad": 0,
+        "loopback_max_abs": 0.0
+      }
+    },
+    "sample": "onehot",
+    "shape": "4x8",
+    "tp": 4,
+    "variants": {
+      "nd": {
+        "assembled_bad": 0,
+        "assembled_max_abs": 0.0,
+        "device_reject": false,
+        "flag_disagreement": false,
+        "local_bad": 0,
+        "local_max_abs": 0.0,
+        "loopback_bad": 0,
+        "loopback_max_abs": 0.0
+      },
+      "nz": {
+        "assembled_bad": 0,
+        "assembled_max_abs": 0.0,
+        "device_reject": false,
+        "flag_disagreement": false,
+        "local_bad": 0,
+        "local_max_abs": 0.0,
+        "loopback_bad": 0,
+        "loopback_max_abs": 0.0
+      },
+      "nz_flat": {
+        "assembled_bad": 0,
+        "assembled_max_abs": 0.0,
+        "device_reject": false,
+        "flag_disagreement": false,
+        "local_bad": 0,
+        "local_max_abs": 0.0,
+        "loopback_bad": 0,
+        "loopback_max_abs": 0.0
+      },
+      "nz_m64": {
+        "assembled_bad": 0,
+        "assembled_max_abs": 0.0,
+        "device_reject": false,
+        "flag_disagreement": false,
+        "local_bad": 0,
+        "local_max_abs": 0.0,
+        "loopback_bad": 0,
+        "loopback_max_abs": 0.0
+      },
+      "nz_n1536": {
+        "assembled_bad": 0,
+        "assembled_max_abs": 0.0,
+        "device_reject": false,
+        "flag_disagreement": false,
+        "local_bad": 0,
+        "local_max_abs": 0.0,
+        "loopback_bad": 0,
+        "loopback_max_abs": 0.0
+      },
+      "nz_n2048": {
+        "assembled_bad": 0,
+        "assembled_max_abs": 0.0,
+        "device_reject": false,
+        "flag_disagreement": false,
+        "local_bad": 0,
+        "local_max_abs": 0.0,
+        "loopback_bad": 0,
+        "loopback_max_abs": 0.0
+      },
+      "nz_n2560": {
+        "assembled_bad": 0,
+        "assembled_max_abs": 0.0,
+        "device_reject": false,
+        "flag_disagreement": false,
+        "local_bad": 0,
+        "local_max_abs": 0.0,
+        "loopback_bad": 0,
+        "loopback_max_abs": 0.0
+      },
+      "nz_n3072": {
+        "assembled_bad": 0,
+        "assembled_max_abs": 0.0,
+        "device_reject": false,
+        "flag_disagreement": false,
+        "local_bad": 0,
+        "local_max_abs": 0.0,
+        "loopback_bad": 0,
+        "loopback_max_abs": 0.0
+      }
+    }
+  },
+  {
+    "controls": {
+      "ND_vs_NZ": {
+        "assembled_bad": 0,
+        "assembled_max_abs": 0.0,
+        "device_reject": false,
+        "flag_disagreement": false,
+        "local_bad": 0,
+        "local_max_abs": 0.0,
+        "loopback_bad": 0,
+        "loopback_max_abs": 0.0
+      },
+      "reference_wire": {
+        "assembled_bad": 0,
+        "assembled_max_abs": 0.0,
+        "device_reject": false,
+        "flag_disagreement": false,
+        "local_bad": 0,
+        "local_max_abs": 0.0,
+        "loopback_bad": 0,
+        "loopback_max_abs": 0.0
+      },
+      "repeat": {
+        "assembled_bad": 0,
+        "assembled_max_abs": 0.0,
+        "device_reject": false,
+        "flag_disagreement": false,
+        "local_bad": 0,
+        "local_max_abs": 0.0,
+        "loopback_bad": 0,
+        "loopback_max_abs": 0.0
+      }
+    },
+    "sample": 1,
+    "shape": "4x8",
+    "tp": 4,
+    "variants": {
+      "nd": {
+        "assembled_bad": 48,
+        "assembled_max_abs": 0.015625,
+        "device_reject": true,
+        "flag_disagreement": false,
+        "local_bad": 48,
+        "local_max_abs": 0.015625,
+        "loopback_bad": 0,
+        "loopback_max_abs": 0.0
+      },
+      "nz": {
+        "assembled_bad": 48,
+        "assembled_max_abs": 0.015625,
+        "device_reject": true,
+        "flag_disagreement": false,
+        "local_bad": 48,
+        "local_max_abs": 0.015625,
+        "loopback_bad": 0,
+        "loopback_max_abs": 0.0
+      },
+      "nz_flat": {
+        "assembled_bad": 48,
+        "assembled_max_abs": 0.015625,
+        "device_reject": true,
+        "flag_disagreement": false,
+        "local_bad": 48,
+        "local_max_abs": 0.015625,
+        "loopback_bad": 0,
+        "loopback_max_abs": 0.0
+      },
+      "nz_m64": {
+        "assembled_bad": 48,
+        "assembled_max_abs": 0.015625,
+        "device_reject": true,
+        "flag_disagreement": false,
+        "local_bad": 48,
+        "local_max_abs": 0.015625,
+        "loopback_bad": 0,
+        "loopback_max_abs": 0.0
+      },
+      "nz_n1536": {
+        "assembled_bad": 62,
+        "assembled_max_abs": 0.015625,
+        "device_reject": true,
+        "flag_disagreement": false,
+        "local_bad": 62,
+        "local_max_abs": 0.015625,
+        "loopback_bad": 0,
+        "loopback_max_abs": 0.0
+      },
+      "nz_n2048": {
+        "assembled_bad": 53,
+        "assembled_max_abs": 0.015625,
+        "device_reject": true,
+        "flag_disagreement": false,
+        "local_bad": 53,
+        "local_max_abs": 0.015625,
+        "loopback_bad": 0,
+        "loopback_max_abs": 0.0
+      },
+      "nz_n2560": {
+        "assembled_bad": 65,
+        "assembled_max_abs": 0.015625,
+        "device_reject": true,
+        "flag_disagreement": false,
+        "local_bad": 65,
+        "local_max_abs": 0.015625,
+        "loopback_bad": 0,
+        "loopback_max_abs": 0.0
+      },
+      "nz_n3072": {
+        "assembled_bad": 57,
+        "assembled_max_abs": 0.015625,
+        "device_reject": true,
+        "flag_disagreement": false,
+        "local_bad": 57,
+        "local_max_abs": 0.015625,
+        "loopback_bad": 0,
+        "loopback_max_abs": 0.0
+      }
+    }
+  },
+  {
+    "controls_pass": true,
+    "exact": [],
+    "shape": "4x8",
+    "tp": 4
+  },
+  {
+    "check": "ND_clone_NZ_roundtrip",
+    "storage": {
+      "nd": {
+        "assembled_bad": 0,
+        "assembled_max_abs": 0.0,
+        "device_reject": false,
+        "flag_disagreement": false,
+        "local_bad": 0,
+        "local_max_abs": 0.0,
+        "loopback_bad": 0,
+        "loopback_max_abs": 0.0
+      },
+      "nz": {
+        "assembled_bad": 0,
+        "assembled_max_abs": 0.0,
+        "device_reject": false,
+        "flag_disagreement": false,
+        "local_bad": 0,
+        "local_max_abs": 0.0,
+        "loopback_bad": 0,
+        "loopback_max_abs": 0.0
+      }
+    },
+    "tp": 2
+  },
+  {
+    "controls": {
+      "ND_vs_NZ": {
+        "assembled_bad": 0,
+        "assembled_max_abs": 0.0,
+        "device_reject": false,
+        "flag_disagreement": false,
+        "local_bad": 0,
+        "local_max_abs": 0.0,
+        "loopback_bad": 0,
+        "loopback_max_abs": 0.0
+      },
+      "onehot": {
+        "assembled_bad": 0,
+        "assembled_max_abs": 0.0,
+        "device_reject": false,
+        "flag_disagreement": false,
+        "local_bad": 0,
+        "local_max_abs": 0.0,
+        "loopback_bad": 0,
+        "loopback_max_abs": 0.0
+      },
+      "reference_wire": {
+        "assembled_bad": 0,
+        "assembled_max_abs": 0.0,
+        "device_reject": false,
+        "flag_disagreement": false,
+        "local_bad": 0,
+        "local_max_abs": 0.0,
+        "loopback_bad": 0,
+        "loopback_max_abs": 0.0
+      },
+      "repeat": {
+        "assembled_bad": 0,
+        "assembled_max_abs": 0.0,
+        "device_reject": false,
+        "flag_disagreement": false,
+        "local_bad": 0,
+        "local_max_abs": 0.0,
+        "loopback_bad": 0,
+        "loopback_max_abs": 0.0
+      }
+    },
+    "sample": "onehot",
+    "shape": "1x1",
+    "tp": 2,
+    "variants": {
+      "nd": {
+        "assembled_bad": 0,
+        "assembled_max_abs": 0.0,
+        "device_reject": false,
+        "flag_disagreement": false,
+        "local_bad": 0,
+        "local_max_abs": 0.0,
+        "loopback_bad": 0,
+        "loopback_max_abs": 0.0
+      },
+      "nz": {
+        "assembled_bad": 0,
+        "assembled_max_abs": 0.0,
+        "device_reject": false,
+        "flag_disagreement": false,
+        "local_bad": 0,
+        "local_max_abs": 0.0,
+        "loopback_bad": 0,
+        "loopback_max_abs": 0.0
+      },
+      "nz_flat": {
+        "assembled_bad": 0,
+        "assembled_max_abs": 0.0,
+        "device_reject": false,
+        "flag_disagreement": false,
+        "local_bad": 0,
+        "local_max_abs": 0.0,
+        "loopback_bad": 0,
+        "loopback_max_abs": 0.0
+      },
+      "nz_m16": {
+        "assembled_bad": 0,
+        "assembled_max_abs": 0.0,
+        "device_reject": false,
+        "flag_disagreement": false,
+        "local_bad": 0,
+        "local_max_abs": 0.0,
+        "loopback_bad": 0,
+        "loopback_max_abs": 0.0
+      },
+      "nz_m32": {
+        "assembled_bad": 0,
+        "assembled_max_abs": 0.0,
+        "device_reject": false,
+        "flag_disagreement": false,
+        "local_bad": 0,
+        "local_max_abs": 0.0,
+        "loopback_bad": 0,
+        "loopback_max_abs": 0.0
+      },
+      "nz_m64": {
+        "assembled_bad": 0,
+        "assembled_max_abs": 0.0,
+        "device_reject": false,
+        "flag_disagreement": false,
+        "local_bad": 0,
+        "local_max_abs": 0.0,
+        "loopback_bad": 0,
+        "loopback_max_abs": 0.0
+      },
+      "nz_m8": {
+        "assembled_bad": 0,
+        "assembled_max_abs": 0.0,
+        "device_reject": false,
+        "flag_disagreement": false,
+        "local_bad": 0,
+        "local_max_abs": 0.0,
+        "loopback_bad": 0,
+        "loopback_max_abs": 0.0
+      },
+      "nz_n3072": {
+        "assembled_bad": 0,
+        "assembled_max_abs": 0.0,
+        "device_reject": false,
+        "flag_disagreement": false,
+        "local_bad": 0,
+        "local_max_abs": 0.0,
+        "loopback_bad": 0,
+        "loopback_max_abs": 0.0
+      }
+    }
+  },
+  {
+    "controls": {
+      "ND_vs_NZ": {
+        "assembled_bad": 0,
+        "assembled_max_abs": 0.0,
+        "device_reject": false,
+        "flag_disagreement": false,
+        "local_bad": 0,
+        "local_max_abs": 0.0,
+        "loopback_bad": 0,
+        "loopback_max_abs": 0.0
+      },
+      "reference_wire": {
+        "assembled_bad": 0,
+        "assembled_max_abs": 0.0,
+        "device_reject": false,
+        "flag_disagreement": false,
+        "local_bad": 0,
+        "local_max_abs": 0.0,
+        "loopback_bad": 0,
+        "loopback_max_abs": 0.0
+      },
+      "repeat": {
+        "assembled_bad": 0,
+        "assembled_max_abs": 0.0,
+        "device_reject": false,
+        "flag_disagreement": false,
+        "local_bad": 0,
+        "local_max_abs": 0.0,
+        "loopback_bad": 0,
+        "loopback_max_abs": 0.0
+      }
+    },
+    "sample": 1,
+    "shape": "1x1",
+    "tp": 2,
+    "variants": {
+      "nd": {
+        "assembled_bad": 3,
+        "assembled_max_abs": 0.0009765625,
+        "device_reject": true,
+        "flag_disagreement": false,
+        "local_bad": 3,
+        "local_max_abs": 0.0009765625,
+        "loopback_bad": 0,
+        "loopback_max_abs": 0.0
+      },
+      "nz": {
+        "assembled_bad": 3,
+        "assembled_max_abs": 0.0009765625,
+        "device_reject": true,
+        "flag_disagreement": false,
+        "local_bad": 3,
+        "local_max_abs": 0.0009765625,
+        "loopback_bad": 0,
+        "loopback_max_abs": 0.0
+      },
+      "nz_flat": {
+        "assembled_bad": 3,
+        "assembled_max_abs": 0.0009765625,
+        "device_reject": true,
+        "flag_disagreement": false,
+        "local_bad": 3,
+        "local_max_abs": 0.0009765625,
+        "loopback_bad": 0,
+        "loopback_max_abs": 0.0
+      },
+      "nz_m16": {
+        "assembled_bad": 2,
+        "assembled_max_abs": 0.0009765625,
+        "device_reject": true,
+        "flag_disagreement": false,
+        "local_bad": 2,
+        "local_max_abs": 0.0009765625,
+        "loopback_bad": 0,
+        "loopback_max_abs": 0.0
+      },
+      "nz_m32": {
+        "assembled_bad": 2,
+        "assembled_max_abs": 0.0009765625,
+        "device_reject": true,
+        "flag_disagreement": false,
+        "local_bad": 2,
+        "local_max_abs": 0.0009765625,
+        "loopback_bad": 0,
+        "loopback_max_abs": 0.0
+      },
+      "nz_m64": {
+        "assembled_bad": 2,
+        "assembled_max_abs": 0.0009765625,
+        "device_reject": true,
+        "flag_disagreement": false,
+        "local_bad": 2,
+        "local_max_abs": 0.0009765625,
+        "loopback_bad": 0,
+        "loopback_max_abs": 0.0
+      },
+      "nz_m8": {
+        "assembled_bad": 3,
+        "assembled_max_abs": 0.0009765625,
+        "device_reject": true,
+        "flag_disagreement": false,
+        "local_bad": 3,
+        "local_max_abs": 0.0009765625,
+        "loopback_bad": 0,
+        "loopback_max_abs": 0.0
+      },
+      "nz_n3072": {
+        "assembled_bad": 2,
+        "assembled_max_abs": 0.0009765625,
+        "device_reject": true,
+        "flag_disagreement": false,
+        "local_bad": 2,
+        "local_max_abs": 0.0009765625,
+        "loopback_bad": 0,
+        "loopback_max_abs": 0.0
+      }
+    }
+  },
+  {
+    "controls_pass": true,
+    "exact": [],
+    "shape": "1x1",
+    "tp": 2
+  },
+  {
+    "controls": {
+      "ND_vs_NZ": {
+        "assembled_bad": 0,
+        "assembled_max_abs": 0.0,
+        "device_reject": false,
+        "flag_disagreement": false,
+        "local_bad": 0,
+        "local_max_abs": 0.0,
+        "loopback_bad": 0,
+        "loopback_max_abs": 0.0
+      },
+      "onehot": {
+        "assembled_bad": 0,
+        "assembled_max_abs": 0.0,
+        "device_reject": false,
+        "flag_disagreement": false,
+        "local_bad": 0,
+        "local_max_abs": 0.0,
+        "loopback_bad": 0,
+        "loopback_max_abs": 0.0
+      },
+      "reference_wire": {
+        "assembled_bad": 0,
+        "assembled_max_abs": 0.0,
+        "device_reject": false,
+        "flag_disagreement": false,
+        "local_bad": 0,
+        "local_max_abs": 0.0,
+        "loopback_bad": 0,
+        "loopback_max_abs": 0.0
+      },
+      "repeat": {
+        "assembled_bad": 0,
+        "assembled_max_abs": 0.0,
+        "device_reject": false,
+        "flag_disagreement": false,
+        "local_bad": 0,
+        "local_max_abs": 0.0,
+        "loopback_bad": 0,
+        "loopback_max_abs": 0.0
+      }
+    },
+    "sample": "onehot",
+    "shape": "4x1",
+    "tp": 2,
+    "variants": {
+      "nd": {
+        "assembled_bad": 0,
+        "assembled_max_abs": 0.0,
+        "device_reject": false,
+        "flag_disagreement": false,
+        "local_bad": 0,
+        "local_max_abs": 0.0,
+        "loopback_bad": 0,
+        "loopback_max_abs": 0.0
+      },
+      "nz": {
+        "assembled_bad": 0,
+        "assembled_max_abs": 0.0,
+        "device_reject": false,
+        "flag_disagreement": false,
+        "local_bad": 0,
+        "local_max_abs": 0.0,
+        "loopback_bad": 0,
+        "loopback_max_abs": 0.0
+      },
+      "nz_flat": {
+        "assembled_bad": 0,
+        "assembled_max_abs": 0.0,
+        "device_reject": false,
+        "flag_disagreement": false,
+        "local_bad": 0,
+        "local_max_abs": 0.0,
+        "loopback_bad": 0,
+        "loopback_max_abs": 0.0
+      },
+      "nz_m16": {
+        "assembled_bad": 0,
+        "assembled_max_abs": 0.0,
+        "device_reject": false,
+        "flag_disagreement": false,
+        "local_bad": 0,
+        "local_max_abs": 0.0,
+        "loopback_bad": 0,
+        "loopback_max_abs": 0.0
+      },
+      "nz_m32": {
+        "assembled_bad": 0,
+        "assembled_max_abs": 0.0,
+        "device_reject": false,
+        "flag_disagreement": false,
+        "local_bad": 0,
+        "local_max_abs": 0.0,
+        "loopback_bad": 0,
+        "loopback_max_abs": 0.0
+      },
+      "nz_m64": {
+        "assembled_bad": 0,
+        "assembled_max_abs": 0.0,
+        "device_reject": false,
+        "flag_disagreement": false,
+        "local_bad": 0,
+        "local_max_abs": 0.0,
+        "loopback_bad": 0,
+        "loopback_max_abs": 0.0
+      },
+      "nz_m8": {
+        "assembled_bad": 0,
+        "assembled_max_abs": 0.0,
+        "device_reject": false,
+        "flag_disagreement": false,
+        "local_bad": 0,
+        "local_max_abs": 0.0,
+        "loopback_bad": 0,
+        "loopback_max_abs": 0.0
+      },
+      "nz_n3072": {
+        "assembled_bad": 0,
+        "assembled_max_abs": 0.0,
+        "device_reject": false,
+        "flag_disagreement": false,
+        "local_bad": 0,
+        "local_max_abs": 0.0,
+        "loopback_bad": 0,
+        "loopback_max_abs": 0.0
+      }
+    }
+  },
+  {
+    "controls": {
+      "ND_vs_NZ": {
+        "assembled_bad": 0,
+        "assembled_max_abs": 0.0,
+        "device_reject": false,
+        "flag_disagreement": false,
+        "local_bad": 0,
+        "local_max_abs": 0.0,
+        "loopback_bad": 0,
+        "loopback_max_abs": 0.0
+      },
+      "reference_wire": {
+        "assembled_bad": 0,
+        "assembled_max_abs": 0.0,
+        "device_reject": false,
+        "flag_disagreement": false,
+        "local_bad": 0,
+        "local_max_abs": 0.0,
+        "loopback_bad": 0,
+        "loopback_max_abs": 0.0
+      },
+      "repeat": {
+        "assembled_bad": 0,
+        "assembled_max_abs": 0.0,
+        "device_reject": false,
+        "flag_disagreement": false,
+        "local_bad": 0,
+        "local_max_abs": 0.0,
+        "loopback_bad": 0,
+        "loopback_max_abs": 0.0
+      }
+    },
+    "sample": 1,
+    "shape": "4x1",
+    "tp": 2,
+    "variants": {
+      "nd": {
+        "assembled_bad": 13,
+        "assembled_max_abs": 0.0625,
+        "device_reject": true,
+        "flag_disagreement": false,
+        "local_bad": 13,
+        "local_max_abs": 0.0625,
+        "loopback_bad": 0,
+        "loopback_max_abs": 0.0
+      },
+      "nz": {
+        "assembled_bad": 13,
+        "assembled_max_abs": 0.0625,
+        "device_reject": true,
+        "flag_disagreement": false,
+        "local_bad": 13,
+        "local_max_abs": 0.0625,
+        "loopback_bad": 0,
+        "loopback_max_abs": 0.0
+      },
+      "nz_flat": {
+        "assembled_bad": 13,
+        "assembled_max_abs": 0.0625,
+        "device_reject": true,
+        "flag_disagreement": false,
+        "local_bad": 13,
+        "local_max_abs": 0.0625,
+        "loopback_bad": 0,
+        "loopback_max_abs": 0.0
+      },
+      "nz_m16": {
+        "assembled_bad": 11,
+        "assembled_max_abs": 0.00390625,
+        "device_reject": true,
+        "flag_disagreement": false,
+        "local_bad": 11,
+        "local_max_abs": 0.00390625,
+        "loopback_bad": 0,
+        "loopback_max_abs": 0.0
+      },
+      "nz_m32": {
+        "assembled_bad": 13,
+        "assembled_max_abs": 0.00390625,
+        "device_reject": true,
+        "flag_disagreement": false,
+        "local_bad": 13,
+        "local_max_abs": 0.00390625,
+        "loopback_bad": 0,
+        "loopback_max_abs": 0.0
+      },
+      "nz_m64": {
+        "assembled_bad": 13,
+        "assembled_max_abs": 0.00390625,
+        "device_reject": true,
+        "flag_disagreement": false,
+        "local_bad": 13,
+        "local_max_abs": 0.00390625,
+        "loopback_bad": 0,
+        "loopback_max_abs": 0.0
+      },
+      "nz_m8": {
+        "assembled_bad": 13,
+        "assembled_max_abs": 0.0625,
+        "device_reject": true,
+        "flag_disagreement": false,
+        "local_bad": 13,
+        "local_max_abs": 0.0625,
+        "loopback_bad": 0,
+        "loopback_max_abs": 0.0
+      },
+      "nz_n3072": {
+        "assembled_bad": 8,
+        "assembled_max_abs": 0.00390625,
+        "device_reject": true,
+        "flag_disagreement": false,
+        "local_bad": 8,
+        "local_max_abs": 0.00390625,
+        "loopback_bad": 0,
+        "loopback_max_abs": 0.0
+      }
+    }
+  },
+  {
+    "controls_pass": true,
+    "exact": [],
+    "shape": "4x1",
+    "tp": 2
+  },
+  {
+    "controls": {
+      "ND_vs_NZ": {
+        "assembled_bad": 0,
+        "assembled_max_abs": 0.0,
+        "device_reject": false,
+        "flag_disagreement": false,
+        "local_bad": 0,
+        "local_max_abs": 0.0,
+        "loopback_bad": 0,
+        "loopback_max_abs": 0.0
+      },
+      "onehot": {
+        "assembled_bad": 0,
+        "assembled_max_abs": 0.0,
+        "device_reject": false,
+        "flag_disagreement": false,
+        "local_bad": 0,
+        "local_max_abs": 0.0,
+        "loopback_bad": 0,
+        "loopback_max_abs": 0.0
+      },
+      "reference_wire": {
+        "assembled_bad": 0,
+        "assembled_max_abs": 0.0,
+        "device_reject": false,
+        "flag_disagreement": false,
+        "local_bad": 0,
+        "local_max_abs": 0.0,
+        "loopback_bad": 0,
+        "loopback_max_abs": 0.0
+      },
+      "repeat": {
+        "assembled_bad": 0,
+        "assembled_max_abs": 0.0,
+        "device_reject": false,
+        "flag_disagreement": false,
+        "local_bad": 0,
+        "local_max_abs": 0.0,
+        "loopback_bad": 0,
+        "loopback_max_abs": 0.0
+      }
+    },
+    "sample": "onehot",
+    "shape": "4x8",
+    "tp": 2,
+    "variants": {
+      "nd": {
+        "assembled_bad": 0,
+        "assembled_max_abs": 0.0,
+        "device_reject": false,
+        "flag_disagreement": false,
+        "local_bad": 0,
+        "local_max_abs": 0.0,
+        "loopback_bad": 0,
+        "loopback_max_abs": 0.0
+      },
+      "nz": {
+        "assembled_bad": 0,
+        "assembled_max_abs": 0.0,
+        "device_reject": false,
+        "flag_disagreement": false,
+        "local_bad": 0,
+        "local_max_abs": 0.0,
+        "loopback_bad": 0,
+        "loopback_max_abs": 0.0
+      },
+      "nz_flat": {
+        "assembled_bad": 0,
+        "assembled_max_abs": 0.0,
+        "device_reject": false,
+        "flag_disagreement": false,
+        "local_bad": 0,
+        "local_max_abs": 0.0,
+        "loopback_bad": 0,
+        "loopback_max_abs": 0.0
+      },
+      "nz_m64": {
+        "assembled_bad": 0,
+        "assembled_max_abs": 0.0,
+        "device_reject": false,
+        "flag_disagreement": false,
+        "local_bad": 0,
+        "local_max_abs": 0.0,
+        "loopback_bad": 0,
+        "loopback_max_abs": 0.0
+      },
+      "nz_n3072": {
+        "assembled_bad": 0,
+        "assembled_max_abs": 0.0,
+        "device_reject": false,
+        "flag_disagreement": false,
+        "local_bad": 0,
+        "local_max_abs": 0.0,
+        "loopback_bad": 0,
+        "loopback_max_abs": 0.0
+      }
+    }
+  },
+  {
+    "controls": {
+      "ND_vs_NZ": {
+        "assembled_bad": 0,
+        "assembled_max_abs": 0.0,
+        "device_reject": false,
+        "flag_disagreement": false,
+        "local_bad": 0,
+        "local_max_abs": 0.0,
+        "loopback_bad": 0,
+        "loopback_max_abs": 0.0
+      },
+      "reference_wire": {
+        "assembled_bad": 0,
+        "assembled_max_abs": 0.0,
+        "device_reject": false,
+        "flag_disagreement": false,
+        "local_bad": 0,
+        "local_max_abs": 0.0,
+        "loopback_bad": 0,
+        "loopback_max_abs": 0.0
+      },
+      "repeat": {
+        "assembled_bad": 0,
+        "assembled_max_abs": 0.0,
+        "device_reject": false,
+        "flag_disagreement": false,
+        "local_bad": 0,
+        "local_max_abs": 0.0,
+        "loopback_bad": 0,
+        "loopback_max_abs": 0.0
+      }
+    },
+    "sample": 1,
+    "shape": "4x8",
+    "tp": 2,
+    "variants": {
+      "nd": {
+        "assembled_bad": 60,
+        "assembled_max_abs": 0.015625,
+        "device_reject": true,
+        "flag_disagreement": false,
+        "local_bad": 60,
+        "local_max_abs": 0.015625,
+        "loopback_bad": 0,
+        "loopback_max_abs": 0.0
+      },
+      "nz": {
+        "assembled_bad": 60,
+        "assembled_max_abs": 0.015625,
+        "device_reject": true,
+        "flag_disagreement": false,
+        "local_bad": 60,
+        "local_max_abs": 0.015625,
+        "loopback_bad": 0,
+        "loopback_max_abs": 0.0
+      },
+      "nz_flat": {
+        "assembled_bad": 60,
+        "assembled_max_abs": 0.015625,
+        "device_reject": true,
+        "flag_disagreement": false,
+        "local_bad": 60,
+        "local_max_abs": 0.015625,
+        "loopback_bad": 0,
+        "loopback_max_abs": 0.0
+      },
+      "nz_m64": {
+        "assembled_bad": 60,
+        "assembled_max_abs": 0.015625,
+        "device_reject": true,
+        "flag_disagreement": false,
+        "local_bad": 60,
+        "local_max_abs": 0.015625,
+        "loopback_bad": 0,
+        "loopback_max_abs": 0.0
+      },
+      "nz_n3072": {
+        "assembled_bad": 54,
+        "assembled_max_abs": 0.015625,
+        "device_reject": true,
+        "flag_disagreement": false,
+        "local_bad": 54,
+        "local_max_abs": 0.015625,
+        "loopback_bad": 0,
+        "loopback_max_abs": 0.0
+      }
+    }
+  },
+  {
+    "controls_pass": true,
+    "exact": [],
+    "shape": "4x8",
+    "tp": 2
+  },
+  {
+    "enabled": false,
+    "every_shape_has_exact_candidate": false,
+    "exact_by_shape": {
+      "2": {
+        "1x1": [],
+        "4x1": [],
+        "4x8": []
+      },
+      "4": {
+        "1x1": [],
+        "4x1": [],
+        "4x8": []
+      }
+    }
+  }
+]
