@@ -60,6 +60,7 @@ class Window:
             "decode_host_ms": round(sum(e["host_ms"] for e in decodes), 3),
             "decode_calls_by_batch": dict(Counter(e["batch"] for e in decodes)),
             "refill_decodes": sum(e.get("refill_action") == "hold" for e in decodes),
+            "full_refill_decodes": sum(e.get("refill_action") == "full" for e in decodes),
             "pair_reorders": sum(e.get("refill_action") == "pair" for e in prefills),
             "prefill_shapes_sha256": hashlib.sha256(json.dumps(shapes).encode()).hexdigest(),
         }
@@ -175,9 +176,11 @@ class TracedScheduler(Scheduler):
     def _refill(self, waiting, remaining, decoding):
         # Record the decision, not eligibility. Both phases of a swapped
         # step may see the same label. Count only its affected dispatch.
+        head = self.live[waiting[0]] if waiting else None
+        previous = head.full_waits if head is not None else 0
         selected = super()._refill(waiting, remaining, decoding)
         if waiting and not selected:
-            self.refill_action = "hold"
+            self.refill_action = "full" if head.full_waits > previous else "hold"
         elif selected != waiting:
             self.refill_action = "pair"
         return selected

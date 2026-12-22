@@ -217,6 +217,20 @@ def settings(mode):
     return {"QWEN_PREFILL_REFILL": str(hold), "QWEN_PREFILL_PAIR": str(pair)}
 
 
+def joined_modes(full_rounds):
+    base = {
+        **settings("hold"),
+        "QWEN_COALESCE_ORDER": "tier",
+        "QWEN_REFILL_ORDER": "tier",
+        "QWEN_JOIN_DECODE": "1",
+        "QWEN_DECODE_BURST": "1",
+        "QWEN_DECODE_FIRST_ROUNDS": "2",
+        "QWEN_BURST_MAX_TOKENS": "64",
+        "QWEN_REFILL_FULL_ROUNDS": "0",
+    }
+    return {"joined": base, "full": {**base, "QWEN_REFILL_FULL_ROUNDS": str(full_rounds)}}
+
+
 def counts(timeline):
     dec = Counter(x for x in timeline if isinstance(x, int))
     shapes = [(False, x) for x in timeline if isinstance(x, tuple)]
@@ -235,16 +249,19 @@ def main():
     for name in ("inputs", "http", "trace"):
         p.add_argument("--" + name, type=Path, required=True)
     p.add_argument("--flows", type=Path)
+    p.add_argument("--joined", action="store_true", help="Use the 0.1.27 S4 control")
+    p.add_argument("--full-rounds", type=int, choices=range(1, 13), default=10)
     p.add_argument("--lag", type=int, choices=(0, 1), nargs="+", default=[1])
     args = p.parse_args()
     flows = []
+    modes = joined_modes(args.full_rounds) if args.joined else {m: settings(m) for m in MODES}
     with patch.dict(os.environ, env()):
         for number, sim in enumerate(load(args), 1):
             for lag in args.lag:
-                for mode in MODES:
-                    with patch.dict(os.environ, settings(mode)):
+                for mode, options in modes.items():
+                    with patch.dict(os.environ, options):
                         vals = sim.run(lag)
-                    if mode == "control":
+                    if mode in ("control", "joined"):
                         base = vals
                         if lag and sim.timeline != sim.reference:
                             raise ValueError("Control differs from observed event sequence")

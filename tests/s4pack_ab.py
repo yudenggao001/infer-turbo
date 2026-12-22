@@ -16,7 +16,7 @@ from qwen_engine.graphs import capture
 from qwen_engine.model import Model, Runner
 from qwen_engine.scheduler import Dispatch
 from tests.coalesce_ab import Arrivals, checked_trial, report
-from tests.s4pack_replay import MODES, env, settings
+from tests.s4pack_replay import MODES, env, joined_modes, settings
 from tests.stream_profile import continuous
 
 ORDERED = {
@@ -29,6 +29,7 @@ ORDERED = {
     "fairbase": ("tier", "tier", 64, 1, 2, False, False),
     "tierbase": ("tier", "tier", 32, 2, 1, False, False),
 }
+ORDERED["full"] = ORDERED["joined"]
 
 
 class Drive:
@@ -84,12 +85,17 @@ class Drive:
             "prefill_batches": dict(Counter(len(x) for _, x in owner.shapes)),
             "decode_calls": sum(owner.decodes.values()),
             "active_rows": sum(k * v for k, v in owner.decodes.items()),
+            "full_refill_decodes": sum(job.full_waits for job in jobs),
+            "full_refill_heads": sum(job.full_waits > 0 for job in jobs),
         }
         return elapsed
 
 
-def check_env():
+def check_env(ordered=False):
+    overridden = joined_modes(1)["joined"] if ordered else {}
     for key, expected in env().items():
+        if key in overridden:
+            continue
         if os.getenv(key, "0") != expected:
             raise ValueError(f"Need {key}={expected} in the S4 environment")
     for key, expected in (("QWEN_MTP_WINDOW", "16384"), ("QWEN_GRAPH_PREFILL_SUFFIX", "1")):
@@ -123,7 +129,7 @@ def score_and_keep(rows, tokenizer, result, reference):
 def run(args, device):
     from tokenizers import Tokenizer
 
-    check_env()
+    check_env(args.ordered)
     digest, rows = read_inputs(args.inputs, "S4")
     replay = json.loads(args.flows.read_bytes())
     if digest != replay["input_sha256"]:
@@ -163,7 +169,10 @@ def run(args, device):
         reference = None
         for mode in args.modes:
             if args.ordered:
-                os.environ["QWEN_JOIN_DECODE"] = str(int(mode == "joined"))
+                os.environ["QWEN_JOIN_DECODE"] = str(int(mode in ("joined", "full")))
+                os.environ["QWEN_REFILL_FULL_ROUNDS"] = str(
+                    args.full_rounds if mode == "full" else 0
+                )
                 initial, refill, cap, burst, first, pair, pre = ORDERED[mode]
                 os.environ.update(QWEN_DECODE_BURST=str(burst), QWEN_DECODE_FIRST_ROUNDS=str(first))
                 for layer, op in ops:
@@ -206,6 +215,7 @@ def run(args, device):
                         {
                             "case": "S4",
                             "mode": mode,
+                            "full_rounds": args.full_rounds if mode == "full" else 0,
                             "flow": number,
                             "lag": args.lag,
                             "data_sha256": digest,
@@ -232,6 +242,7 @@ def main():
     p.add_argument("--rounds", nargs="+", type=int)
     p.add_argument("--lag", type=int, choices=(0, 1), default=1)
     p.add_argument("--audit-last", action="store_true")
+    p.add_argument("--full-rounds", type=int, choices=range(1, 13), default=10)
     p.add_argument("--modes", nargs="+", choices=sorted(set(MODES) | set(ORDERED) | {"lower"}))
     p.add_argument(
         "--ordered",
@@ -247,8 +258,10 @@ def main():
         )
     if set(args.modes) - (set(ORDERED) if args.ordered else set(MODES) | {"lower"}):
         p.error("Choose modes for the requested scheduling experiment")
-    if args.modes[0] != "control":
-        p.error("The first mode must be control")
+    if args.modes[0] != "control" and not (
+        args.ordered and args.modes[0] == "joined" and set(args.modes) <= {"joined", "full"}
+    ):
+        p.error("Start with control or compare joined and full starting with joined")
     import torch_npu  # noqa: F401
 
     device = f"npu:{int(os.environ['LOCAL_RANK'])}"

@@ -25,6 +25,8 @@ class Request:
     created: float = field(
         default_factory=lambda: monotonic(), init=False, repr=False, compare=False
     )
+    # Count useful decode passes against this request, never its reusable slot.
+    full_waits: int = field(default=0, init=False, repr=False, compare=False)
 
 
 class Dispatch:
@@ -301,6 +303,14 @@ class Scheduler:
         self.priority_pair = int(os.getenv("QWEN_PREFILL_PAIR", "0"))
         if not 0 <= self.refill_rounds <= 2 or self.priority_pair not in (0, 1):
             raise ValueError("QWEN_PREFILL_REFILL must be 0..2 and QWEN_PREFILL_PAIR 0 or 1")
+        self.full_rounds = int(os.getenv("QWEN_REFILL_FULL_ROUNDS", "0"))
+        if not 0 <= self.full_rounds <= 12 or (
+            self.full_rounds and not (self.refill_rounds and self.burst_cap)
+        ):
+            raise ValueError(
+                "QWEN_REFILL_FULL_ROUNDS requires 0..12 and, when enabled, "
+                "positive QWEN_PREFILL_REFILL and QWEN_BURST_MAX_TOKENS"
+            )
         self.refill_order = os.getenv("QWEN_REFILL_ORDER", "fifo")
         if self.refill_order not in ("fifo", "tier"):
             raise ValueError("QWEN_REFILL_ORDER must be fifo or tier")
@@ -479,6 +489,31 @@ class Scheduler:
         # Never sleep, displace a deferred request, or delay a partial prompt.
         pending = self.refill_pending or self.refill_used
         self.refill_pending = False
+        if self.full_rounds and waiting:
+            head = self.live[waiting[0]]
+            if head.full_waits and len(waiting) > 1:
+                # Admit the old head now, even if the new prompt does not fit.
+                self.refill_guard = head
+                self.refill_used = 0
+                self.protected_head = False
+                return waiting
+            if (
+                len(waiting) == 1
+                and len(self.live) == self.slots
+                and len(decoding) >= 2
+                and head.full_waits < self.full_rounds
+                and not head.offset
+                and not self.protected_head
+                and self.refill_guard is not head
+                and self.deferred is None
+                and 4 * remaining[waiting[0]] <= 3 * self.chunk
+            ):
+                # A near-finished row may free space for a partner. Only wait
+                # while a longer answer can also use every shared decode pass.
+                left = [self.live[r].limit - self.live[r].generated for r in decoding]
+                if min(left) <= self.burst_cap < max(left) and max(left) >= 2 * head.limit:
+                    head.full_waits += 1
+                    return []
         if (
             pending
             and decoding
@@ -582,7 +617,7 @@ class Scheduler:
         decoding = [r for r, j in self.live.items() if j.generated]
         remaining = {r: len(j.prompt) - j.offset for r, j in self.live.items() if not j.generated}
         waiting = list(remaining)
-        if self.refill_order != "fifo" and waiting:
+        if (self.refill_order != "fifo" or self.full_rounds) and waiting:
             head = self.live[waiting[0]]
             # Honor the initial cohort's order for its first dispatch. A
             # head that already waited for pages gets the same protection.

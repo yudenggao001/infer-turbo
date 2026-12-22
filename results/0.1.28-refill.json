@@ -1,0 +1,272 @@
+{
+  "base": "bd53f47",
+  "scope": "S4 TP4, diagnostic only. Each replay flow compares with its first joined run. Teacher verifies full on flow 2. Separate HTTP traces include startup affinity. HTTP same_output is relative to 0.1.27 formal. Combined tok/s uses total tokens over total wall. Warmup excluded.",
+  "replay": [
+    {
+      "flow": 1,
+      "mode": "joined",
+      "full_rounds": 0,
+      "requests": 24,
+      "matching_requests": 24,
+      "quality_pct": 63.19146953049973,
+      "output_tokens": 2599,
+      "prefill_calls": 15,
+      "decode_calls": 164,
+      "wall_s": 18.857563277240843,
+      "tok_s": 137.8226848182834,
+      "ttft_ms": 2291.6829974856228,
+      "p95_ttft_ms": 6485.729379113764,
+      "tpot_ms": 39.34499296486895,
+      "p95_tpot_ms": 108.52728816954529,
+      "full_refill_decodes": 0,
+      "full_refill_heads": 0
+    },
+    {
+      "flow": 1,
+      "mode": "full",
+      "full_rounds": 10,
+      "requests": 24,
+      "matching_requests": 23,
+      "quality_pct": 63.13010477841333,
+      "output_tokens": 2599,
+      "prefill_calls": 14,
+      "decode_calls": 165,
+      "wall_s": 18.464753951877356,
+      "tok_s": 140.75465109220985,
+      "ttft_ms": 2280.6922301145582,
+      "p95_ttft_ms": 6385.567471850663,
+      "tpot_ms": 36.74489300215025,
+      "p95_tpot_ms": 105.0540875260006,
+      "full_refill_decodes": 9,
+      "full_refill_heads": 1
+    },
+    {
+      "flow": 1,
+      "mode": "full",
+      "full_rounds": 10,
+      "requests": 24,
+      "matching_requests": 23,
+      "quality_pct": 63.13010477841333,
+      "output_tokens": 2599,
+      "prefill_calls": 14,
+      "decode_calls": 165,
+      "wall_s": 18.39735064189881,
+      "tok_s": 141.27034107187916,
+      "ttft_ms": 2277.118477873349,
+      "p95_ttft_ms": 6378.1791077926755,
+      "tpot_ms": 36.56021537226213,
+      "p95_tpot_ms": 104.8693083884085,
+      "full_refill_decodes": 9,
+      "full_refill_heads": 1
+    },
+    {
+      "flow": 1,
+      "mode": "joined",
+      "full_rounds": 0,
+      "requests": 24,
+      "matching_requests": 24,
+      "quality_pct": 63.19146953049973,
+      "output_tokens": 2599,
+      "prefill_calls": 15,
+      "decode_calls": 164,
+      "wall_s": 18.520660849288106,
+      "tok_s": 140.32976583013775,
+      "ttft_ms": 2235.3140610891082,
+      "p95_ttft_ms": 6372.061329893768,
+      "tpot_ms": 37.946358892936296,
+      "p95_tpot_ms": 104.92876046063269,
+      "full_refill_decodes": 0,
+      "full_refill_heads": 0
+    },
+    {
+      "flow": 2,
+      "mode": "joined",
+      "full_rounds": 0,
+      "requests": 24,
+      "matching_requests": 24,
+      "quality_pct": 63.19146953049973,
+      "output_tokens": 2599,
+      "prefill_calls": 15,
+      "decode_calls": 164,
+      "wall_s": 18.82672021817416,
+      "tok_s": 138.04847418357474,
+      "ttft_ms": 2289.24346761778,
+      "p95_ttft_ms": 6471.129021141678,
+      "tpot_ms": 38.8307081211007,
+      "p95_tpot_ms": 107.51474900718998,
+      "full_refill_decodes": 0,
+      "full_refill_heads": 0
+    },
+    {
+      "flow": 2,
+      "mode": "full",
+      "full_rounds": 10,
+      "requests": 24,
+      "matching_requests": 23,
+      "quality_pct": 63.13010477841333,
+      "output_tokens": 2599,
+      "prefill_calls": 14,
+      "decode_calls": 165,
+      "wall_s": 18.50883045978844,
+      "tok_s": 140.41946116727826,
+      "ttft_ms": 2287.2678710070127,
+      "p95_ttft_ms": 6398.490397259593,
+      "tpot_ms": 36.76998658522094,
+      "p95_tpot_ms": 105.87607630911995,
+      "full_refill_decodes": 9,
+      "full_refill_heads": 1
+    }
+  ],
+  "teacher": {
+    "requests": 24,
+    "waves": 4,
+    "prefill_calls": 14,
+    "single_steps": 1596,
+    "positions": 2599,
+    "matching_requests": 24,
+    "first_token_mismatches": 0,
+    "mismatches": 0
+  },
+  "http": {
+    "joined": {
+      "runs": [
+        {
+          "round": 1,
+          "initial_admitted": 8,
+          "first_dispatch_ms": 38.263,
+          "prefill_calls": 15,
+          "prefill_host_ms": 13605.753,
+          "decode_calls": 165,
+          "decode_host_ms": 5002.023,
+          "refill_decodes": 1,
+          "pair_reorders": 0,
+          "wall_s": 18.734331361949444,
+          "effective_tok_s": 138.7292639265859,
+          "output_tokens": 2599,
+          "request_count": 24,
+          "same_output": 23,
+          "mean_ttft_ms": 2365.9901688224636,
+          "mean_tpot_ms": 38.8515177251976,
+          "repetitive": 0,
+          "outside_dispatch_ms": 126.55536194944307,
+          "quality_pct": 63.19146953049973,
+          "prefill_by_batch": {
+            "3": 2,
+            "1": 8,
+            "2": 5
+          },
+          "p95_ttft_ms": 6829.666998237371,
+          "p95_tpot_ms": 105.81227118039833,
+          "full_refill_decodes": 0,
+          "last_prefill_host_ms": [
+            645.397,
+            284.534
+          ]
+        },
+        {
+          "round": 2,
+          "initial_admitted": 8,
+          "first_dispatch_ms": 36.282,
+          "prefill_calls": 15,
+          "prefill_host_ms": 13530.292,
+          "decode_calls": 165,
+          "decode_host_ms": 4879.534,
+          "refill_decodes": 1,
+          "pair_reorders": 0,
+          "wall_s": 18.55321087501943,
+          "effective_tok_s": 140.08356922732804,
+          "output_tokens": 2599,
+          "request_count": 24,
+          "same_output": 23,
+          "mean_ttft_ms": 2346.9321492205686,
+          "mean_tpot_ms": 38.038695990722566,
+          "repetitive": 0,
+          "outside_dispatch_ms": 143.384875019432,
+          "quality_pct": 63.19146953049973,
+          "prefill_by_batch": {
+            "3": 2,
+            "1": 8,
+            "2": 5
+          },
+          "p95_ttft_ms": 6766.405708156526,
+          "p95_tpot_ms": 104.89952175275369,
+          "full_refill_decodes": 0,
+          "last_prefill_host_ms": [
+            641.001,
+            276.196
+          ]
+        }
+      ],
+      "aggregate_tok_s": 139.40312737604955
+    },
+    "full": {
+      "runs": [
+        {
+          "round": 1,
+          "initial_admitted": 8,
+          "first_dispatch_ms": 42.118,
+          "prefill_calls": 14,
+          "prefill_host_ms": 13459.152,
+          "decode_calls": 167,
+          "decode_host_ms": 5076.275,
+          "refill_decodes": 2,
+          "pair_reorders": 0,
+          "wall_s": 18.663185537792742,
+          "effective_tok_s": 139.2581129698922,
+          "output_tokens": 2599,
+          "request_count": 24,
+          "same_output": 22,
+          "mean_ttft_ms": 2414.0661857672967,
+          "mean_tpot_ms": 37.476796078997026,
+          "repetitive": 0,
+          "outside_dispatch_ms": 127.75853779274257,
+          "quality_pct": 63.13010477841333,
+          "prefill_by_batch": {
+            "3": 2,
+            "1": 6,
+            "2": 6
+          },
+          "p95_ttft_ms": 6853.1600730493665,
+          "p95_tpot_ms": 106.89276604748824,
+          "full_refill_decodes": 9,
+          "last_prefill_host_ms": [
+            776.586
+          ]
+        },
+        {
+          "round": 2,
+          "initial_admitted": 8,
+          "first_dispatch_ms": 39.15,
+          "prefill_calls": 14,
+          "prefill_host_ms": 13384.5,
+          "decode_calls": 165,
+          "decode_host_ms": 4947.728,
+          "refill_decodes": 2,
+          "pair_reorders": 0,
+          "wall_s": 18.469649272039533,
+          "effective_tok_s": 140.7173445320655,
+          "output_tokens": 2599,
+          "request_count": 24,
+          "same_output": 22,
+          "mean_ttft_ms": 2387.9463879663185,
+          "mean_tpot_ms": 36.781905791363236,
+          "repetitive": 0,
+          "outside_dispatch_ms": 137.4212720395326,
+          "quality_pct": 63.13010477841333,
+          "prefill_by_batch": {
+            "3": 2,
+            "1": 6,
+            "2": 6
+          },
+          "p95_ttft_ms": 6763.587857130915,
+          "p95_tpot_ms": 104.98943659203017,
+          "full_refill_decodes": 9,
+          "last_prefill_host_ms": [
+            774.285
+          ]
+        }
+      ],
+      "aggregate_tok_s": 139.983925994889
+    }
+  }
+}
