@@ -57,6 +57,15 @@ def compare(outputs, reference):
     }
 
 
+def capture_plan(configs):
+    # Only rank zero stores the reference outputs. Base collective graph
+    # capture exclusively on the common launch sequence, never on local data.
+    previous = None
+    for steps, window in configs:
+        yield steps, window, steps != previous
+        previous = steps
+
+
 @torch.inference_mode()
 def run(args, device):
     digest, rows = read_inputs(args.inputs, args.case)
@@ -84,12 +93,12 @@ def run(args, device):
         configs = [(7, w) for w in args.windows]
     else:
         configs = [(k, None) for k in dict.fromkeys([7, *args.steps])]
-    for steps, window in configs:
+    for steps, window, recapture in capture_plan(configs):
         torch.npu.synchronize()
         dist.barrier()
         if window is not None:
             m.rs_window = window
-        if reference is None or steps != m.mtp_steps:
+        if recapture:
             m.graphs.clear()
             gc.collect()
             m.mtp_steps = steps

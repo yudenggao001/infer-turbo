@@ -5,6 +5,18 @@ import pytest
 from tests import rollout_ab as sweep
 
 
+def test_capture_plan_independent_of_rank_local_outputs():
+    configs = [(7, 16384), (7, 10240), (7, 16384), (5, 16384), (7, 16384)]
+    for _ in range(4):
+        assert [capture for _, _, capture in sweep.capture_plan(configs)] == [
+            True,
+            False,
+            False,
+            True,
+            True,
+        ]
+
+
 def test_compare_only_reports_locations_and_counts():
     data = sweep.compare([[200, 100], [300, 400]], [[200, 100], [300, 100]])
     assert data == {
