@@ -87,7 +87,7 @@ class Observe(Scheduler):
                 job.finish, job.last = reason, now
 
 
-def trial(dispatch, rows, chunk, order, gap_ms, seed):
+def trial(dispatch, rows, chunk, order, gap_ms, seed, drive=None):
     s = Observe(dispatch, chunk)
     n = s.slots
     indices = permutation(order, n, seed)
@@ -109,19 +109,23 @@ def trial(dispatch, rows, chunk, order, gap_ms, seed):
 
     dispatch.prefill = observe
     try:
-        s.incoming = Arrivals(jobs[i] for i in indices)
-        next_job = n
-        start = monotonic()
-        for i, index in enumerate(indices):
-            jobs[index].created = start + i * gap_ms / 1000
-        while s.finished < len(rows):
-            while next_job < min(len(rows), s.finished + n):
-                job = jobs[next_job]
-                job.created = monotonic()
-                s.incoming.put_nowait(job)
-                next_job += 1
-            s.step(block=True)
-        wall = monotonic() - start
+        if drive is not None:
+            wall = drive(s, jobs)
+            start = min(job.created for job in jobs)
+        else:
+            s.incoming = Arrivals(jobs[i] for i in indices)
+            next_job = n
+            start = monotonic()
+            for i, index in enumerate(indices):
+                jobs[index].created = start + i * gap_ms / 1000
+            while s.finished < len(rows):
+                while next_job < min(len(rows), s.finished + n):
+                    job = jobs[next_job]
+                    job.created = monotonic()
+                    s.incoming.put_nowait(job)
+                    next_job += 1
+                s.step(block=True)
+            wall = monotonic() - start
     finally:
         dispatch.prefill = original
     if s.live or s.deferred or s.incoming.pending or (s.pool and s.pool.owned):

@@ -290,7 +290,16 @@ class Scheduler:
         if self.balance and not self.packed:
             raise ValueError("QWEN_PREFILL_BALANCE needs a model supporting QWEN_PACKED_PREFILL=1")
         self.overlap_threshold = getattr(m, "overlap_threshold", 0)
+        self.refill_rounds = int(os.getenv("QWEN_PREFILL_REFILL", "0"))
+        self.priority_pair = int(os.getenv("QWEN_PREFILL_PAIR", "0"))
+        if not 0 <= self.refill_rounds <= 2 or self.priority_pair not in (0, 1):
+            raise ValueError("QWEN_PREFILL_REFILL must be 0..2 and QWEN_PREFILL_PAIR 0 or 1")
+        self.refill_pending = False
+        self.refill_used = 0
+        self.protected_head = False
         self.fixed_tile = int(os.getenv("QWEN_PREFILL_FIXED_TILE", "0"))
+        if (self.refill_rounds or self.priority_pair) and (not self.balance or self.fixed_tile):
+            raise ValueError("Refill scheduling needs balanced prefill without fixed tiling")
         if not 0 <= self.fixed_tile <= chunk or self.fixed_tile % 128:
             raise ValueError("QWEN_PREFILL_FIXED_TILE must be 0 or a multiple of 128 up to --chunk")
 
@@ -322,6 +331,8 @@ class Scheduler:
                     break
             item.events.put((emit, reason))
             if reason:
+                if self.refill_rounds:
+                    self.refill_pending = True
                 self._release(row)
 
     def _rectangular(self, rows, width, more):
@@ -410,6 +421,52 @@ class Scheduler:
         )
         self._rectangular(rows, width, more)
 
+    def _refill(self, waiting, remaining, decoding):
+        # A completion frees a slot before an HTTP worker can submit its
+        # replacement. Spend at most two useful decode passes on this gap.
+        # Never sleep, displace a deferred request, or delay a partial prompt.
+        pending = self.refill_pending or self.refill_used
+        self.refill_pending = False
+        if (
+            pending
+            and decoding
+            and waiting
+            and self.refill_used < self.refill_rounds
+            and not self.protected_head
+            and len(self.live) < self.slots
+            and self.deferred is None
+            and (not self.pool or self.pool.free)
+            and not any(self.live[r].offset for r in waiting)
+            and 4 * sum(remaining.values()) <= 3 * self.chunk
+        ):
+            self.refill_used += 1
+            return []
+        if not waiting:
+            # An ordinary burst without a waiting dispatch cannot spend or
+            # renew this budget. A new cohort must not inherit pending work.
+            if not remaining:
+                self.refill_used = 0
+                self.protected_head = False
+            return waiting
+        self.refill_used = 0
+        # An incompatible pair needs two launches regardless of order.
+        # Start a much larger output budget first at most once, then serve
+        # the FIFO head even if the next refill has a larger budget again.
+        protect = self.protected_head
+        self.protected_head = False
+        if self.priority_pair and not protect and decoding and len(waiting) == 2:
+            first, second = waiting
+            a, b = self.live[first], self.live[second]
+            if (
+                not a.offset
+                and not b.offset
+                and max(remaining.values()) <= self.chunk < sum(remaining.values())
+                and b.limit >= 2 * a.limit
+            ):
+                self.protected_head = True
+                return [second, first]
+        return waiting
+
     def _decode(self, rows):
         if not getattr(self.dispatch.model, "lookup_streak", 0):
             return self.dispatch.decode(rows)
@@ -474,6 +531,8 @@ class Scheduler:
             waiting = []
             if not self.burst_left:
                 self.recent.clear()
+        if self.refill_rounds or self.priority_pair:
+            waiting = self._refill(waiting, remaining, decoding)
         if (
             self.first_decode_min
             and waiting
