@@ -1,0 +1,49 @@
+import json
+
+import pytest
+
+from tools.latency_report import METRICS, improvement, report, rows
+
+
+def test_latency_ratios():
+    assert improvement(40, 10) == (75, 4)
+    assert improvement(10, 20) == (-100, 0.5)
+    assert improvement(5, 0) == (100, None)
+    for pair in ((None, 8), (0, 7), (8, None)):
+        assert improvement(*pair) == (None, None)
+    for x in (-1, float("nan"), float("inf")):
+        with pytest.raises(ValueError):
+            improvement(2, x)
+
+
+def test_reports(tmp_path):
+    series = dict(
+        requests=8, output_tokens=80, quality_pct=None, repetitive=0, **dict.fromkeys(METRICS, 8)
+    )
+    doc = {
+        "mode": "historical_reference_only",
+        "baseline_rounds": 2,
+        "baseline_config": {},
+        "suite_sha256": "s",
+        "baseline_client_sha256": "x",
+        "cases": {
+            "S2": {
+                "data_sha256": "inputs",
+                "baseline": series,
+                "candidate": dict(series, ttft_ms=4, p95_tpot_ms=10),
+            }
+        },
+    }
+    for name in ("0.1.9", "0.1.10"):
+        (tmp_path / f"{name}.json").write_text(json.dumps(doc))
+    (tmp_path / "0.1.9-stream.json").write_text("{}")
+    data = list(rows(tmp_path))
+    assert [r["version"] for r in data] == ["0.1.10", "0.1.9"]
+    assert data[0]["ttft_ms_speedup"] == 2
+    assert data[0]["p95_tpot_ms_reduction_pct"] == -25
+    text = report(data)
+    assert "-25.0%" in text and "50.0%" in text and "S1 |" not in text
+    series["ttft_ms"] = 4
+    (tmp_path / "0.1.11.json").write_text(json.dumps(doc))
+    with pytest.raises(ValueError, match="reference changed"):
+        list(rows(tmp_path))

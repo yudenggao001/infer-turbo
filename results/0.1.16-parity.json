@@ -1,0 +1,194 @@
+{
+  "http16long": {
+    "parity": [
+      {
+        "batch": 2,
+        "prompt_length": 252,
+        "steps": 9,
+        "ssm": "bf16",
+        "mtp": 2,
+        "lookup": true,
+        "lookup_width": 13,
+        "draft_width": 15,
+        "output_lengths": [
+          77,
+          27
+        ],
+        "graph_trace_equal": true,
+        "single_step_top1_matches": 104,
+        "single_step_positions": 104,
+        "mismatch_positions": [
+          [],
+          []
+        ]
+      },
+      {
+        "batch": 1,
+        "prompt_length": 20480,
+        "steps": 9,
+        "ssm": "bf16",
+        "mtp": 2,
+        "lookup": true,
+        "lookup_width": 13,
+        "draft_width": 15,
+        "output_lengths": [
+          23
+        ],
+        "graph_trace_equal": true,
+        "single_step_top1_matches": 23,
+        "single_step_positions": 23,
+        "mismatch_positions": [
+          []
+        ]
+      },
+      {
+        "batch": 4,
+        "prompt_length": 2048,
+        "steps": 9,
+        "ssm": "bf16",
+        "mtp": 2,
+        "lookup": true,
+        "lookup_width": 13,
+        "draft_width": 15,
+        "output_lengths": [
+          32,
+          23,
+          21,
+          19
+        ],
+        "graph_trace_equal": true,
+        "single_step_top1_matches": 95,
+        "single_step_positions": 95,
+        "mismatch_positions": [
+          [],
+          [],
+          [],
+          []
+        ]
+      },
+      {
+        "batch": 8,
+        "prompt_length": 511,
+        "steps": 9,
+        "ssm": "bf16",
+        "mtp": 2,
+        "lookup": true,
+        "lookup_width": 13,
+        "draft_width": 15,
+        "output_lengths": [
+          35,
+          27,
+          22,
+          21,
+          24,
+          20,
+          31,
+          51
+        ],
+        "graph_trace_equal": true,
+        "single_step_top1_matches": 231,
+        "single_step_positions": 231,
+        "mismatch_positions": [
+          [],
+          [],
+          [],
+          [],
+          [],
+          [],
+          [],
+          []
+        ]
+      },
+      {
+        "batch": 8,
+        "prompt_length": [
+          1,
+          35,
+          127,
+          128,
+          129,
+          231,
+          511,
+          669
+        ],
+        "steps": 9,
+        "ssm": "bf16",
+        "mtp": 2,
+        "lookup": true,
+        "lookup_width": 13,
+        "draft_width": 15,
+        "output_lengths": [
+          21,
+          18,
+          19,
+          22,
+          28,
+          25,
+          31,
+          22
+        ],
+        "graph_trace_equal": true,
+        "single_step_top1_matches": 186,
+        "single_step_positions": 186,
+        "mismatch_positions": [
+          [],
+          [],
+          [],
+          [],
+          [],
+          [],
+          [],
+          []
+        ]
+      }
+    ],
+    "widths": [
+      {
+        "batch": 4,
+        "prompt_length": 2048,
+        "width": 16,
+        "prefill": 0,
+        "hidden": 0,
+        "tokens": 0
+      },
+      {
+        "batch": 8,
+        "prompt_length": 8192,
+        "width": 16,
+        "prefill": 0,
+        "hidden": 0,
+        "tokens": 0
+      },
+      {
+        "batch": 8,
+        "prompt_length": 16384,
+        "width": 16,
+        "prefill": 0,
+        "hidden": 0,
+        "tokens": 0
+      },
+      {
+        "batch": 4,
+        "prompt_length": 20463,
+        "width": 16,
+        "prefill": 0,
+        "hidden": 0,
+        "tokens": 0
+      },
+      {
+        "batch": 1,
+        "prompt_length": 20463,
+        "width": 16,
+        "prefill": 0,
+        "hidden": 0,
+        "tokens": 0
+      }
+    ],
+    "controls": [
+      {
+        "control": "local",
+        "dispatch_trace_equal": true
+      }
+    ]
+  }
+}
