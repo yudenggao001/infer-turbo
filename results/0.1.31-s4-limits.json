@@ -1,0 +1,68 @@
+{
+  "scope": "Same S4 inputs, grouped by request output limit before generation, HTTP 0.1.30 and 0.1.31",
+  "groups": {
+    "limit512": {
+      "version30": {
+        "requests": 4,
+        "output_tokens": 2048,
+        "mean_ttft_ms": 3224.206461920403,
+        "mean_after_first_ms": 10041.190355899744,
+        "mean_to_last_ms": 13265.396817820147,
+        "weighted_ms_per_token": 19.650078974363492
+      },
+      "version31": {
+        "requests": 4,
+        "output_tokens": 2048,
+        "mean_ttft_ms": 3219.5043498650193,
+        "mean_after_first_ms": 9975.084179197438,
+        "mean_to_last_ms": 13194.588529062457,
+        "weighted_ms_per_token": 19.52071267944704
+      },
+      "ttft_reduced": 4,
+      "last_reduced": 4,
+      "equal_scores": 4
+    },
+    "others": {
+      "version30": {
+        "requests": 20,
+        "output_tokens": 551,
+        "mean_ttft_ms": 2223.6711855744943,
+        "mean_after_first_ms": 1660.2111988002434,
+        "mean_to_last_ms": 3883.8823843747377,
+        "weighted_ms_per_token": 62.5314952467135
+      },
+      "version31": {
+        "requests": 20,
+        "output_tokens": 551,
+        "mean_ttft_ms": 2216.3933728588745,
+        "mean_after_first_ms": 1652.3756701033562,
+        "mean_to_last_ms": 3868.7690429622307,
+        "weighted_ms_per_token": 62.23637175530532
+      },
+      "ttft_reduced": 19,
+      "last_reduced": 19,
+      "equal_scores": 20
+    },
+    "all": {
+      "version30": {
+        "requests": 24,
+        "output_tokens": 2599,
+        "mean_ttft_ms": 2390.427064965479,
+        "mean_after_first_ms": 3057.041058316827,
+        "mean_to_last_ms": 5447.468123282306,
+        "weighted_ms_per_token": 28.492809863923824
+      },
+      "version31": {
+        "requests": 24,
+        "output_tokens": 2599,
+        "mean_ttft_ms": 2383.578535693232,
+        "mean_after_first_ms": 3039.4937549523697,
+        "mean_to_last_ms": 5423.072290645602,
+        "weighted_ms_per_token": 28.329262182080342
+      },
+      "ttft_reduced": 23,
+      "last_reduced": 23,
+      "equal_scores": 24
+    }
+  }
+}
