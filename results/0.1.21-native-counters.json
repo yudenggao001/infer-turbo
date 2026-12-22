@@ -1,0 +1,126 @@
+{
+  "source": "Archived vLLM Ascend 0.30.0 summaries. Formal requests only, no new runs.",
+  "metric": "draft calls and accepted drafts are per sequence with no stop-length correction. mean_with_bonus = 1 + accepted / calls.",
+  "cases": {
+    "S1": [
+      {
+        "archive": "off1",
+        "calls": 90751,
+        "proposed": 453755,
+        "accepted": 433643,
+        "mean_with_bonus": 5.778382607354189,
+        "prefix_hits": 0,
+        "prefix_queries": 524288,
+        "output_tokens": 524288,
+        "wall_s": 679.9649035753682
+      },
+      {
+        "archive": "off2",
+        "calls": 90481,
+        "proposed": 452405,
+        "accepted": 433933,
+        "mean_with_bonus": 5.795846641836408,
+        "prefix_hits": 0,
+        "prefix_queries": 524288,
+        "output_tokens": 524288,
+        "wall_s": 671.3298071306199
+      }
+    ],
+    "S2": [
+      {
+        "archive": "off1",
+        "calls": 2327,
+        "proposed": 11635,
+        "accepted": 7306,
+        "mean_with_bonus": 4.139664804469273,
+        "prefix_hits": 0,
+        "prefix_queries": 655360,
+        "output_tokens": 9600,
+        "wall_s": 108.82611150108278
+      },
+      {
+        "archive": "off2",
+        "calls": 2295,
+        "proposed": 11475,
+        "accepted": 7357,
+        "mean_with_bonus": 4.20566448801743,
+        "prefix_hits": 0,
+        "prefix_queries": 655360,
+        "output_tokens": 9600,
+        "wall_s": 108.6534290406853
+      }
+    ],
+    "S3": [
+      {
+        "archive": "off1",
+        "calls": 5256,
+        "proposed": 26280,
+        "accepted": 20378,
+        "mean_with_bonus": 4.877092846270928,
+        "prefix_hits": 0,
+        "prefix_queries": 6235,
+        "output_tokens": 25548,
+        "wall_s": 59.36120250169188
+      },
+      {
+        "archive": "off2",
+        "calls": 5338,
+        "proposed": 26690,
+        "accepted": 20469,
+        "mean_with_bonus": 4.834582240539528,
+        "prefix_hits": 0,
+        "prefix_queries": 6235,
+        "output_tokens": 25736,
+        "wall_s": 61.82815089914948
+      }
+    ],
+    "S4": [
+      {
+        "archive": "off1",
+        "calls": 723,
+        "proposed": 3615,
+        "accepted": 1913,
+        "mean_with_bonus": 3.6459197786998616,
+        "prefix_hits": 0,
+        "prefix_queries": 227417,
+        "output_tokens": 2597,
+        "wall_s": 37.174411539919674
+      },
+      {
+        "archive": "off2",
+        "calls": 723,
+        "proposed": 3615,
+        "accepted": 1913,
+        "mean_with_bonus": 3.6459197786998616,
+        "prefix_hits": 0,
+        "prefix_queries": 227417,
+        "output_tokens": 2597,
+        "wall_s": 37.12858336325735
+      }
+    ],
+    "S5": [
+      {
+        "archive": "off1",
+        "calls": 602,
+        "proposed": 3010,
+        "accepted": 1808,
+        "mean_with_bonus": 4.003322259136213,
+        "prefix_hits": 0,
+        "prefix_queries": 163840,
+        "output_tokens": 2400,
+        "wall_s": 40.55388222262263
+      },
+      {
+        "archive": "off2",
+        "calls": 602,
+        "proposed": 3010,
+        "accepted": 1808,
+        "mean_with_bonus": 4.003322259136213,
+        "prefix_hits": 0,
+        "prefix_queries": 163840,
+        "output_tokens": 2400,
+        "wall_s": 40.58813761547208
+      }
+    ]
+  }
+}
