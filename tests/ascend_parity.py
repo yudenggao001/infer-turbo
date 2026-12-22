@@ -119,8 +119,8 @@ def switch_parity(model, prompts):
     """Test Q -> T with accepted=Q>T, crossing a page with different row histories."""
     rows = [1, 0]
     prompts = prompts[:2, :124]
-    narrow, wide = model.decode_widths(len(rows))
-    widths = (wide, narrow, wide, narrow)
+    narrow, *middle, wide = model.decode_widths(len(rows))
+    widths = (wide, middle[0] if middle else narrow, wide, narrow)
     start = prompts.size(1)
     b = Batch(model.layout, prompts, rows, [0, 0], prefill=True)
     token = model.top1(model.forward(b)[:, -1:])
@@ -175,6 +175,7 @@ def switch_parity(model, prompts):
 
             with (
                 patch.object(runner.lookup, "tail", lambda row, steps, data=tails: data[row]),
+                patch.object(runner, "_mid_tails", lambda rows, data=tails: data),
                 patch.object(
                     runner.lookup,
                     "row_proposal",
@@ -216,7 +217,7 @@ def switch_parity(model, prompts):
     replay, replay_kv = issue()
     out, trace = replay
     counts = [x[0] for x in trace]
-    expected = [[1, wide], [narrow, narrow], [wide, 1], [narrow, narrow]]
+    expected = [[1, wide], [widths[1], widths[1]], [wide, 1], [narrow, narrow]]
     match = all(seq == ref[: len(seq)] for seq, ref in zip(out, truth, strict=True))
     if not model.rank:
         print(

@@ -1,0 +1,292 @@
+{
+  "S5": {
+    "case": "S5",
+    "requests": 8,
+    "concurrency": 1,
+    "kv_tokens": 98304,
+    "chunk": 20480,
+    "captured_mnk": [
+      [
+        2,
+        3584,
+        5120
+      ],
+      [
+        2,
+        4096,
+        5120
+      ],
+      [
+        2,
+        5120,
+        1536
+      ],
+      [
+        2,
+        5120,
+        4352
+      ],
+      [
+        8,
+        3584,
+        5120
+      ],
+      [
+        8,
+        4096,
+        5120
+      ],
+      [
+        8,
+        5120,
+        1536
+      ],
+      [
+        8,
+        5120,
+        4352
+      ],
+      [
+        16,
+        3584,
+        5120
+      ],
+      [
+        16,
+        4096,
+        5120
+      ],
+      [
+        16,
+        5120,
+        1536
+      ],
+      [
+        16,
+        5120,
+        4352
+      ],
+      [
+        32,
+        3584,
+        5120
+      ],
+      [
+        32,
+        4096,
+        5120
+      ],
+      [
+        32,
+        5120,
+        1536
+      ],
+      [
+        32,
+        5120,
+        4352
+      ]
+    ],
+    "verified_packets": 374,
+    "verified_positions": 4456,
+    "small_packets": 374,
+    "all_rank_final_target_hidden_bf16_equal": true,
+    "verification_and_acceptance_equal": true,
+    "emitted_tokens_equal": true,
+    "source": "Paired QwenInfer TP4 synchronized replay, 0 vs stream. Excludes graph capture, separate audit, HTTP and network. No re-run of vLLM Ascend.",
+    "off": [
+      {
+        "decode_ms": 10658.543972764164,
+        "decodes": 374,
+        "mean_tpot_ms": 4.472135439247241,
+        "mean_ttft_ms": 1212.106713152025,
+        "output_tok_s": 117.67288038945492,
+        "output_tokens": 2400,
+        "prefill_ms": 9689.472478348762,
+        "total_ms": 20395.52352298051
+      },
+      {
+        "decode_ms": 10618.589508812875,
+        "decodes": 374,
+        "mean_tpot_ms": 4.455462619265149,
+        "mean_ttft_ms": 1210.96270554699,
+        "output_tok_s": 117.95721978532283,
+        "output_tokens": 2400,
+        "prefill_ms": 9680.335610173643,
+        "total_ms": 20346.359505318105
+      }
+    ],
+    "stream": [
+      {
+        "decode_ms": 10569.435476325452,
+        "decodes": 374,
+        "mean_tpot_ms": 4.436768794644088,
+        "mean_ttft_ms": 1208.5725092329085,
+        "output_tok_s": 118.32715306243684,
+        "output_tokens": 2400,
+        "prefill_ms": 9661.185935139656,
+        "total_ms": 20282.7494610101
+      },
+      {
+        "decode_ms": 10585.47387085855,
+        "decodes": 374,
+        "mean_tpot_ms": 4.443871090772646,
+        "mean_ttft_ms": 1207.6390595757402,
+        "output_tok_s": 118.27243927448276,
+        "output_tokens": 2400,
+        "prefill_ms": 9654.03113560751,
+        "total_ms": 20292.132425121963
+      }
+    ],
+    "delta": {
+      "decode_saved_ms": 61.11206719651818,
+      "throughput_ratio": 1.0041144665364177,
+      "total_saved_ms": 83.50057108327746
+    }
+  },
+  "S2": {
+    "case": "S2",
+    "requests": 16,
+    "concurrency": 4,
+    "kv_tokens": 147456,
+    "chunk": 20480,
+    "captured_mnk": [
+      [
+        4,
+        3584,
+        5120
+      ],
+      [
+        4,
+        4096,
+        5120
+      ],
+      [
+        4,
+        5120,
+        1536
+      ],
+      [
+        4,
+        5120,
+        4352
+      ],
+      [
+        8,
+        3584,
+        5120
+      ],
+      [
+        8,
+        4096,
+        5120
+      ],
+      [
+        8,
+        5120,
+        1536
+      ],
+      [
+        8,
+        5120,
+        4352
+      ],
+      [
+        16,
+        3584,
+        5120
+      ],
+      [
+        16,
+        4096,
+        5120
+      ],
+      [
+        16,
+        5120,
+        1536
+      ],
+      [
+        16,
+        5120,
+        4352
+      ],
+      [
+        24,
+        3584,
+        5120
+      ],
+      [
+        24,
+        4096,
+        5120
+      ],
+      [
+        24,
+        5120,
+        1536
+      ],
+      [
+        24,
+        5120,
+        4352
+      ],
+      [
+        32,
+        3584,
+        5120
+      ],
+      [
+        32,
+        4096,
+        5120
+      ],
+      [
+        32,
+        5120,
+        1536
+      ],
+      [
+        32,
+        5120,
+        4352
+      ]
+    ],
+    "verified_packets": 269,
+    "verified_positions": 9592,
+    "small_packets": 245,
+    "all_rank_final_target_hidden_bf16_equal": true,
+    "verification_and_acceptance_equal": true,
+    "emitted_tokens_equal": true,
+    "source": "Paired QwenInfer TP4 synchronized replay, 0 vs stream. Excludes graph capture, separate audit, HTTP and network. No re-run of vLLM Ascend.",
+    "off": [
+      {
+        "decode_ms": 9261.757230386138,
+        "decodes": 269,
+        "mean_tpot_ms": 17.1995789629686,
+        "mean_ttft_ms": 1740.1552424707916,
+        "output_tok_s": 167.9040312577247,
+        "output_tokens": 4800,
+        "prefill_ms": 19269.446066580713,
+        "total_ms": 28587.759114801884
+      }
+    ],
+    "stream": [
+      {
+        "decode_ms": 9035.967483185232,
+        "decodes": 269,
+        "mean_tpot_ms": 17.006133944570962,
+        "mean_ttft_ms": 1737.3804191302042,
+        "output_tok_s": 169.40251928981024,
+        "output_tokens": 4800,
+        "prefill_ms": 19245.968252420425,
+        "total_ms": 28334.8796707578
+      }
+    ],
+    "delta": {
+      "decode_saved_ms": 225.78974720090628,
+      "throughput_ratio": 1.008924669770349,
+      "total_saved_ms": 252.87944404408336
+    }
+  }
+}

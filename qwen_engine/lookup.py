@@ -62,16 +62,17 @@ class Lookup:
             self.post[row] = None
             self.prefix[row] += "".join(map(chr, tokens[:count]))
 
+    def lead_tail(self, row, packet, steps, minimum, limit):
+        """Query with the genuine MTP lead, excluding the anchor and graph padding."""
+        query = self.prefix[row] + "".join(map(chr, packet[1 : steps + 1]))
+        if len(query) <= minimum or query.rfind(query[-minimum:], 0, -1) < 0:
+            return []
+        return continuation(query, limit, self.window, minimum=minimum)
+
     def stage_post(self, rows, packets, steps, minimum):
         """Use the global MTP top-1s only for querying the next optional tail."""
         for row, packet in zip(rows, packets, strict=True):
-            # The first column is already committed. Graph-chain padding
-            # after the last MTP position must never influence a lookup.
-            query = self.prefix[row] + "".join(map(chr, packet[1 : steps + 1]))
-            if len(query) <= minimum or query.rfind(query[-minimum:], 0, -1) < 0:
-                self.post[row] = []
-                continue
-            self.post[row] = continuation(query, self.width - steps, self.window, minimum=minimum)
+            self.post[row] = self.lead_tail(row, packet, steps, minimum, self.width - steps)
 
     def repeated(self, row):
         # A tentative lead can only affect verification width and guesses.

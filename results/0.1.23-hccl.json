@@ -1,0 +1,455 @@
+{
+  "scope": "Offline rank-zero QwenInfer archives. t18 = 0.1.18 profiling campaign. profile22s5 = 0.1.22 investigation using 0.1.21 S5. No new device run. Counts overlap of exported tasks only, not critical-path cost. Simultaneous distinct collectives count once as mixed. Fused P2P is other.",
+  "windows": [
+    {
+      "source": "t18",
+      "case": "S2",
+      "phase": "decode",
+      "count": 1577,
+      "timeline": {
+        "gap_ms": 2.7289,
+        "other_only_ms": 36.6094,
+        "comm_only_ms": 0.20846,
+        "overlap_ms": 0.0
+      },
+      "comm_only_by_type_ms": {
+        "hcom_allGather": 0.20846
+      },
+      "longest_comm_only": [
+        {
+          "type": "hcom_allGather",
+          "ms": 0.02826
+        },
+        {
+          "type": "hcom_allGather",
+          "ms": 0.02724
+        },
+        {
+          "type": "hcom_allGather",
+          "ms": 0.02604
+        },
+        {
+          "type": "hcom_allGather",
+          "ms": 0.02594
+        },
+        {
+          "type": "hcom_allGather",
+          "ms": 0.0259
+        }
+      ]
+    },
+    {
+      "source": "t18",
+      "case": "S3",
+      "phase": "decode",
+      "count": 1626,
+      "timeline": {
+        "gap_ms": 3.05726,
+        "other_only_ms": 33.3658,
+        "comm_only_ms": 0.2061,
+        "overlap_ms": 0.0
+      },
+      "comm_only_by_type_ms": {
+        "hcom_allGather": 0.2061
+      },
+      "longest_comm_only": [
+        {
+          "type": "hcom_allGather",
+          "ms": 0.02718
+        },
+        {
+          "type": "hcom_allGather",
+          "ms": 0.02644
+        },
+        {
+          "type": "hcom_allGather",
+          "ms": 0.0261
+        },
+        {
+          "type": "hcom_allGather",
+          "ms": 0.02608
+        },
+        {
+          "type": "hcom_allGather",
+          "ms": 0.02562
+        }
+      ]
+    },
+    {
+      "source": "t18",
+      "case": "S4",
+      "phase": "decode",
+      "count": 1578,
+      "timeline": {
+        "gap_ms": 3.28938,
+        "other_only_ms": 33.42184,
+        "comm_only_ms": 0.20462,
+        "overlap_ms": 0.0
+      },
+      "comm_only_by_type_ms": {
+        "hcom_allGather": 0.20462
+      },
+      "longest_comm_only": [
+        {
+          "type": "hcom_allGather",
+          "ms": 0.02594
+        },
+        {
+          "type": "hcom_allGather",
+          "ms": 0.02592
+        },
+        {
+          "type": "hcom_allGather",
+          "ms": 0.0259
+        },
+        {
+          "type": "hcom_allGather",
+          "ms": 0.02574
+        },
+        {
+          "type": "hcom_allGather",
+          "ms": 0.02572
+        }
+      ]
+    },
+    {
+      "source": "t18",
+      "case": "S2",
+      "phase": "prefill",
+      "count": 3278,
+      "timeline": {
+        "gap_ms": 15.43096,
+        "other_only_ms": 183.6126,
+        "comm_only_ms": 36.22964,
+        "overlap_ms": 615.02082
+      },
+      "comm_only_by_type_ms": {
+        "hcom_allGather": 33.77836,
+        "hcom_reduceScatter": 2.2573,
+        "hcom_broadcast": 0.19398
+      },
+      "longest_comm_only": [
+        {
+          "type": "hcom_reduceScatter",
+          "ms": 1.65536
+        },
+        {
+          "type": "hcom_allGather",
+          "ms": 1.16448
+        },
+        {
+          "type": "hcom_allGather",
+          "ms": 1.04192
+        },
+        {
+          "type": "hcom_allGather",
+          "ms": 0.60178
+        },
+        {
+          "type": "hcom_allGather",
+          "ms": 0.5963
+        }
+      ]
+    },
+    {
+      "source": "t18",
+      "case": "S3",
+      "phase": "prefill",
+      "count": 2395,
+      "timeline": {
+        "gap_ms": 128.06044,
+        "other_only_ms": 69.57824,
+        "comm_only_ms": 43.6593,
+        "overlap_ms": 0.0
+      },
+      "comm_only_by_type_ms": {
+        "hcom_allReduce": 42.9875,
+        "hcom_broadcast": 0.43562,
+        "hcom_allGather": 0.23618
+      },
+      "longest_comm_only": [
+        {
+          "type": "hcom_allReduce",
+          "ms": 0.90936
+        },
+        {
+          "type": "hcom_allReduce",
+          "ms": 0.8253
+        },
+        {
+          "type": "hcom_allReduce",
+          "ms": 0.68596
+        },
+        {
+          "type": "hcom_allReduce",
+          "ms": 0.4848
+        },
+        {
+          "type": "hcom_broadcast",
+          "ms": 0.4001
+        }
+      ]
+    },
+    {
+      "source": "t18",
+      "case": "S4",
+      "phase": "prefill",
+      "count": 4391,
+      "timeline": {
+        "gap_ms": 50.63,
+        "other_only_ms": 248.39772,
+        "comm_only_ms": 15.98404,
+        "overlap_ms": 645.40628
+      },
+      "comm_only_by_type_ms": {
+        "hcom_allGather": 13.63638,
+        "hcom_reduceScatter": 2.11854,
+        "hcom_broadcast": 0.22912
+      },
+      "longest_comm_only": [
+        {
+          "type": "hcom_reduceScatter",
+          "ms": 1.4916
+        },
+        {
+          "type": "hcom_allGather",
+          "ms": 1.05504
+        },
+        {
+          "type": "hcom_allGather",
+          "ms": 0.509
+        },
+        {
+          "type": "hcom_allGather",
+          "ms": 0.48608
+        },
+        {
+          "type": "hcom_allGather",
+          "ms": 0.34886
+        }
+      ]
+    },
+    {
+      "source": "t18",
+      "case": "S1",
+      "phase": "decode",
+      "count": 1335,
+      "timeline": {
+        "gap_ms": 2.05458,
+        "other_only_ms": 51.60732,
+        "comm_only_ms": 0.09342,
+        "overlap_ms": 0.0
+      },
+      "comm_only_by_type_ms": {
+        "hcom_allGather": 0.09342
+      },
+      "longest_comm_only": [
+        {
+          "type": "hcom_allGather",
+          "ms": 0.04314
+        },
+        {
+          "type": "hcom_allGather",
+          "ms": 0.02546
+        },
+        {
+          "type": "hcom_allGather",
+          "ms": 0.02482
+        }
+      ]
+    },
+    {
+      "source": "t18",
+      "case": "S1",
+      "phase": "prefill",
+      "count": 3103,
+      "timeline": {
+        "gap_ms": 26.81722,
+        "other_only_ms": 85.86234,
+        "comm_only_ms": 21.95558,
+        "overlap_ms": 486.66642
+      },
+      "comm_only_by_type_ms": {
+        "hcom_allReduce": 20.68486,
+        "hcom_allGather": 0.9659,
+        "hcom_broadcast": 0.30482
+      },
+      "longest_comm_only": [
+        {
+          "type": "hcom_allReduce",
+          "ms": 1.5066
+        },
+        {
+          "type": "hcom_allGather",
+          "ms": 0.4848
+        },
+        {
+          "type": "hcom_allReduce",
+          "ms": 0.46136
+        },
+        {
+          "type": "hcom_allReduce",
+          "ms": 0.45036
+        },
+        {
+          "type": "hcom_allGather",
+          "ms": 0.44266
+        }
+      ]
+    },
+    {
+      "source": "t18",
+      "case": "S5",
+      "phase": "decode",
+      "count": 1942,
+      "timeline": {
+        "gap_ms": 2.84294,
+        "other_only_ms": 29.44728,
+        "comm_only_ms": 0.20586,
+        "overlap_ms": 0.0
+      },
+      "comm_only_by_type_ms": {
+        "hcom_allGather": 0.20586
+      },
+      "longest_comm_only": [
+        {
+          "type": "hcom_allGather",
+          "ms": 0.0265
+        },
+        {
+          "type": "hcom_allGather",
+          "ms": 0.02632
+        },
+        {
+          "type": "hcom_allGather",
+          "ms": 0.02606
+        },
+        {
+          "type": "hcom_allGather",
+          "ms": 0.02584
+        },
+        {
+          "type": "hcom_allGather",
+          "ms": 0.02562
+        }
+      ]
+    },
+    {
+      "source": "t18",
+      "case": "S5",
+      "phase": "prefill",
+      "count": 7366,
+      "timeline": {
+        "gap_ms": 51.66818,
+        "other_only_ms": 169.3842,
+        "comm_only_ms": 29.82646,
+        "overlap_ms": 1055.08184
+      },
+      "comm_only_by_type_ms": {
+        "hcom_allGather": 18.47436,
+        "hcom_reduceScatter": 5.8436,
+        "mixed": 3.18666,
+        "hcom_broadcast": 2.32184
+      },
+      "longest_comm_only": [
+        {
+          "type": "hcom_reduceScatter",
+          "ms": 3.63768
+        },
+        {
+          "type": "mixed",
+          "ms": 1.72144
+        },
+        {
+          "type": "hcom_broadcast",
+          "ms": 1.44658
+        },
+        {
+          "type": "hcom_reduceScatter",
+          "ms": 1.23132
+        },
+        {
+          "type": "hcom_allGather",
+          "ms": 1.02336
+        }
+      ]
+    },
+    {
+      "source": "profile22s5",
+      "case": "S5",
+      "phase": "decode",
+      "count": 1391,
+      "timeline": {
+        "gap_ms": 3.1753,
+        "other_only_ms": 24.81118,
+        "comm_only_ms": 0.20646,
+        "overlap_ms": 0.0
+      },
+      "comm_only_by_type_ms": {
+        "hcom_allGather": 0.20646
+      },
+      "longest_comm_only": [
+        {
+          "type": "hcom_allGather",
+          "ms": 0.03014
+        },
+        {
+          "type": "hcom_allGather",
+          "ms": 0.02544
+        },
+        {
+          "type": "hcom_allGather",
+          "ms": 0.02538
+        },
+        {
+          "type": "hcom_allGather",
+          "ms": 0.02526
+        },
+        {
+          "type": "hcom_allGather",
+          "ms": 0.02524
+        }
+      ]
+    },
+    {
+      "source": "profile22s5",
+      "case": "S5",
+      "phase": "prefill",
+      "count": 5431,
+      "timeline": {
+        "gap_ms": 54.16066,
+        "other_only_ms": 253.51028,
+        "comm_only_ms": 194.6212,
+        "overlap_ms": 922.87936
+      },
+      "comm_only_by_type_ms": {
+        "hcom_reduceScatter": 172.39012,
+        "mixed": 16.63124,
+        "hcom_allGather": 4.51996,
+        "hcom_broadcast": 1.07988
+      },
+      "longest_comm_only": [
+        {
+          "type": "hcom_reduceScatter",
+          "ms": 71.51704
+        },
+        {
+          "type": "hcom_reduceScatter",
+          "ms": 43.01094
+        },
+        {
+          "type": "hcom_reduceScatter",
+          "ms": 41.83516
+        },
+        {
+          "type": "hcom_reduceScatter",
+          "ms": 6.3788
+        },
+        {
+          "type": "hcom_reduceScatter",
+          "ms": 6.13902
+        }
+      ]
+    }
+  ]
+}

@@ -161,6 +161,20 @@ class Model:
         self.post_lead = int(os.getenv("QWEN_LOOKUP_POST_LEAD", "0"))
         if self.post_lead and not (self.expand and 1 <= self.post_lead <= 16):
             raise ValueError("QWEN_LOOKUP_POST_LEAD needs 1..16 and QWEN_LOOKUP_EXPAND=1")
+        self.mid_min = int(os.getenv("QWEN_LOOKUP_MID", "0"))
+        self.mid_after = int(os.getenv("QWEN_LOOKUP_MID_AFTER", "0"))
+        if self.mid_min and not (
+            self.expand
+            and draft == 31
+            and mtp_steps == 7
+            and 1 <= self.mid_min <= 16
+            and not self.post_lead
+        ):
+            raise ValueError(
+                "QWEN_LOOKUP_MID needs 1..16, dynamic 7/31 and QWEN_LOOKUP_POST_LEAD=0"
+            )
+        if self.mid_after and not (self.mid_min and 1 <= self.mid_after <= 7):
+            raise ValueError("QWEN_LOOKUP_MID_AFTER needs 1..7 and QWEN_LOOKUP_MID")
         self.row_lookup = int(os.getenv("QWEN_LOOKUP_ROW", "0"))
         if self.row_lookup and not (self.expand and 8 <= self.row_lookup <= 16):
             raise ValueError("QWEN_LOOKUP_ROW needs 8..16 and QWEN_LOOKUP_EXPAND=1")
@@ -332,14 +346,35 @@ class Model:
             raise ValueError(
                 "QWEN_HEAD_ALIGN requires an untiled TP4 BF16 27B target head with at most 128 rows"
             )
+        mm22 = os.getenv("QWEN_MM22", "0")
+        if mm22 not in ("0", "stream"):
+            raise ValueError("QWEN_MM22 must be 0 or stream")
+        if mm22 == "stream":
+            from mm22 import prepare_target
+
+            self.mm22 = prepare_target(self)
 
     def decode_widths(self, batch):
         if not self.expand:
             return (self.draft + 1,)
         narrow = self.mtp_steps + 1
+        if self.mid_min and batch <= self.expand_batch:
+            return (narrow, 16, self.draft + 1)
         return (narrow, self.draft + 1) if batch <= self.expand_batch else (narrow,)
 
     def forward(self, b):
+        # Only target verification / one-token decode can use the small GEMM.
+        # A captured graph retains this choice. The scheduler owns one model thread.
+        mm22 = getattr(self, "mm22", None)
+        if mm22 is None or b.prefill or b.ids.numel() > 32:
+            return self._forward(b)
+        mm22.active = True
+        try:
+            return self._forward(b)
+        finally:
+            mm22.active = False
+
+    def _forward(self, b):
         x = F.embedding(b.ids, self.embed)
         if getattr(self, "fia_rows", 0) and not b.prefill and b.sizes is None:
             b.prepare_fia(self.fia_rows, self.fia_step)
@@ -575,6 +610,8 @@ class Runner:
         self.lookup = Lookup(model.layout.slots, model.draft) if model.lookup else None
         self.direct_pending = [False] * model.layout.slots
         self.row_replaced = [False] * model.layout.slots
+        self.mid_previous = [0] * model.layout.slots
+        self.mid_packet = None
         self.last_skipped = False
         self.padding = (
             self.pending.new_zeros((model.layout.slots, model.draft - model.mtp_steps))
@@ -582,10 +619,54 @@ class Runner:
             else None
         )
 
+    def _read_pending(self, rows):
+        # A single D2H copy for an actual decode command. Even cancelled
+        # rows may have pending guesses, so never query an inactive slot.
+        start = rows[0]
+        if all(row == start + i for i, row in enumerate(rows)):
+            return self.pending[start : start + len(rows)].tolist()
+        return self.pending.index_select(0, self.pending.new_tensor(rows)).tolist()
+
+    def _mid_tails(self, rows):
+        # The leader reuses its vote for this same dispatch. Followers need
+        # to fetch the globally agreed MTP guesses only for a 16-wide graph.
+        if self.mid_packet is not None and self.mid_packet[0] == tuple(rows):
+            return self.mid_packet[1]
+        m = self.model
+        tails = {}
+        for row, packet in zip(rows, self._read_pending(rows), strict=True):
+            if not self.direct_pending[row] and self.mid_previous[row] >= m.mid_after:
+                tails[row] = self.lookup.lead_tail(row, packet, m.mtp_steps, m.mid_min, 8)
+        self.mid_packet = tuple(rows), tails
+        return tails
+
+    def _mid_width(self, rows, threshold):
+        m = self.model
+        # Only a committed match can justify a second 16-column GDN window.
+        # Weaker evidence gets one window, preserving all seven MTP guesses.
+        strong = {
+            row
+            for row in rows
+            if self.direct_pending[row] or self.lookup.matches(row, m.row_lookup or m.direct or 8)
+        }
+        if len(strong) >= threshold:
+            return 32
+        eligible = [
+            row for row in rows if row not in strong and self.mid_previous[row] >= m.mid_after
+        ]
+        needed = threshold - len(strong)
+        if len(eligible) >= needed:
+            tails = self._mid_tails(rows)
+            if sum(bool(tails[row]) for row in eligible) >= needed:
+                return 16
+        return 8
+
     def decode_width(self, rows):
         widths = self.model.decode_widths(len(rows))
         if len(widths) > 1:
             threshold = max(1, (len(rows) * self.model.expand_percent + 99) // 100)
+            if self.model.mid_min:
+                return self._mid_width(rows, threshold)
             matches = 0
             for row in rows:
                 if self.model.row_lookup:
@@ -614,6 +695,8 @@ class Runner:
         # The active batch is known only now. A new admission can shrink
         # verification immediately after a prior full-width acceptance.
         steps = self.model.mtp_steps
+        middle = self._mid_tails(rows) if self.model.mid_min and width == 16 else None
+        self.mid_packet = None
         for row in rows:
             self.row_replaced[row] = False
             if self.direct_pending[row]:
@@ -633,11 +716,14 @@ class Runner:
                     self.lookup.leads[row] = 0
                     self.lookup.lengths[row] = width - 1
                     continue
-            tail = self.lookup.tail(row, steps) if width > steps + 1 else []
+            if middle is not None:
+                tail = middle.get(row, [])
+            else:
+                tail = self.lookup.tail(row, steps) if width > steps + 1 else []
             self.lookup.leads[row] = steps
             self.lookup.lengths[row] = steps + len(tail)
             if tail:
-                self.pending[row, steps + 1 :].copy_(self.pending.new_tensor(tail))
+                self.pending[row, steps + 1 : width].copy_(self.pending.new_tensor(tail))
 
     def _lookup_packet(self, rows, output, counts, drafts):
         lead = drafts.tolist() if drafts is not None else None
@@ -647,6 +733,7 @@ class Runner:
     @torch.inference_mode()
     def prefill(self, rows, ids, starts, next_ids=None, *, lengths=None):
         m = self.model
+        self.mid_packet = None
         if lengths is not None and (next_ids is not None or (m.mtp_steps and m.mtp_kv is None)):
             raise ValueError("Packed prefill requires final chunks and KV-only MTP prefill")
         b = Batch(m.layout, ids, rows, starts, prefill=True, lengths=lengths)
@@ -664,6 +751,7 @@ class Runner:
         h = m.forward(b) if graph is None else graph.replay(b)
         for i, row in enumerate(rows):
             self.positions[row] = b.lengths[i]
+            self.mid_previous[row] = 0
             self.counts[row] = 1
             self.direct_pending[row] = False
             self.row_replaced[row] = False
@@ -806,6 +894,10 @@ class Runner:
             self.pending.index_copy_(0, idx, pending)
         for row, n in zip(rows, counts):
             self.positions[row] += n
+            if m.mid_min:
+                # A successful prefix of n predictions contains n-1 drafts.
+                # The GDN cursor below is bank-encoded, never a success count.
+                self.mid_previous[row] = n - 1
             if m.draft == 31:
                 # The old physical half containing the accepted state becomes
                 # the beginning of this iteration's logical page table.

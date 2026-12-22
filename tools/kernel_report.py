@@ -37,16 +37,30 @@ def task_type(kind, name):
     return op
 
 
-def timeline(events):
+def timeline(events, comm_only=None, runs=None):
     """Partition the observed span by active task types, counting each instant once."""
     if not events:
         return None
     counts = [0, 0]
+    active = Counter()
     totals = [Decimal(0)] * 4
     last = min(events)[0]
-    for stamp, group, change in sorted(events):
+    for stamp, group, change, op in sorted(events):
         state = int(counts[0] > 0) + 2 * int(counts[1] > 0)
         totals[state] += stamp - last
+        if comm_only is not None and state == 2 and stamp > last:
+            # Never split one interval pro rata across simultaneous collectives.
+            key = next(iter(active)) if len(active) == 1 else "mixed"
+            comm_only[key] += stamp - last
+            if runs is not None:
+                if runs and runs[-1][0] == key and runs[-1][2] == last:
+                    runs[-1] = (key, runs[-1][1], stamp)
+                else:
+                    runs.append((key, last, stamp))
+        if group:
+            active[op] += change
+            if not active[op]:
+                del active[op]
         counts[group] += change
         last = stamp
     names = ("gap_ms", "other_only_ms", "comm_only_ms", "overlap_ms")
@@ -97,7 +111,7 @@ def summarize(path):
                     if not begin.is_finite():
                         raise ValueError
                     end = begin + Decimal(row[duration].strip())
-                    events.extend(((begin, int(is_comm), 1), (end, int(is_comm), -1)))
+                    events.extend(((begin, int(is_comm), 1, op), (end, int(is_comm), -1, op)))
                 except (InvalidOperation, ValueError, IndexError):
                     # A partial timeline would mistake missing tasks for idle gaps.
                     stamp = None
@@ -105,6 +119,10 @@ def summarize(path):
     if not total:
         raise ValueError(f"No positive task duration in {path}")
     labels = re.findall(r"(?<![a-z0-9])(s[1-5]|prefill|decode)(?![a-z0-9])", str(path).lower())
+    exposed = Counter()
+    runs = []
+    intervals = timeline(events, exposed, runs) if stamp is not None else None
+    longest = sorted(runs, key=lambda entry: entry[2] - entry[1], reverse=True)[:5]
     return {
         "source": str(path),
         "case": next((s.upper() for s in reversed(labels) if s.startswith("s")), None),
@@ -114,7 +132,17 @@ def summarize(path):
         "total_ms": round(total / 1000, 6),
         "hccl_ms": round(communication / 1000, 6),
         "hccl_pct": round(100 * communication / total, 3),
-        "timeline": timeline(events) if stamp is not None else None,
+        "timeline": intervals,
+        "comm_only_by_type_ms": (
+            {op: round(float(t / 1000), 6) for op, t in exposed.most_common()}
+            if intervals is not None
+            else None
+        ),
+        "longest_comm_only": (
+            [{"type": op, "ms": round(float((b - a) / 1000), 6)} for op, a, b in longest]
+            if intervals is not None
+            else None
+        ),
         "top10": [
             {
                 "type": op,
@@ -138,6 +166,8 @@ def main():
             "streams. HCCL includes COMMUNICATION, hcom and hccl rows. These shares do not "
             "measure exposed communication latency or wall-clock speedup. Timeline values "
             "partition the observed span using task intervals. Fused P2P belongs to other. "
+            "Comm-only time is counted once per interval, with simultaneous distinct "
+            "collectives grouped as mixed. It includes waits and is not a speedup estimate. "
             "Gaps cover intervals without exported tasks, including possible profiler overhead."
         ),
         "reports": [summarize(path) for path in traces(args.paths)],
