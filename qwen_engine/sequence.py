@@ -26,13 +26,7 @@ def _gate_up(local, proj, tp):
         import torch_npu
 
         q, step = torch_npu.npu_dynamic_quant(local.contiguous(), dst_type=torch.int8)
-        return torch_npu.npu_quant_matmul(
-            _gather(q, tp),
-            proj.weight.t(),
-            proj.scale,
-            pertoken_scale=_gather(step.reshape(-1), tp),
-            output_dtype=local.dtype,
-        )
+        return proj.from_quant(_gather(q, tp), _gather(step.reshape(-1), tp), local.dtype)
     # Reference path for testing communication and rank ordering with Gloo.
     x = local.float()
     step = x.abs().amax(-1, keepdim=True) / 127

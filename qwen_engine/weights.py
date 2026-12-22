@@ -90,13 +90,58 @@ def shard(x, axis, rank, tp, parts=None):
     return x.narrow(axis, rank * n, n)
 
 
+def packed_projection(mode, shape, name, full_gdn):
+    """Only apply the custom layout to supported TP4 dense projections."""
+    if mode not in ("0", "1", "mlp"):
+        raise ValueError("QWEN_W8A8_PACKED must be 0, 1 or mlp")
+    if mode == "0":
+        return False
+    if name.endswith((".mlp.gate_proj", ".mlp.down_proj")):
+        return shape in ((8704, 5120), (5120, 4352))
+    if mode == "mlp":
+        return False
+    if name.endswith(".linear_attn.in_proj_qkv"):
+        return shape == (4096, 5120) and not full_gdn
+    if name.endswith((".self_attn.o_proj", ".self_attn.q_proj")):
+        return shape in ((5120, 1536), (3584, 5120))
+    return False
+
+
 class Projection:
-    def __init__(self, weight, scale=None, nz=True):
-        self.weight = pack_weight(weight, nz=nz)
+    def __init__(self, weight, scale=None, nz=True, *, packed=False):
+        self.packed_mm = None
+        if packed:
+            from infer_ops.ops.quant import pack_w8a8_weight, w8a8_quant_matmul
+
+            self.weight = pack_w8a8_weight(weight)
+            self.packed_mm = w8a8_quant_matmul
+        else:
+            self.weight = pack_weight(weight, nz=nz)
         self.scale = scale
 
     def __call__(self, x):
+        if self.packed_mm is not None:
+            import torch_npu
+
+            rows = x.reshape(-1, x.size(-1)).contiguous()
+            q, step = torch_npu.npu_dynamic_quant(rows, dst_type=torch.int8)
+            y = self.from_quant(q, step, x.dtype)
+            return y.reshape(*x.shape[:-1], self.scale.numel())
         return linear(x, self.weight, self.scale)
+
+    def from_quant(self, q, step, dtype):
+        """Consume per-token W8A8 input from a local or a fused quantizer."""
+        if self.scale is None:
+            raise ValueError("Prequantized input requires W8A8 weights")
+        if self.packed_mm is not None:
+            if dtype != torch.bfloat16:
+                raise ValueError("Packed W8A8 needs BF16 output")
+            return self.packed_mm(q, self.weight, self.scale, step.reshape(-1))
+        import torch_npu
+
+        return torch_npu.npu_quant_matmul(
+            q, self.weight.t(), self.scale, pertoken_scale=step.reshape(-1), output_dtype=dtype
+        )
 
     @torch.no_grad()
     def proposal_head(self, *, nz=True):
@@ -225,12 +270,23 @@ class Weights:
 
         weight = join([t for t, _ in pairs]).contiguous()
         scale = None
+        packed = False
         if pairs[0][1] is not None:
             scale = join([s for _, s in pairs]).to(
                 self.device, torch.bfloat16 if self.device.type == "npu" else torch.float32
             )
+            if self.device.type == "npu" and self.dtype == torch.bfloat16 and self.tp == 4:
+                packed = packed_projection(
+                    os.getenv("QWEN_W8A8_PACKED", "0"),
+                    tuple(weight.shape),
+                    matrices[0][0],
+                    os.getenv("QWEN_GDN_FULL") == "1",
+                )
         return Projection(
-            weight.to(self.device, torch.int8 if scale is not None else self.dtype), scale, self.nz
+            weight.to(self.device, torch.int8 if scale is not None else self.dtype),
+            scale,
+            self.nz,
+            packed=packed,
         )
 
     def experts(self, p):
