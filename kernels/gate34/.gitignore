@@ -1,0 +1,16 @@
+*.so
+*.o
+*.whl
+*.tar.gz
+w8a8_kernel.h
+*.egg-info/
+build/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+gate16_kernel.h
+gate34_kernel.h
+gate16.asc
+gate16_op.cpp
+quant22.h
+*.json

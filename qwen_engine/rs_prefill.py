@@ -91,7 +91,9 @@ def prepare(model):
         raise ValueError("QWEN_RS_ORDER must be wave or stagger")
     model.rs_gate16 = None
     if os.getenv("QWEN_GATE16", "0") != "0":
-        import gate16
+        gate16 = getattr(model, "gate34_pair", None)
+        if gate16 is None:
+            import gate16
 
         model.rs_gate16 = gate16, gate16.enabled()
     pad = os.getenv("QWEN_RS_GATE_PAD", "0")
@@ -296,6 +298,12 @@ class _Half:
                 if padded > rows and self.pending[0].size(0) == padded:
                     q, step = self.pending
             if hook[0].eligible(q.size(0), proj):
+                fused = getattr(self.model, "rs_gate34", None)
+                if fused is not None and compact is None and 2560 <= q.size(0) <= 10240:
+                    from .gate34 import project
+
+                    aligned = self.initial.size(0) if self.down_pad else rows
+                    return project(fused, q, step, proj, layer.mlp.out, rows, aligned)
                 y = hook[0].run(q, proj.weight, proj.scale, step, hook[1])
                 if self.down_pad:
                     aligned = self.initial.size(0)

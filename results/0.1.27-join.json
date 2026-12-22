@@ -1,5 +1,5 @@
 {
-  "scope": "Controlled tests before release. S2 is a synchronized replay, same model instance, control / join / join / control, exact output match against first pass. S4 uses separate two-round HTTP servers with host trace; same_output compares with formal 0.1.26. Control retains first two priority passes. Join keeps both. Early_one uses one.",
+  "scope": "Controlled tests before release. S2 is a synchronized replay, same model instance, control / join / join / control, exact output match against first pass. S4 uses separate two-round HTTP servers with host trace; same_output compares with formal 0.1.26. Control retains first two priority passes. Join keeps both. Early_one uses one. Join_startup also binds each individual's worker before importing torch.",
   "S2": [
     {
       "case": "S2",
@@ -439,6 +439,64 @@
         },
         "p95_tpot_ms": 140.2473146857863,
         "p95_ttft_ms": 6788.300089072436
+      }
+    ],
+    "join_startup": [
+      {
+        "round": 1,
+        "initial_admitted": 8,
+        "first_dispatch_ms": 38.263,
+        "prefill_calls": 15,
+        "prefill_host_ms": 13605.753,
+        "decode_calls": 165,
+        "decode_host_ms": 5002.023,
+        "refill_decodes": 1,
+        "pair_reorders": 0,
+        "wall_s": 18.734331361949444,
+        "effective_tok_s": 138.7292639265859,
+        "output_tokens": 2599,
+        "request_count": 24,
+        "same_output": 23,
+        "mean_ttft_ms": 2365.9901688224636,
+        "mean_tpot_ms": 38.8515177251976,
+        "repetitive": 0,
+        "outside_dispatch_ms": 126.55536194944307,
+        "quality_pct": 63.19146953049973,
+        "prefill_by_batch": {
+          "3": 2,
+          "1": 8,
+          "2": 5
+        },
+        "p95_tpot_ms": 105.81227118039833,
+        "p95_ttft_ms": 6829.666998237371
+      },
+      {
+        "round": 2,
+        "initial_admitted": 8,
+        "first_dispatch_ms": 36.282,
+        "prefill_calls": 15,
+        "prefill_host_ms": 13530.292,
+        "decode_calls": 165,
+        "decode_host_ms": 4879.534,
+        "refill_decodes": 1,
+        "pair_reorders": 0,
+        "wall_s": 18.55321087501943,
+        "effective_tok_s": 140.08356922732804,
+        "output_tokens": 2599,
+        "request_count": 24,
+        "same_output": 23,
+        "mean_ttft_ms": 2346.9321492205686,
+        "mean_tpot_ms": 38.038695990722566,
+        "repetitive": 0,
+        "outside_dispatch_ms": 143.384875019432,
+        "quality_pct": 63.19146953049973,
+        "prefill_by_batch": {
+          "3": 2,
+          "1": 8,
+          "2": 5
+        },
+        "p95_tpot_ms": 104.89952175275369,
+        "p95_ttft_ms": 6766.405708156526
       }
     ]
   }

@@ -319,6 +319,20 @@ class Model:
             raise ValueError("QWEN_MTP_P2P requires QWEN_P2P_DECODE=1")
 
         self.prefill_quant = os.getenv("QWEN_PREFILL_QUANT", "0")
+        gate34 = os.getenv("QWEN_GATE34", "0")
+        if gate34 != "0":
+            from .gate34 import prepare as prepare_gate34
+
+            prepare_gate34(self, gate34)
+        elif (
+            self.prefill_quant != "0"
+            and os.getenv("QWEN_GATE16", "0") != "0"
+            and getattr(torch.ops.qwen_gate34, "run", None) is not None
+        ):
+            # A later control model in this process must not load Gate16 twice.
+            from .gate34 import Combined
+
+            self.gate34_pair = Combined()
         if self.prefill_quant != "0":
             from .overlap import prepare_quant
 

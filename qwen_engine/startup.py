@@ -40,8 +40,7 @@ def rank_mask(spec, rank, world, allowed):
 
 
 @contextmanager
-def dispatch_cpus(model):
-    """Restrict this Linux thread only, after worker and HTTP thread creation."""
+def _rank_cpus(rank, world, label):
     spec = os.getenv("QWEN_DISPATCH_CPUS")
     if not spec:
         yield
@@ -49,12 +48,48 @@ def dispatch_cpus(model):
     if not hasattr(os, "sched_getaffinity") or not hasattr(os, "sched_setaffinity"):
         raise RuntimeError("QWEN_DISPATCH_CPUS requires Linux CPU affinity support")
     original = os.sched_getaffinity(0)
-    cpus = rank_mask(spec, model.rank, model.tp, original)
+    cpus = rank_mask(spec, rank, world, original)
     os.sched_setaffinity(0, cpus)
     try:
         if os.sched_getaffinity(0) != cpus:
             raise RuntimeError("Unable to apply the requested dispatch CPU range")
-        print(f"Dispatch rank {model.rank} CPUs {min(cpus)}-{max(cpus)}", flush=True)
+        print(f"{label} rank {rank} CPUs {min(cpus)}-{max(cpus)}", flush=True)
         yield
     finally:
         os.sched_setaffinity(0, original)
+
+
+@contextmanager
+def dispatch_cpus(model):
+    """Limit just the dispatch thread unless the early process option is on."""
+    if not os.getenv("QWEN_DISPATCH_CPUS"):
+        yield
+        return
+    with _rank_cpus(model.rank, model.tp, "Dispatch"):
+        yield
+
+
+@contextmanager
+def worker_cpus():
+    """New threads inherit this rank's mask before torch and HCCL initialize."""
+    option = os.getenv("QWEN_PIN_WORKER", "0")
+    if option == "0":
+        yield
+        return
+    if option != "1" or not os.getenv("QWEN_DISPATCH_CPUS"):
+        raise ValueError("QWEN_PIN_WORKER accepts 0 or 1 and needs QWEN_DISPATCH_CPUS when enabled")
+    try:
+        rank = int(os.environ["LOCAL_RANK"])
+        world = int(os.environ["LOCAL_WORLD_SIZE"])
+    except (ValueError, KeyError) as exc:
+        raise ValueError("QWEN_PIN_WORKER requires LOCAL_RANK and LOCAL_WORLD_SIZE") from exc
+    with _rank_cpus(rank, world, "Startup"):
+        yield
+
+
+def launch():
+    # Keep CLI and package console entry points on the same import path.
+    with worker_cpus():
+        from .cli import main
+
+        return main()

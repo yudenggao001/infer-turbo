@@ -39,7 +39,9 @@ def prepare_quant(model):
     if not comm_norm.provider_info().get("gamma_add_rms_quant"):
         raise RuntimeError("QWEN_PREFILL_QUANT needs XllmGammaAddRmsNormQuant")
     if os.getenv("QWEN_GATE16", "0") != "0":
-        import gate16
+        gate16 = getattr(model, "gate34_pair", None)
+        if gate16 is None:
+            import gate16
 
         mode = gate16.enabled()
         for layer in model.layers:

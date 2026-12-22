@@ -1,0 +1,935 @@
+{
+  "micro": {
+    "torch": "2.10.0+cpu",
+    "torch_npu": "2.10.0.post7",
+    "device": "Ascend910B4",
+    "weights": "real",
+    "inputs": "synthetic_int8",
+    "rank": 0,
+    "layer": 0,
+    "rotate": 2,
+    "rounds": 6,
+    "iters": 4,
+    "cases": [
+      {
+        "rows": 4935,
+        "down_rows": 4936,
+        "gate_rows": 4992,
+        "shared_tail": 2432,
+        "gate_quant": {
+          "median_us": {
+            "base": 1014.324,
+            "separate": 1011.737,
+            "overlap": 968.216
+          },
+          "saved_us": {
+            "separate": 2.587,
+            "overlap": 46.108
+          },
+          "samples_us": {
+            "base": [
+              1003.195,
+              1014.3,
+              1014.348,
+              1010.772,
+              1015.915,
+              1016.62
+            ],
+            "separate": [
+              1014.673,
+              1010.067,
+              1013.137,
+              1011.715,
+              1011.76,
+              1011.438
+            ],
+            "overlap": [
+              968.943,
+              969.903,
+              967.49,
+              966.372,
+              965.523,
+              970.662
+            ]
+          },
+          "wall_us": {
+            "base": 1039.572,
+            "separate": 1035.759,
+            "overlap": 994.03
+          }
+        },
+        "gate_quant_down": {
+          "median_us": {
+            "base": 1481.229,
+            "separate": 1477.694,
+            "overlap": 1443.736
+          },
+          "saved_us": {
+            "separate": 3.535,
+            "overlap": 37.493
+          },
+          "samples_us": {
+            "base": [
+              1477.905,
+              1480.27,
+              1481.46,
+              1488.178,
+              1481.17,
+              1481.287
+            ],
+            "separate": [
+              1482.955,
+              1482.08,
+              1477.005,
+              1473.763,
+              1478.382,
+              1475.883
+            ],
+            "overlap": [
+              1439.5,
+              1440.272,
+              1443.797,
+              1443.87,
+              1443.675,
+              1445.28
+            ]
+          },
+          "wall_us": {
+            "base": 1504.405,
+            "separate": 1500.806,
+            "overlap": 1466.181
+          }
+        },
+        "bitwise_checks_per_mode": 6,
+        "mismatches": 0
+      },
+      {
+        "rows": 5120,
+        "down_rows": 5120,
+        "gate_rows": 5120,
+        "shared_tail": 0,
+        "gate_quant": {
+          "median_us": {
+            "base": 1025.169,
+            "separate": 1022.71,
+            "overlap": 969.219
+          },
+          "saved_us": {
+            "separate": 2.459,
+            "overlap": 55.95
+          },
+          "samples_us": {
+            "base": [
+              1023.585,
+              1025.588,
+              1024.742,
+              1026.065,
+              1025.892,
+              1024.75
+            ],
+            "separate": [
+              1023.415,
+              1022.005,
+              1024.465,
+              1021.96,
+              1019.202,
+              1028.487
+            ],
+            "overlap": [
+              969.08,
+              967.037,
+              969.137,
+              969.302,
+              969.887,
+              970.065
+            ]
+          },
+          "wall_us": {
+            "base": 1048.771,
+            "separate": 1047.934,
+            "overlap": 993.299
+          }
+        },
+        "gate_quant_down": {
+          "median_us": {
+            "base": 1508.269,
+            "separate": 1504.174,
+            "overlap": 1457.184
+          },
+          "saved_us": {
+            "separate": 4.095,
+            "overlap": 51.085
+          },
+          "samples_us": {
+            "base": [
+              1502.2,
+              1507.588,
+              1510.01,
+              1519.173,
+              1508.95,
+              1506.145
+            ],
+            "separate": [
+              1504.513,
+              1504.048,
+              1506.377,
+              1504.3,
+              1502.915,
+              1499.825
+            ],
+            "overlap": [
+              1459.777,
+              1453.002,
+              1456.318,
+              1457.335,
+              1459.23,
+              1457.032
+            ]
+          },
+          "wall_us": {
+            "base": 1534.519,
+            "separate": 1530.343,
+            "overlap": 1483.655
+          }
+        },
+        "bitwise_checks_per_mode": 6,
+        "mismatches": 0
+      },
+      {
+        "rows": 5376,
+        "down_rows": 5376,
+        "gate_rows": 5376,
+        "shared_tail": 256,
+        "gate_quant": {
+          "median_us": {
+            "base": 1086.878,
+            "separate": 1085.214,
+            "overlap": 1022.26
+          },
+          "saved_us": {
+            "separate": 1.664,
+            "overlap": 64.618
+          },
+          "samples_us": {
+            "base": [
+              1080.65,
+              1088.578,
+              1079.752,
+              1085.178,
+              1089.242,
+              1092.772
+            ],
+            "separate": [
+              1081.285,
+              1084.905,
+              1090.115,
+              1085.523,
+              1086.99,
+              1084.405
+            ],
+            "overlap": [
+              1022.467,
+              1021.958,
+              1021.88,
+              1024.477,
+              1022.077,
+              1022.442
+            ]
+          },
+          "wall_us": {
+            "base": 1109.91,
+            "separate": 1106.889,
+            "overlap": 1042.986
+          }
+        },
+        "gate_quant_down": {
+          "median_us": {
+            "base": 1581.738,
+            "separate": 1578.963,
+            "overlap": 1534.226
+          },
+          "saved_us": {
+            "separate": 2.775,
+            "overlap": 47.512
+          },
+          "samples_us": {
+            "base": [
+              1578.447,
+              1584.46,
+              1582.265,
+              1579.222,
+              1581.21,
+              1582.29
+            ],
+            "separate": [
+              1576.745,
+              1578.243,
+              1577.385,
+              1580.61,
+              1579.682,
+              1582.618
+            ],
+            "overlap": [
+              1535.335,
+              1530.293,
+              1536.905,
+              1541.38,
+              1533.118,
+              1532.535
+            ]
+          },
+          "wall_us": {
+            "base": 1603.693,
+            "separate": 1600.842,
+            "overlap": 1555.508
+          }
+        },
+        "bitwise_checks_per_mode": 6,
+        "mismatches": 0
+      },
+      {
+        "rows": 5760,
+        "down_rows": 5760,
+        "gate_rows": 5760,
+        "shared_tail": 640,
+        "gate_quant": {
+          "median_us": {
+            "base": 1154.363,
+            "separate": 1153.57,
+            "overlap": 1092.834
+          },
+          "saved_us": {
+            "separate": 0.793,
+            "overlap": 61.529
+          },
+          "samples_us": {
+            "base": [
+              1155.007,
+              1153.718,
+              1152.635,
+              1160.807,
+              1155.655,
+              1152.82
+            ],
+            "separate": [
+              1153.07,
+              1153.17,
+              1155.585,
+              1151.67,
+              1153.97,
+              1156.27
+            ],
+            "overlap": [
+              1092.553,
+              1093.115,
+              1094.175,
+              1092.525,
+              1092.322,
+              1093.315
+            ]
+          },
+          "wall_us": {
+            "base": 1176.097,
+            "separate": 1176.364,
+            "overlap": 1113.367
+          }
+        },
+        "gate_quant_down": {
+          "median_us": {
+            "base": 1688.099,
+            "separate": 1684.893,
+            "overlap": 1632.056
+          },
+          "saved_us": {
+            "separate": 3.206,
+            "overlap": 56.043
+          },
+          "samples_us": {
+            "base": [
+              1686.628,
+              1689.142,
+              1687.943,
+              1686.882,
+              1688.255,
+              1689.507
+            ],
+            "separate": [
+              1685.833,
+              1682.95,
+              1684.6,
+              1685.187,
+              1678.913,
+              1686.225
+            ],
+            "overlap": [
+              1631.13,
+              1632.982,
+              1636.435,
+              1629.665,
+              1635.177,
+              1631.107
+            ]
+          },
+          "wall_us": {
+            "base": 1710.288,
+            "separate": 1705.568,
+            "overlap": 1654.991
+          }
+        },
+        "bitwise_checks_per_mode": 6,
+        "mismatches": 0
+      },
+      {
+        "rows": 6033,
+        "down_rows": 6036,
+        "gate_rows": 6144,
+        "shared_tail": 1024,
+        "gate_quant": {
+          "median_us": {
+            "base": 1225.67,
+            "separate": 1229.28,
+            "overlap": 1163.804
+          },
+          "saved_us": {
+            "separate": -3.61,
+            "overlap": 61.866
+          },
+          "samples_us": {
+            "base": [
+              1224.177,
+              1224.665,
+              1225.96,
+              1227.295,
+              1229.285,
+              1225.38
+            ],
+            "separate": [
+              1229.257,
+              1228.472,
+              1229.303,
+              1232.043,
+              1230.97,
+              1229.233
+            ],
+            "overlap": [
+              1163.937,
+              1163.672,
+              1163.218,
+              1164.29,
+              1164.037,
+              1159.453
+            ]
+          },
+          "wall_us": {
+            "base": 1247.45,
+            "separate": 1250.869,
+            "overlap": 1185.49
+          }
+        },
+        "gate_quant_down": {
+          "median_us": {
+            "base": 1794.477,
+            "separate": 1800.955,
+            "overlap": 1737.263
+          },
+          "saved_us": {
+            "separate": -6.478,
+            "overlap": 57.214
+          },
+          "samples_us": {
+            "base": [
+              1795.845,
+              1796.735,
+              1793.11,
+              1793.06,
+              1796.19,
+              1792.613
+            ],
+            "separate": [
+              1802.525,
+              1800.787,
+              1799.767,
+              1801.123,
+              1818.065,
+              1798.345
+            ],
+            "overlap": [
+              1739.855,
+              1737.51,
+              1733.093,
+              1737.015,
+              1735.273,
+              1737.733
+            ]
+          },
+          "wall_us": {
+            "base": 1815.382,
+            "separate": 1823.63,
+            "overlap": 1757.701
+          }
+        },
+        "bitwise_checks_per_mode": 6,
+        "mismatches": 0
+      },
+      {
+        "rows": 6272,
+        "down_rows": 6272,
+        "gate_rows": 6272,
+        "shared_tail": 1152,
+        "gate_quant": {
+          "median_us": {
+            "base": 1262.204,
+            "separate": 1260.998,
+            "overlap": 1188.131
+          },
+          "saved_us": {
+            "separate": 1.206,
+            "overlap": 74.073
+          },
+          "samples_us": {
+            "base": [
+              1265.262,
+              1260.937,
+              1258.993,
+              1268.147,
+              1263.47,
+              1260.363
+            ],
+            "separate": [
+              1259.037,
+              1260.473,
+              1261.523,
+              1264.727,
+              1257.1,
+              1264.132
+            ],
+            "overlap": [
+              1187.63,
+              1188.632,
+              1186.775,
+              1186.772,
+              1188.702,
+              1190.007
+            ]
+          },
+          "wall_us": {
+            "base": 1283.622,
+            "separate": 1281.839,
+            "overlap": 1207.564
+          }
+        },
+        "gate_quant_down": {
+          "median_us": {
+            "base": 1834.943,
+            "separate": 1835.45,
+            "overlap": 1766.879
+          },
+          "saved_us": {
+            "separate": -0.507,
+            "overlap": 68.064
+          },
+          "samples_us": {
+            "base": [
+              1836.075,
+              1834.18,
+              1840.747,
+              1833.07,
+              1835.17,
+              1834.715
+            ],
+            "separate": [
+              1838.503,
+              1837.455,
+              1834.828,
+              1836.072,
+              1832.113,
+              1834.628
+            ],
+            "overlap": [
+              1771.803,
+              1772.867,
+              1764.972,
+              1764.992,
+              1768.765,
+              1762.155
+            ]
+          },
+          "wall_us": {
+            "base": 1858.774,
+            "separate": 1855.966,
+            "overlap": 1788.544
+          }
+        },
+        "bitwise_checks_per_mode": 6,
+        "mismatches": 0
+      }
+    ]
+  },
+  "scope": "Single device TP4 shard of the real checkpoint, synthetic activations. Four-rank controlled S4 arrival replay, fair ordering and QK enabled, no decode join or dispatch binding. All unique projection shapes checked on first use in untimed pass. Gate control then overlap twice then control. Rates exclude HTTP.",
+  "audit": {
+    "case": "S4",
+    "mode": "fair",
+    "gate": "check",
+    "flow": 1,
+    "lag": 1,
+    "data_sha256": "7b38044a821e384587d07899e212ecfb27864a7c657375f42d74da42706bf162",
+    "same_output_finish_and_shapes": true,
+    "gate34_calls": 2624,
+    "checked_shapes": [
+      [
+        4224,
+        4224,
+        4224
+      ],
+      [
+        4230,
+        4352,
+        4232
+      ],
+      [
+        4352,
+        4352,
+        4352
+      ],
+      [
+        4369,
+        4480,
+        4372
+      ],
+      [
+        4463,
+        4480,
+        4464
+      ],
+      [
+        4736,
+        4736,
+        4736
+      ],
+      [
+        4774,
+        4864,
+        4776
+      ],
+      [
+        4877,
+        4992,
+        4880
+      ],
+      [
+        4935,
+        4992,
+        4936
+      ],
+      [
+        4960,
+        4992,
+        4960
+      ],
+      [
+        5120,
+        5120,
+        5120
+      ],
+      [
+        5171,
+        5248,
+        5172
+      ],
+      [
+        5281,
+        5376,
+        5284
+      ],
+      [
+        5376,
+        5376,
+        5376
+      ],
+      [
+        5464,
+        5504,
+        5464
+      ],
+      [
+        5468,
+        5504,
+        5468
+      ],
+      [
+        5504,
+        5504,
+        5504
+      ],
+      [
+        5600,
+        5632,
+        5600
+      ],
+      [
+        5632,
+        5632,
+        5632
+      ],
+      [
+        5686,
+        5760,
+        5688
+      ],
+      [
+        5760,
+        5760,
+        5760
+      ],
+      [
+        5776,
+        5888,
+        5776
+      ],
+      [
+        5838,
+        5888,
+        5840
+      ],
+      [
+        5942,
+        6016,
+        5944
+      ],
+      [
+        6271,
+        6272,
+        6272
+      ],
+      [
+        6272,
+        6272,
+        6272
+      ],
+      [
+        6289,
+        6400,
+        6292
+      ],
+      [
+        6541,
+        6656,
+        6544
+      ],
+      [
+        6604,
+        6656,
+        6604
+      ],
+      [
+        6656,
+        6656,
+        6656
+      ]
+    ],
+    "all_ranks_bitwise": true,
+    "timing_excluded": true
+  },
+  "replay": [
+    {
+      "case": "S4",
+      "mode": "fair",
+      "gate": "0",
+      "flow": 1,
+      "lag": 1,
+      "data_sha256": "7b38044a821e384587d07899e212ecfb27864a7c657375f42d74da42706bf162",
+      "same_output_finish_and_shapes": true,
+      "initial_admitted": 8,
+      "first_dispatch_ms": 40.89202219620347,
+      "prefill_calls": 16,
+      "prefill_shapes_sha256": "324fccd444087860517c2a9947c7e5cb69968ccb00dd17af82107fdc5faa24ae",
+      "decode_calls_by_batch": {
+        "3": 12,
+        "1": 15,
+        "2": 4,
+        "4": 94,
+        "5": 8,
+        "6": 11,
+        "7": 8,
+        "8": 7
+      },
+      "suffix_replays_by_batch": {
+        "3": 2,
+        "1": 10,
+        "2": 4
+      },
+      "output_tokens": 2599,
+      "requests": 24,
+      "wall_s": 18.357683241833,
+      "tok_s": 141.57559893382776,
+      "requests_s": 1.307354511124227,
+      "ttft_ms": 2247.12931017469,
+      "p95_ttft_ms": 5540.429668035358,
+      "tpot_ms": 38.947988514282166,
+      "p95_tpot_ms": 105.00514266245506,
+      "repetitive": 0,
+      "capped": 11,
+      "quality_pct": 63.18262733089463,
+      "matching_requests": 24,
+      "prefill_batches": {
+        "3": 2,
+        "1": 10,
+        "2": 4
+      },
+      "decode_calls": 159,
+      "active_rows": 653,
+      "first_changed_position": null,
+      "different_finish": 0
+    },
+    {
+      "case": "S4",
+      "mode": "fair",
+      "gate": "1",
+      "flow": 1,
+      "lag": 1,
+      "data_sha256": "7b38044a821e384587d07899e212ecfb27864a7c657375f42d74da42706bf162",
+      "same_output_finish_and_shapes": true,
+      "initial_admitted": 8,
+      "first_dispatch_ms": 40.87379202246666,
+      "prefill_calls": 16,
+      "prefill_shapes_sha256": "324fccd444087860517c2a9947c7e5cb69968ccb00dd17af82107fdc5faa24ae",
+      "decode_calls_by_batch": {
+        "3": 12,
+        "1": 15,
+        "2": 4,
+        "4": 94,
+        "5": 8,
+        "6": 11,
+        "7": 8,
+        "8": 7
+      },
+      "suffix_replays_by_batch": {
+        "3": 2,
+        "1": 10,
+        "2": 4
+      },
+      "output_tokens": 2599,
+      "requests": 24,
+      "wall_s": 18.352584468666464,
+      "tok_s": 141.61493191530036,
+      "requests_s": 1.3077177244968097,
+      "ttft_ms": 2244.033125170972,
+      "p95_ttft_ms": 5532.574595883489,
+      "tpot_ms": 38.94609523321594,
+      "p95_tpot_ms": 104.18065029251225,
+      "repetitive": 0,
+      "capped": 11,
+      "quality_pct": 63.18262733089463,
+      "matching_requests": 24,
+      "prefill_batches": {
+        "3": 2,
+        "1": 10,
+        "2": 4
+      },
+      "decode_calls": 159,
+      "active_rows": 653,
+      "first_changed_position": null,
+      "different_finish": 0
+    },
+    {
+      "case": "S4",
+      "mode": "fair",
+      "gate": "1",
+      "flow": 1,
+      "lag": 1,
+      "data_sha256": "7b38044a821e384587d07899e212ecfb27864a7c657375f42d74da42706bf162",
+      "same_output_finish_and_shapes": true,
+      "initial_admitted": 8,
+      "first_dispatch_ms": 40.870931930840015,
+      "prefill_calls": 16,
+      "prefill_shapes_sha256": "324fccd444087860517c2a9947c7e5cb69968ccb00dd17af82107fdc5faa24ae",
+      "decode_calls_by_batch": {
+        "3": 12,
+        "1": 15,
+        "2": 4,
+        "4": 94,
+        "5": 8,
+        "6": 11,
+        "7": 8,
+        "8": 7
+      },
+      "suffix_replays_by_batch": {
+        "3": 2,
+        "1": 10,
+        "2": 4
+      },
+      "output_tokens": 2599,
+      "requests": 24,
+      "wall_s": 18.397073371801525,
+      "tok_s": 141.27247021711986,
+      "requests_s": 1.304555323282369,
+      "ttft_ms": 2246.8011000116044,
+      "p95_ttft_ms": 5525.546276010573,
+      "tpot_ms": 39.01460739934794,
+      "p95_tpot_ms": 103.94429818124456,
+      "repetitive": 0,
+      "capped": 11,
+      "quality_pct": 63.18262733089463,
+      "matching_requests": 24,
+      "prefill_batches": {
+        "3": 2,
+        "1": 10,
+        "2": 4
+      },
+      "decode_calls": 159,
+      "active_rows": 653,
+      "first_changed_position": null,
+      "different_finish": 0
+    },
+    {
+      "case": "S4",
+      "mode": "fair",
+      "gate": "0",
+      "flow": 1,
+      "lag": 1,
+      "data_sha256": "7b38044a821e384587d07899e212ecfb27864a7c657375f42d74da42706bf162",
+      "same_output_finish_and_shapes": true,
+      "initial_admitted": 8,
+      "first_dispatch_ms": 40.872851852327585,
+      "prefill_calls": 16,
+      "prefill_shapes_sha256": "324fccd444087860517c2a9947c7e5cb69968ccb00dd17af82107fdc5faa24ae",
+      "decode_calls_by_batch": {
+        "3": 12,
+        "1": 15,
+        "2": 4,
+        "4": 94,
+        "5": 8,
+        "6": 11,
+        "7": 8,
+        "8": 7
+      },
+      "suffix_replays_by_batch": {
+        "3": 2,
+        "1": 10,
+        "2": 4
+      },
+      "output_tokens": 2599,
+      "requests": 24,
+      "wall_s": 18.396371942944825,
+      "tok_s": 141.27785674591885,
+      "requests_s": 1.3046050642177964,
+      "ttft_ms": 2254.60341834696,
+      "p95_ttft_ms": 5562.196537852287,
+      "tpot_ms": 39.042354568852716,
+      "p95_tpot_ms": 105.70294133332722,
+      "repetitive": 0,
+      "capped": 11,
+      "quality_pct": 63.18262733089463,
+      "matching_requests": 24,
+      "prefill_batches": {
+        "3": 2,
+        "1": 10,
+        "2": 4
+      },
+      "decode_calls": 159,
+      "active_rows": 653,
+      "first_changed_position": null,
+      "different_finish": 0
+    }
+  ]
+}
