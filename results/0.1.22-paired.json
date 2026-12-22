@@ -2,6 +2,46 @@
   "reference": "0.1.21",
   "delta": "candidate minus reference",
   "cases": {
+    "S1": {
+      "requests": 64,
+      "output_matches": 64,
+      "all": {
+        "n": 64,
+        "ttft_ms": {
+          "pairs": 64,
+          "reduced": 34,
+          "mean_delta": -0.27474732632981613
+        },
+        "tpot_ms": {
+          "pairs": 64,
+          "reduced": 52,
+          "mean_delta": -0.00885062679046525
+        },
+        "last_ms": {
+          "pairs": 64,
+          "reduced": 53,
+          "mean_delta": -72.77023136703065
+        }
+      },
+      "same_output": {
+        "n": 64,
+        "ttft_ms": {
+          "pairs": 64,
+          "reduced": 34,
+          "mean_delta": -0.27474732632981613
+        },
+        "tpot_ms": {
+          "pairs": 64,
+          "reduced": 52,
+          "mean_delta": -0.00885062679046525
+        },
+        "last_ms": {
+          "pairs": 64,
+          "reduced": 53,
+          "mean_delta": -72.77023136703065
+        }
+      }
+    },
     "S2": {
       "requests": 32,
       "output_matches": 28,

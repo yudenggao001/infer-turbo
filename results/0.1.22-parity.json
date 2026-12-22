@@ -1,4 +1,155 @@
 {
+  "http22long": {
+    "parity": [
+      {
+        "batch": 2,
+        "prompt_length": 252,
+        "steps": 10,
+        "ssm": "bf16",
+        "mtp": 2,
+        "lookup": true,
+        "lookup_width": 13,
+        "draft_width": 15,
+        "output_lengths": [
+          93,
+          40
+        ],
+        "graph_trace_equal": true,
+        "single_step_top1_matches": 133,
+        "single_step_positions": 133,
+        "mismatch_positions": [
+          [],
+          []
+        ]
+      },
+      {
+        "batch": 1,
+        "prompt_length": 20480,
+        "steps": 10,
+        "ssm": "bf16",
+        "mtp": 2,
+        "lookup": true,
+        "lookup_width": 13,
+        "draft_width": 15,
+        "output_lengths": [
+          25
+        ],
+        "graph_trace_equal": true,
+        "single_step_top1_matches": 25,
+        "single_step_positions": 25,
+        "mismatch_positions": [
+          []
+        ]
+      },
+      {
+        "batch": 4,
+        "prompt_length": 2048,
+        "steps": 10,
+        "ssm": "bf16",
+        "mtp": 2,
+        "lookup": true,
+        "lookup_width": 13,
+        "draft_width": 15,
+        "output_lengths": [
+          35,
+          24,
+          25,
+          34
+        ],
+        "graph_trace_equal": true,
+        "single_step_top1_matches": 118,
+        "single_step_positions": 118,
+        "mismatch_positions": [
+          [],
+          [],
+          [],
+          []
+        ]
+      },
+      {
+        "batch": 8,
+        "prompt_length": 511,
+        "steps": 10,
+        "ssm": "bf16",
+        "mtp": 2,
+        "lookup": true,
+        "lookup_width": 13,
+        "draft_width": 15,
+        "output_lengths": [
+          38,
+          28,
+          26,
+          22,
+          29,
+          23,
+          34,
+          54
+        ],
+        "graph_trace_equal": true,
+        "single_step_top1_matches": 254,
+        "single_step_positions": 254,
+        "mismatch_positions": [
+          [],
+          [],
+          [],
+          [],
+          [],
+          [],
+          [],
+          []
+        ]
+      },
+      {
+        "batch": 8,
+        "prompt_length": [
+          1,
+          35,
+          127,
+          128,
+          129,
+          231,
+          511,
+          669
+        ],
+        "steps": 10,
+        "ssm": "bf16",
+        "mtp": 2,
+        "lookup": true,
+        "lookup_width": 13,
+        "draft_width": 15,
+        "output_lengths": [
+          22,
+          20,
+          20,
+          24,
+          31,
+          28,
+          34,
+          25
+        ],
+        "graph_trace_equal": true,
+        "single_step_top1_matches": 204,
+        "single_step_positions": 204,
+        "mismatch_positions": [
+          [],
+          [],
+          [],
+          [],
+          [],
+          [],
+          [],
+          []
+        ]
+      }
+    ],
+    "widths": [],
+    "controls": [
+      {
+        "control": "local",
+        "dispatch_trace_equal": true
+      }
+    ]
+  },
   "http22row": {
     "parity": [
       {

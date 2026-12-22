@@ -18,6 +18,39 @@
     "client_sha256": "3d2f056a7965fee56d7df952292304a4215ace7dd575aacd50f4d0c2f8a82adc"
   },
   "cases": {
+    "S1": {
+      "baseline": {
+        "output_tokens": 1048576,
+        "requests": 128,
+        "wall_s": 1351.294710705988,
+        "tok_s": 775.9787644341243,
+        "requests_s": 0.09472397026783744,
+        "ttft_ms": 1713.280004922126,
+        "p95_ttft_ms": 5690.8099902793765,
+        "tpot_ms": 9.97444669693647,
+        "p95_tpot_ms": 10.971654935108555,
+        "repetitive": 0,
+        "capped": 128,
+        "quality_pct": null
+      },
+      "target_2x_tok_s": 1551.9575288682486,
+      "data_sha256": "d75922e198e9705fb7d1d43ce94ad524ad0b0ffbe48770358761a7b77eba81b4",
+      "candidate": {
+        "output_tokens": 524288,
+        "requests": 64,
+        "wall_s": 300.76474558003247,
+        "tok_s": 1743.1830282797848,
+        "requests_s": 0.21279089700680967,
+        "ttft_ms": 900.9104166689212,
+        "p95_ttft_ms": 3039.053972810507,
+        "tpot_ms": 4.2296982572427115,
+        "p95_tpot_ms": 6.415201785951806,
+        "repetitive": 0,
+        "capped": 64,
+        "quality_pct": null
+      },
+      "speedup_vs_history": 2.2464313563412857
+    },
     "S2": {
       "baseline": {
         "output_tokens": 19200,
