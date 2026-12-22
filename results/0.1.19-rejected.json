@@ -1,0 +1,339 @@
+{
+  "fa3_vs_fia_step1": [
+    {
+      "phase": "setup",
+      "steps": [
+        1,
+        16
+      ],
+      "candidate": "FA3",
+      "tokens": 8192,
+      "batch": 4,
+      "offset": 0,
+      "stride": 129,
+      "old_alerts": [
+        true,
+        true,
+        false,
+        false
+      ],
+      "check_every": 16
+    },
+    {
+      "phase": "result",
+      "attention": "FIA",
+      "fia_step": 1,
+      "capture_ms": 2002.587,
+      "prefill_ms": 2485.122,
+      "decode_ms": 32811.926,
+      "alloc_mib": 16974.117,
+      "complete": true,
+      "matches_step1": null,
+      "positions": 32768,
+      "per_row": [
+        8192,
+        8192,
+        8192,
+        8192
+      ],
+      "spec_steps": 842,
+      "steps_by_batch": {
+        "4": 534,
+        "3": 56,
+        "2": 3,
+        "1": 249
+      },
+      "observed_mismatches": null,
+      "first_divergence": null,
+      "first_indices": [
+        null,
+        null,
+        null,
+        null
+      ],
+      "max_token_share": [
+        0.0372314453125,
+        0.1287841796875,
+        0.067626953125,
+        0.08837890625
+      ],
+      "ms_per_step": 38.969,
+      "decode_tokens_s": 998.539
+    },
+    {
+      "phase": "result",
+      "attention": "FA3",
+      "fia_step": null,
+      "capture_ms": 1471.719,
+      "prefill_ms": 2423.779,
+      "decode_ms": 2433.875,
+      "alloc_mib": 16148.48,
+      "complete": false,
+      "matches_step1": false,
+      "positions": 1832,
+      "per_row": [
+        393,
+        411,
+        353,
+        675
+      ],
+      "spec_steps": 64,
+      "steps_by_batch": {
+        "4": 64
+      },
+      "observed_mismatches": 62,
+      "first_divergence": {
+        "row": 1,
+        "index": 348,
+        "spec_step": 55
+      },
+      "first_indices": [
+        null,
+        348,
+        null,
+        null
+      ],
+      "ms_per_step": null,
+      "decode_tokens_s": null
+    },
+    {
+      "phase": "summary",
+      "reference": 1,
+      "equal_steps": [],
+      "rejected_steps": [
+        16
+      ]
+    }
+  ],
+  "mmrs_vs_strict": [
+    {
+      "phase": "setup",
+      "op": "npu_mm_reduce_scatter_base",
+      "options": {
+        "reduce_op": "sum",
+        "comm_mode": "aiv",
+        "output_dtype": "torch.bfloat16"
+      },
+      "kind": "down",
+      "layers": [
+        0,
+        1
+      ],
+      "rows": [
+        8192,
+        2048
+      ],
+      "weight_shape": [
+        5120,
+        4352
+      ],
+      "dtype": "torch.int8",
+      "x2": {
+        "shape": [
+          4352,
+          5120
+        ],
+        "dtype": "torch.int8",
+        "stride": [
+          1,
+          4352
+        ]
+      },
+      "x2_scale": {
+        "shape": [
+          5120
+        ],
+        "dtype": "torch.float32",
+        "stride": [
+          1
+        ]
+      },
+      "packed_scale": {
+        "shape": [
+          5120
+        ],
+        "dtype": "torch.bfloat16",
+        "stride": [
+          1
+        ]
+      },
+      "strict": "strict",
+      "iters": 6,
+      "repeat": 4,
+      "seed": 1831,
+      "activations": "synthetic"
+    },
+    {
+      "phase": "scales",
+      "m": 8192,
+      "x1_scale": {
+        "shape": [
+          8192
+        ],
+        "dtype": "torch.float32",
+        "stride": [
+          1
+        ]
+      }
+    },
+    {
+      "phase": "check",
+      "m": 8192,
+      "isolated": true,
+      "exact": true,
+      "compared": 167772160,
+      "by_rank": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ]
+      ],
+      "max_abs": 0.0,
+      "columns": [
+        "side_bad_elements",
+        "fused_bad_elements",
+        "nonfinite_pairs"
+      ]
+    },
+    {
+      "phase": "check",
+      "m": 8192,
+      "isolated": false,
+      "exact": false,
+      "compared": 167772160,
+      "by_rank": [
+        [
+          0,
+          15814105,
+          0
+        ],
+        [
+          0,
+          15819500,
+          0
+        ],
+        [
+          0,
+          15775327,
+          0
+        ],
+        [
+          0,
+          15780541,
+          0
+        ]
+      ],
+      "max_abs": 0.5,
+      "columns": [
+        "side_bad_elements",
+        "fused_bad_elements",
+        "nonfinite_pairs"
+      ]
+    },
+    {
+      "phase": "scales",
+      "m": 2048,
+      "x1_scale": {
+        "shape": [
+          2048
+        ],
+        "dtype": "torch.float32",
+        "stride": [
+          1
+        ]
+      }
+    },
+    {
+      "phase": "check",
+      "m": 2048,
+      "isolated": true,
+      "exact": true,
+      "compared": 41943040,
+      "by_rank": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ]
+      ],
+      "max_abs": 0.0,
+      "columns": [
+        "side_bad_elements",
+        "fused_bad_elements",
+        "nonfinite_pairs"
+      ]
+    },
+    {
+      "phase": "check",
+      "m": 2048,
+      "isolated": false,
+      "exact": false,
+      "compared": 41943040,
+      "by_rank": [
+        [
+          0,
+          3948381,
+          0
+        ],
+        [
+          0,
+          3955831,
+          0
+        ],
+        [
+          0,
+          3944450,
+          0
+        ],
+        [
+          0,
+          3946298,
+          0
+        ]
+      ],
+      "max_abs": 0.25,
+      "columns": [
+        "side_bad_elements",
+        "fused_bad_elements",
+        "nonfinite_pairs"
+      ]
+    },
+    {
+      "phase": "summary",
+      "kind": "down",
+      "eligible_rows": [],
+      "exact_all": false
+    }
+  ]
+}
