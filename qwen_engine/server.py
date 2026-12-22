@@ -10,6 +10,7 @@ from threading import Thread
 from tokenizers.decoders import DecodeStream
 
 from .scheduler import Dispatch, Request, Scheduler
+from .startup import dispatch_cpus
 
 
 def parse(payload, tokenizer, model, name):
@@ -185,7 +186,8 @@ def http_scheduler(dispatch, chunk):
 def serve(runner, tokenizer, args):
     dispatch = Dispatch(runner)
     if runner.model.rank:
-        dispatch.follow()
+        with dispatch_cpus(runner.model):
+            dispatch.follow()
         return
     with http_scheduler(dispatch, args.chunk) as scheduler:
         _serve(scheduler, dispatch, tokenizer, args)
@@ -195,10 +197,11 @@ def _serve(scheduler, dispatch, tokenizer, args):
     httpd = ThreadingHTTPServer((args.host, args.port), handler(scheduler, tokenizer, args.name))
     thread = Thread(target=httpd.serve_forever, daemon=True)
     thread.start()
-    print(f"Listening at http://{args.host}:{args.port}", flush=True)
     try:
-        while True:
-            scheduler.step(block=True)
+        with dispatch_cpus(dispatch.model):
+            print(f"Listening at http://{args.host}:{args.port}", flush=True)
+            while True:
+                scheduler.step(block=True)
     except KeyboardInterrupt:
         dispatch.stop()
     except Exception as exc:
