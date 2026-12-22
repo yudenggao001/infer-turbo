@@ -1,6 +1,8 @@
 # SPDX-License-Identifier: Apache-2.0
 """Select the plugin LM head while the standard NPU worker loads the model."""
 
+import os
+
 from infer_turbo.ops.vocab_parallel_embedding import TurboParallelLMHead
 from infer_turbo.quantization.lm_head.dspark_draft_head import supply_dspark_draft_head
 from vllm.model_executor.custom_op import op_registry_oot
@@ -11,6 +13,10 @@ from vllm_ascend.worker.worker import NPUWorker
 
 class TurboNPUWorker(NPUWorker):
     def load_model(self) -> None:
+        if os.getenv("INFER_TURBO_ENABLE_SPECPILOT_TREE") == "1":
+            from .tree_decode import install
+
+            install()
         if (self.vllm_config.additional_config or {}).get("lm_head_quantization") is None:
             return super().load_model()
 
