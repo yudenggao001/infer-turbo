@@ -433,7 +433,9 @@ class Model:
         winner = tokens.gather(0, ranks).long() + ranks * (vocab // self.tp)
         return winner.reshape(ids.shape)
 
-    def predict_step(self, h, b, last, *, kv_prefill=False, tail_counts=None, draft_table=None):
+    def predict_step(
+        self, h, b, last, *, kv_prefill=False, tail_counts=None, draft_table=None, kv_batches=None
+    ):
         # The target tower still evaluates every query. Only the one-layer
         # MTP cache may skip keys and values that cannot be read in the future.
         if kv_prefill and getattr(self, "trim_history", False) and b.sizes is None:
@@ -482,13 +484,23 @@ class Model:
             # Preserve the full FC shape and exactly the same shifted embeddings.
             n = b.ids.size(1) - int(last is not None)
             if n:
-                prefix = b if last is None else Batch(self.layout, b.ids[:, :n], b.rows, b.starts)
+                if kv_batches is not None:
+                    # The singleton prefill graph already owns the exact
+                    # history and last query metadata for this segment.
+                    prefix = kv_batches[0]
+                else:
+                    prefix = (
+                        b if last is None else Batch(self.layout, b.ids[:, :n], b.rows, b.starts)
+                    )
                 kv = self.mtp_kv(self.predictor.pre(x[:, :n]))
                 self.predictor.attn.write_kv(*kv.chunk(2, -1), prefix)
             if last is None:
                 return None, None
             if n:
-                b = Batch(self.layout, b.ids[:, -1:], b.rows, [end - 1 for end in b.lengths])
+                if kv_batches is not None:
+                    b = kv_batches[1]
+                else:
+                    b = Batch(self.layout, b.ids[:, -1:], b.rows, [end - 1 for end in b.lengths])
                 x = x[:, -1:].contiguous()
         if getattr(self, "draft_window", None) is not None and last is not None:
             b = self.draft_window.bind(b, None, table_view=draft_table)
@@ -549,6 +561,18 @@ class Model:
         packed_history=None,
         verified_batch=None,
     ):
+        if (
+            prefill
+            and not prime_only
+            and packed_history is None
+            and verified_batch is None
+            and len(rows) == 1
+            and starts[0] == 0
+            and counts[0] == shifted.size(1)
+        ):
+            graph = self.graphs.get(("prime", *shifted.shape))
+            if graph is not None:
+                return graph.replay(self.layout, rows[0], hidden, shifted)
         if packed_history is not None:
             self._prime_packed_history(*packed_history)
         # Overwrite speculative KV from the previous step with verified target features.
@@ -578,6 +602,17 @@ class Model:
             return None
         draft = [ids]
         offsets = [s + n for s, n in zip(starts, counts)]
+        if prefill:
+            graph = self.graphs.get(("prefill_draft", len(rows), self.mtp_steps))
+            if graph is not None:
+                # The real first step has already primed all shifted history.
+                # Stage only the next draft query. The graph builds its own
+                # RoPE positions and physical KV addresses for each live row.
+                query = copy(b)
+                query.ids, query.starts = ids, offsets
+                query.lengths = [s + 1 for s in offsets]
+                suffix = graph.replay(query, h, counts=[1] * len(rows))
+                return torch.cat((ids, suffix), 1)
         for i in range(1, self.mtp_steps):
             b = Batch(self.layout, ids, rows, [s + i - 1 for s in offsets])
             h, ids = self.predict_step(h, b, last)

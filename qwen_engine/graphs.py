@@ -11,6 +11,7 @@ from copy import copy
 import torch
 
 from .attention import Batch
+from .prime_prefill import capture_prime
 from .short_prefill import capture_short
 
 
@@ -294,6 +295,33 @@ class RefreshGraph:
         self.graph.replay()
 
 
+def capture_prefill_suffix(model, batches, stream, update):
+    """Capture only the one-query steps after a real prompt's first draft.
+
+    Keep the first FC and its KV writes in the original prompt shape. The
+    remaining steps are a width-one draft graph with a different step count.
+    A shallow copy retains all shared buffers, caches and TP communication.
+    """
+    value = os.getenv("QWEN_GRAPH_PREFILL_SUFFIX", "0")
+    if value == "0":
+        return
+    if (
+        value != "1"
+        or os.getenv("QWEN_GRAPH_INPUTS") != "1"
+        or os.getenv("QWEN_GRAPH_CHAIN") != "1"
+        or model.mtp_steps < 2
+        or model.mtp_kv is None
+    ):
+        raise ValueError(
+            "QWEN_GRAPH_PREFILL_SUFFIX=1 needs graph inputs, chain, KV-only prefill and >=2 MTP steps"
+        )
+    suffix = copy(model)
+    suffix.mtp_steps -= 1
+    for n in sorted(set(batches), reverse=True):
+        key = ("prefill_draft", n, model.mtp_steps)
+        model.graphs[key] = DecodeGraph(suffix, "draft", n, 1, stream, update)
+
+
 def capture(model, batches):
     if (
         model.device.type != "npu"
@@ -330,5 +358,7 @@ def capture(model, batches):
                     model.graphs["refresh", n, width] = RefreshGraph(model, target, stream)
             if not model.rank:
                 print(f"Captured decode batch {n}", flush=True)
+        capture_prefill_suffix(model, batches, stream, update)
         capture_short(model, stream)
+        capture_prime(model, stream)
     torch.npu.synchronize()

@@ -117,12 +117,19 @@ def draft_configs(model, path, proposals):
         yield model.mtp_steps, None, True
 
 
+def cohort(rows, concurrency, offset, limit):
+    """Use a contiguous, disjoint validation set without changing request order."""
+    end = offset + limit if limit else len(rows)
+    if offset < 0 or end > len(rows) or end - offset < concurrency:
+        raise ValueError("Need a complete wave within the frozen input set")
+    return rows[offset:end]
+
+
 @torch.inference_mode()
 def run(args, device):
     digest, rows = read_inputs(args.inputs, args.case)
     n = CASES[args.case].concurrency
-    if args.limit:
-        rows = rows[: args.limit]
+    rows = cohort(rows, n, args.offset, args.limit)
     slots = max(n, 2)
     m = Model(
         args.model,
@@ -183,6 +190,7 @@ def run(args, device):
                             "case": args.case,
                             "data_sha256": digest,
                             "requests": len(rows),
+                            "offset": args.offset,
                             "concurrency": n,
                             "chunk": args.chunk,
                             "narrow_steps": steps,
@@ -216,6 +224,7 @@ def main():
     p.add_argument("--inputs", type=Path, required=True)
     p.add_argument("--case", choices=["S2", "S5"], default="S5")
     p.add_argument("--limit", type=int, default=0)
+    p.add_argument("--offset", type=int, default=0)
     sweep = p.add_mutually_exclusive_group()
     sweep.add_argument(
         "--windows", type=int, nargs="+", help="Compare RS windows to the first one at fixed MTP7"

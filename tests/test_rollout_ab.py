@@ -5,6 +5,17 @@ import pytest
 from tests import rollout_ab as sweep
 
 
+def test_disjoint_frozen_cohorts():
+    rows = list(range(32))
+    first = sweep.cohort(rows, 4, 0, 16)
+    second = sweep.cohort(rows, 4, 16, 0)
+    assert second == sweep.cohort(rows, 4, 16, 16)
+    assert first + second == sweep.cohort(rows, 4, 0, 0) == rows
+    for offset, limit in ((-1, 4), (29, 0), (16, 17), (0, -1), (0, 3)):
+        with pytest.raises(ValueError):
+            sweep.cohort(rows, 4, offset, limit)
+
+
 def test_capture_plan_independent_of_rank_local_outputs():
     configs = [(7, 16384), (7, 10240), (7, 16384), (5, 16384), (7, 16384)]
     for _ in range(4):
