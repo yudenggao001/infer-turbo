@@ -1,0 +1,122 @@
+{
+  "tp": 4,
+  "chunk": 8192,
+  "mtp": 10,
+  "ssm": "bf16",
+  "steps": 192,
+  "options": {
+    "HCCL_DETERMINISTIC": "strict",
+    "QWEN_MTP_INT8": "1",
+    "QWEN_MTP_PREFILL_KV": "1",
+    "QWEN_PACKED_PREFILL": "1",
+    "QWEN_OVERLAP_MIN_TOKENS": "4096",
+    "QWEN_P2P_DECODE": "1",
+    "QWEN_W8A8_PACKED": "1"
+  },
+  "cases": {
+    "S1": {
+      "prompt_lengths": [
+        8192,
+        8192,
+        8192,
+        8192,
+        8192,
+        8192,
+        8192,
+        8192
+      ],
+      "wave_wall_ms": 16934.147195890546,
+      "summary": {
+        "prefill": {
+          "calls": 8,
+          "dispatch_ms": 5158.872985839844,
+          "target_ms": 5001.2869873046875,
+          "draft_ms": 128.8492226600647,
+          "verify_ms": 0,
+          "prompt_tokens": 65536
+        },
+        "decode": {
+          "calls": 192,
+          "dispatch_ms": 11728.609565734863,
+          "target_ms": 7704.716510772705,
+          "draft_ms": 3333.9508380889893,
+          "verify_ms": 118.51380005478859,
+          "first_dispatch_ms": 58.45001983642578,
+          "mean_dispatch_ms": 61.08650815486908,
+          "mean_verified_tokens_per_row": 8.225911458333334,
+          "accepted_drafts": 11099,
+          "proposed_drafts": 15360,
+          "accepted_fraction": 0.7225911458333333
+        }
+      },
+      "data_sha256": "d75922e198e9705fb7d1d43ce94ad524ad0b0ffbe48770358761a7b77eba81b4"
+    },
+    "S3": {
+      "prompt_lengths": [
+        98,
+        92,
+        86,
+        86,
+        99,
+        114,
+        63,
+        74
+      ],
+      "wave_wall_ms": 4718.269761186093,
+      "summary": {
+        "prefill": {
+          "calls": 1,
+          "dispatch_ms": 288.0469055175781,
+          "target_ms": 205.32345581054688,
+          "draft_ms": 70.723876953125,
+          "verify_ms": 0,
+          "prompt_tokens": 712
+        },
+        "decode": {
+          "calls": 98,
+          "dispatch_ms": 4405.62381362915,
+          "target_ms": 2788.6014862060547,
+          "draft_ms": 1308.8131999969482,
+          "verify_ms": 44.57580025494099,
+          "first_dispatch_ms": 57.228538513183594,
+          "mean_dispatch_ms": 44.955345037032146,
+          "mean_verified_tokens_per_row": 6.620689655172414,
+          "accepted_drafts": 2445,
+          "proposed_drafts": 4350,
+          "accepted_fraction": 0.5620689655172414
+        }
+      },
+      "data_sha256": "5367fad1090709b234c5d6f306915d832f7fa311ce446e00614610db90f4dd71"
+    },
+    "S5": {
+      "prompt_lengths": [
+        20480
+      ],
+      "wave_wall_ms": 4970.601294655353,
+      "summary": {
+        "prefill": {
+          "calls": 3,
+          "dispatch_ms": 1801.5046081542969,
+          "target_ms": 1703.8304138183594,
+          "draft_ms": 86.71286106109619,
+          "verify_ms": 0,
+          "prompt_tokens": 20480
+        },
+        "decode": {
+          "calls": 82,
+          "dispatch_ms": 3153.4614791870117,
+          "target_ms": 1807.266191482544,
+          "draft_ms": 1114.3686628341675,
+          "verify_ms": 30.84523993730545,
+          "first_dispatch_ms": 40.62931823730469,
+          "mean_dispatch_ms": 38.45684730715868,
+          "mean_verified_tokens_per_row": 3.6463414634146343,
+          "accepted_drafts": 217,
+          "proposed_drafts": 820,
+          "accepted_fraction": 0.2646341463414634
+        }
+      },
+      "data_sha256": "a71be3b71fbf86ee356d2fc8d4d6aadb6f1e4118371630472d252410b59c0f49"
+    }
+  }
+}
