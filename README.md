@@ -1,6 +1,6 @@
 # QwenInfer
 
-面向 Ascend 910B4 的独立 Qwen 文本推理框架。目标是在相同模型、精度、卡数和冻结输入下，S1～S5 各自的输出吞吐达到原生 vLLM Ascend 的 2 倍。**当前未达标。** 见[迭代记录](ITERATIONS.md)、[首版实测](PERFORMANCE.md)及[压测说明](BENCHMARK.md)。
+面向 Ascend 910B4 的独立 Qwen 文本推理框架。目标是在相同模型、精度、卡数和冻结输入下，S1～S5 各自的输出吞吐达到原生 vLLM Ascend 的 2 倍。**0.1.12 的 S1 单轮为 2.210×，S2～S5 仍低于 2 倍，S3 得分也低于历史原生。** 对照仅使用已有原生存档。可复用 [0.1.12 启动配置](ITERATIONS.md#启动配置)。 见[迭代记录](ITERATIONS.md)、[首版实测](PERFORMANCE.md)及[压测说明](BENCHMARK.md)。
 
 ## 适配范围
 

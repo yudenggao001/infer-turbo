@@ -1,0 +1,197 @@
+{
+  "valds12": {
+    "capture": "Captured 64 singleton prefill graphs for 64..127 in 32.89s, extra allocated 221.71 MiB",
+    "cases": [
+      {
+        "length": 64,
+        "hidden_errors": 0,
+        "cache_errors": 0,
+        "eager_ms": 267.4759612418711,
+        "replay_ms": 44.26385276019573,
+        "real_s3": false,
+        "graph_trace_equal": true,
+        "output_equal": true,
+        "single_step_top1_matches": 12,
+        "single_step_positions": 12
+      },
+      {
+        "length": 96,
+        "hidden_errors": 0,
+        "cache_errors": 0,
+        "eager_ms": 196.26936968415976,
+        "replay_ms": 47.906755935400724,
+        "real_s3": true,
+        "graph_trace_equal": true,
+        "output_equal": true,
+        "single_step_top1_matches": 11,
+        "single_step_positions": 11
+      },
+      {
+        "length": 127,
+        "hidden_errors": 0,
+        "cache_errors": 0,
+        "eager_ms": 200.398710090667,
+        "replay_ms": 50.14930805191398,
+        "real_s3": false,
+        "graph_trace_equal": true,
+        "output_equal": true,
+        "single_step_top1_matches": 15,
+        "single_step_positions": 15
+      },
+      {
+        "length": 64,
+        "hidden_errors": 0,
+        "cache_errors": 0,
+        "eager_ms": 189.73811669275165,
+        "replay_ms": 43.26697997748852,
+        "real_s3": false,
+        "graph_trace_equal": true,
+        "output_equal": true,
+        "single_step_top1_matches": 7,
+        "single_step_positions": 7
+      }
+    ],
+    "parity": [
+      {
+        "batch": 2,
+        "prompt_length": 252,
+        "steps": 10,
+        "ssm": "bf16",
+        "mtp": 5,
+        "lookup": false,
+        "lookup_width": 0,
+        "draft_width": 5,
+        "output_lengths": [
+          47,
+          25
+        ],
+        "graph_trace_equal": true,
+        "single_step_top1_matches": 72,
+        "single_step_positions": 72,
+        "mismatch_positions": [
+          [],
+          []
+        ]
+      },
+      {
+        "batch": 1,
+        "prompt_length": 20480,
+        "steps": 10,
+        "ssm": "bf16",
+        "mtp": 5,
+        "lookup": false,
+        "lookup_width": 0,
+        "draft_width": 5,
+        "output_lengths": [
+          29
+        ],
+        "graph_trace_equal": true,
+        "single_step_top1_matches": 29,
+        "single_step_positions": 29,
+        "mismatch_positions": [
+          []
+        ]
+      },
+      {
+        "batch": 4,
+        "prompt_length": 2048,
+        "steps": 10,
+        "ssm": "bf16",
+        "mtp": 5,
+        "lookup": false,
+        "lookup_width": 0,
+        "draft_width": 5,
+        "output_lengths": [
+          41,
+          29,
+          25,
+          32
+        ],
+        "graph_trace_equal": true,
+        "single_step_top1_matches": 127,
+        "single_step_positions": 127,
+        "mismatch_positions": [
+          [],
+          [],
+          [],
+          []
+        ]
+      },
+      {
+        "batch": 8,
+        "prompt_length": 511,
+        "steps": 10,
+        "ssm": "bf16",
+        "mtp": 5,
+        "lookup": false,
+        "lookup_width": 0,
+        "draft_width": 5,
+        "output_lengths": [
+          42,
+          26,
+          17,
+          28,
+          39,
+          31,
+          35,
+          33
+        ],
+        "graph_trace_equal": true,
+        "single_step_top1_matches": 251,
+        "single_step_positions": 251,
+        "mismatch_positions": [
+          [],
+          [],
+          [],
+          [],
+          [],
+          [],
+          [],
+          []
+        ]
+      },
+      {
+        "batch": 8,
+        "prompt_length": [
+          1,
+          35,
+          127,
+          128,
+          129,
+          231,
+          511,
+          669
+        ],
+        "steps": 10,
+        "ssm": "bf16",
+        "mtp": 5,
+        "lookup": false,
+        "lookup_width": 0,
+        "draft_width": 5,
+        "output_lengths": [
+          21,
+          25,
+          22,
+          36,
+          38,
+          19,
+          32,
+          25
+        ],
+        "graph_trace_equal": true,
+        "single_step_top1_matches": 218,
+        "single_step_positions": 218,
+        "mismatch_positions": [
+          [],
+          [],
+          [],
+          [],
+          [],
+          [],
+          [],
+          []
+        ]
+      }
+    ]
+  }
+}
