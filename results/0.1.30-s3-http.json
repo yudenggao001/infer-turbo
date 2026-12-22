@@ -1,0 +1,88 @@
+{
+  "scope": "Per-arm matches against the official 0.1.30 S3 HTTP responses. Paired on the same 64 frozen input IDs, in order. Each diagnostic round has dispatch tracing enabled. No diagnostic results enter the formal timing.",
+  "requests": 64,
+  "output_tokens": 22910,
+  "longest": 735,
+  "variants": {
+    "control": [
+      {
+        "complete_sequences": 54,
+        "equal_length": 55,
+        "equal_score": 64,
+        "matched_positions": 19303
+      },
+      {
+        "complete_sequences": 51,
+        "equal_length": 52,
+        "equal_score": 64,
+        "matched_positions": 18024
+      },
+      {
+        "complete_sequences": 44,
+        "equal_length": 46,
+        "equal_score": 63,
+        "matched_positions": 14932
+      }
+    ],
+    "short_single": [
+      {
+        "complete_sequences": 63,
+        "equal_length": 64,
+        "equal_score": 64,
+        "matched_positions": 22606
+      },
+      {
+        "complete_sequences": 63,
+        "equal_length": 64,
+        "equal_score": 64,
+        "matched_positions": 22606
+      },
+      {
+        "complete_sequences": 63,
+        "equal_length": 64,
+        "equal_score": 64,
+        "matched_positions": 22606
+      }
+    ],
+    "short_single_suffix": [
+      {
+        "complete_sequences": 63,
+        "equal_length": 64,
+        "equal_score": 64,
+        "matched_positions": 22606
+      },
+      {
+        "complete_sequences": 63,
+        "equal_length": 64,
+        "equal_score": 64,
+        "matched_positions": 22606
+      },
+      {
+        "complete_sequences": 63,
+        "equal_length": 64,
+        "equal_score": 64,
+        "matched_positions": 22606
+      }
+    ],
+    "short_single_suffix_fia1": [
+      {
+        "complete_sequences": 64,
+        "equal_length": 64,
+        "equal_score": 64,
+        "matched_positions": 22910
+      },
+      {
+        "complete_sequences": 64,
+        "equal_length": 64,
+        "equal_score": 64,
+        "matched_positions": 22910
+      },
+      {
+        "complete_sequences": 64,
+        "equal_length": 64,
+        "equal_score": 64,
+        "matched_positions": 22910
+      }
+    ]
+  }
+}
