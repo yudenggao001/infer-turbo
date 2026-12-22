@@ -1,0 +1,242 @@
+{
+  "reference": "0.1.22",
+  "delta": "candidate minus reference",
+  "cases": {
+    "S1": {
+      "requests": 64,
+      "output_matches": 64,
+      "all": {
+        "n": 64,
+        "ttft_ms": {
+          "pairs": 64,
+          "reduced": 48,
+          "mean_delta": -2.292421748279594
+        },
+        "tpot_ms": {
+          "pairs": 64,
+          "reduced": 59,
+          "mean_delta": -0.03396084042727608
+        },
+        "last_ms": {
+          "pairs": 64,
+          "reduced": 57,
+          "mean_delta": -280.46566568809794
+        }
+      },
+      "same_output": {
+        "n": 64,
+        "ttft_ms": {
+          "pairs": 64,
+          "reduced": 48,
+          "mean_delta": -2.292421748279594
+        },
+        "tpot_ms": {
+          "pairs": 64,
+          "reduced": 59,
+          "mean_delta": -0.03396084042727608
+        },
+        "last_ms": {
+          "pairs": 64,
+          "reduced": 57,
+          "mean_delta": -280.46566568809794
+        }
+      }
+    },
+    "S2": {
+      "requests": 32,
+      "output_matches": 32,
+      "all": {
+        "n": 32,
+        "ttft_ms": {
+          "pairs": 32,
+          "reduced": 29,
+          "mean_delta": -94.12750756018795
+        },
+        "tpot_ms": {
+          "pairs": 32,
+          "reduced": 25,
+          "mean_delta": -0.3220672176720224
+        },
+        "last_ms": {
+          "pairs": 32,
+          "reduced": 30,
+          "mean_delta": -190.4256056441227
+        }
+      },
+      "same_output": {
+        "n": 32,
+        "ttft_ms": {
+          "pairs": 32,
+          "reduced": 29,
+          "mean_delta": -94.12750756018795
+        },
+        "tpot_ms": {
+          "pairs": 32,
+          "reduced": 25,
+          "mean_delta": -0.3220672176720224
+        },
+        "last_ms": {
+          "pairs": 32,
+          "reduced": 30,
+          "mean_delta": -190.4256056441227
+        }
+      }
+    },
+    "S3": {
+      "requests": 64,
+      "output_matches": 45,
+      "all": {
+        "n": 64,
+        "ttft_ms": {
+          "pairs": 64,
+          "reduced": 45,
+          "mean_delta": -16.7183453522739
+        },
+        "tpot_ms": {
+          "pairs": 64,
+          "reduced": 49,
+          "mean_delta": -0.2035361453916621
+        },
+        "last_ms": {
+          "pairs": 64,
+          "reduced": 47,
+          "mean_delta": 103.86365177691914
+        }
+      },
+      "same_output": {
+        "n": 45,
+        "ttft_ms": {
+          "pairs": 45,
+          "reduced": 33,
+          "mean_delta": -3.2087944034073086
+        },
+        "tpot_ms": {
+          "pairs": 45,
+          "reduced": 36,
+          "mean_delta": -0.21621270801673018
+        },
+        "last_ms": {
+          "pairs": 45,
+          "reduced": 36,
+          "mean_delta": -85.29914100137022
+        }
+      },
+      "changed_output": {
+        "n": 19,
+        "ttft_ms": {
+          "pairs": 19,
+          "reduced": 12,
+          "mean_delta": -48.714650231168456
+        },
+        "tpot_ms": {
+          "pairs": 19,
+          "reduced": 13,
+          "mean_delta": -0.1735127075954482
+        },
+        "last_ms": {
+          "pairs": 19,
+          "reduced": 11,
+          "mean_delta": 551.8807925676044
+        }
+      }
+    },
+    "S4": {
+      "requests": 24,
+      "output_matches": 14,
+      "all": {
+        "n": 24,
+        "ttft_ms": {
+          "pairs": 24,
+          "reduced": 15,
+          "mean_delta": -111.77110770950094
+        },
+        "tpot_ms": {
+          "pairs": 24,
+          "reduced": 13,
+          "mean_delta": -5.073508762353965
+        },
+        "last_ms": {
+          "pairs": 24,
+          "reduced": 12,
+          "mean_delta": -88.70352868689224
+        }
+      },
+      "same_output": {
+        "n": 14,
+        "ttft_ms": {
+          "pairs": 14,
+          "reduced": 10,
+          "mean_delta": -577.808577633862
+        },
+        "tpot_ms": {
+          "pairs": 14,
+          "reduced": 6,
+          "mean_delta": 2.6758294740203774
+        },
+        "last_ms": {
+          "pairs": 14,
+          "reduced": 10,
+          "mean_delta": -710.3957607344325
+        }
+      },
+      "changed_output": {
+        "n": 10,
+        "ttft_ms": {
+          "pairs": 10,
+          "reduced": 5,
+          "mean_delta": 540.6813501846045
+        },
+        "tpot_ms": {
+          "pairs": 10,
+          "reduced": 7,
+          "mean_delta": -15.922582293278044
+        },
+        "last_ms": {
+          "pairs": 10,
+          "reduced": 2,
+          "mean_delta": 781.6655961796641
+        }
+      }
+    },
+    "S5": {
+      "requests": 8,
+      "output_matches": 8,
+      "all": {
+        "n": 8,
+        "ttft_ms": {
+          "pairs": 8,
+          "reduced": 8,
+          "mean_delta": -40.015242295339704
+        },
+        "tpot_ms": {
+          "pairs": 8,
+          "reduced": 3,
+          "mean_delta": -0.052621007786384566
+        },
+        "last_ms": {
+          "pairs": 8,
+          "reduced": 7,
+          "mean_delta": -55.74892362346873
+        }
+      },
+      "same_output": {
+        "n": 8,
+        "ttft_ms": {
+          "pairs": 8,
+          "reduced": 8,
+          "mean_delta": -40.015242295339704
+        },
+        "tpot_ms": {
+          "pairs": 8,
+          "reduced": 3,
+          "mean_delta": -0.052621007786384566
+        },
+        "last_ms": {
+          "pairs": 8,
+          "reduced": 7,
+          "mean_delta": -55.74892362346873
+        }
+      }
+    }
+  }
+}
