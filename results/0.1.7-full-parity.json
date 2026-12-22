@@ -1,0 +1,127 @@
+[
+  {
+    "batch": 2,
+    "prompt_length": 252,
+    "steps": 10,
+    "ssm": "bf16",
+    "mtp": 5,
+    "output_lengths": [
+      44,
+      39
+    ],
+    "graph_trace_equal": true,
+    "single_step_top1_matches": 83,
+    "single_step_positions": 83,
+    "mismatch_positions": [
+      [],
+      []
+    ]
+  },
+  {
+    "batch": 1,
+    "prompt_length": 20480,
+    "steps": 10,
+    "ssm": "bf16",
+    "mtp": 5,
+    "output_lengths": [
+      23
+    ],
+    "graph_trace_equal": true,
+    "single_step_top1_matches": 23,
+    "single_step_positions": 23,
+    "mismatch_positions": [
+      []
+    ]
+  },
+  {
+    "batch": 4,
+    "prompt_length": 2048,
+    "steps": 10,
+    "ssm": "bf16",
+    "mtp": 5,
+    "output_lengths": [
+      39,
+      26,
+      30,
+      26
+    ],
+    "graph_trace_equal": true,
+    "single_step_top1_matches": 121,
+    "single_step_positions": 121,
+    "mismatch_positions": [
+      [],
+      [],
+      [],
+      []
+    ]
+  },
+  {
+    "batch": 8,
+    "prompt_length": 511,
+    "steps": 10,
+    "ssm": "bf16",
+    "mtp": 5,
+    "output_lengths": [
+      34,
+      26,
+      22,
+      31,
+      45,
+      25,
+      24,
+      33
+    ],
+    "graph_trace_equal": true,
+    "single_step_top1_matches": 240,
+    "single_step_positions": 240,
+    "mismatch_positions": [
+      [],
+      [],
+      [],
+      [],
+      [],
+      [],
+      [],
+      []
+    ]
+  },
+  {
+    "batch": 8,
+    "prompt_length": [
+      1,
+      35,
+      127,
+      128,
+      129,
+      231,
+      511,
+      669
+    ],
+    "steps": 10,
+    "ssm": "bf16",
+    "mtp": 5,
+    "output_lengths": [
+      21,
+      22,
+      23,
+      36,
+      42,
+      22,
+      32,
+      25
+    ],
+    "graph_trace_equal": true,
+    "single_step_top1_matches": 223,
+    "single_step_positions": 223,
+    "mismatch_positions": [
+      [],
+      [],
+      [],
+      [],
+      [],
+      [],
+      [],
+      []
+    ]
+  }
+]
