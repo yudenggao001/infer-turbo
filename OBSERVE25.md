@@ -37,6 +37,7 @@ unset QWEN_HTTP_TRACE QWEN_HTTP_TRACE_REQUESTS
 - `first_dispatch_ms` 为从首条入队到首次预填充调用的间隔，含准入和页表更新。`initial_admitted` 为首次调用时已纳入首批的行数。可与到达跨度、合并等待设置共同判断。
 - `events` 按调用顺序记录 prefill 和 decode。`start_ms` 相对首条入队，`host_ms` 为调用返回前的主机耗时。两者不代表纯设备执行时间。`idle_start` 表示本次调度开始时没有活跃请求或延期队首，无法据此判断设备内核是否冷启动。`live_before_step` 为当时活跃数。
 - `queued` 包含队列中和延期等待准入的请求数。`waiting_prefill`、`waiting_decode` 是已占槽且未参加本次调用的对应行数。提前解码与预填充在同一调度步内可各有一次调用。
+- `refill_action` 只在补位策略确实改变派发时出现。汇总中的 `refill_decodes` 只数标为 `hold` 的解码调用，`pair_reorders` 只数标为 `pair` 的预填充调用。同一个调度步内的两个事件不会重复计数。旧版跟踪没有这两项，不能推断次数为零。
 - 每次预填充的 `sizes` 和 `positions` 排除下一块的预读位置，`final_rows` 表示本次完结预填充的行数。`first_eight_ranks` 仅标出本轮最早八条在该批中的局部入队名次，后续请求为 null。解码记录实际验证宽度 `width` 和总验证位置数 `positions`。
 - `summary.prefill_shapes_sha256` 与 `tests.coalesce_ab` 采用同一编码，按顺序摘要每次分块标志和各行长度。它可以检查合批形状是否稳定，无法证明输出精度或速度。`complete` 仅检查到达数、预填充末块行数和释放数是否达到本轮预期，请结合客户端结果判断实际任务质量。
 

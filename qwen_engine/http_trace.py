@@ -59,6 +59,8 @@ class Window:
             "decode_calls": len(decodes),
             "decode_host_ms": round(sum(e["host_ms"] for e in decodes), 3),
             "decode_calls_by_batch": dict(Counter(e["batch"] for e in decodes)),
+            "refill_decodes": sum(e.get("refill_action") == "hold" for e in decodes),
+            "pair_reorders": sum(e.get("refill_action") == "pair" for e in prefills),
             "prefill_shapes_sha256": hashlib.sha256(json.dumps(shapes).encode()).hexdigest(),
         }
         return {"summary": summary, "events": self.events}
@@ -120,6 +122,8 @@ class TraceDispatch:
             "waiting_prefill": len(s.live) - decoding - (len(rows) if phase == "prefill" else 0),
             "waiting_decode": decoding - (len(rows) if phase == "decode" else 0),
         }
+        if s.refill_action:
+            event["refill_action"] = s.refill_action
         return window, event, monotonic()
 
     @staticmethod
@@ -166,6 +170,17 @@ class TracedScheduler(Scheduler):
         self.incoming = ArrivalQueue(self, expected)
         self.ready = None
         self.sink = sink
+        self.refill_action = None
+
+    def _refill(self, waiting, remaining, decoding):
+        # Record the decision, not eligibility. Both phases of a swapped
+        # step may see the same label. Count only its affected dispatch.
+        selected = super()._refill(waiting, remaining, decoding)
+        if waiting and not selected:
+            self.refill_action = "hold"
+        elif selected != waiting:
+            self.refill_action = "pair"
+        return selected
 
     def reset_trace(self):
         if self.sink is not None:
@@ -190,6 +205,7 @@ class TracedScheduler(Scheduler):
                 warnings.warn("HTTP trace write failed, disabling further tracing", stacklevel=2)
 
     def step(self, *, block=False):
+        self.refill_action = None
         self.live_before_step = len(self.live)
         self.idle_start = not self.live and self.deferred is None
         super().step(block=block)

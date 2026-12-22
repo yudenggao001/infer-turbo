@@ -147,6 +147,31 @@ def test_canceled_pre_admission_is_incomplete(path, monkeypatch):
     assert not data["summary"]["complete"] and not data["events"]
 
 
+@pytest.mark.parametrize("enabled", [True, False])
+def test_refill_action_is_observed_once_per_step(path, monkeypatch, enabled):
+    for key in ("QWEN_PACKED_PREFILL", "QWEN_PREFILL_BALANCE"):
+        monkeypatch.setenv(key, "1")
+    monkeypatch.setenv("QWEN_HTTP_TRACE_REQUESTS", "4")
+    monkeypatch.setenv("QWEN_PREFILL_REFILL", "2" if enabled else "0")
+    monkeypatch.setenv("QWEN_PREFILL_PAIR", "1" if enabled else "0")
+    recorder = Recorder(4)
+    recorder.runner = SimpleNamespace(last_width=1)
+    with server.http_scheduler(recorder, 12) as s:
+        reset(s)
+        s.incoming.put(Request([5] * 4, 12))
+        s.incoming.put(Request([6] * 3, 2))
+        s.step()
+        s.step()
+        s.incoming.put(Request([7] * 7, 3))
+        s.step()
+        s.incoming.put(Request([8] * 9, 8))
+        drain(s)
+    summary = json.loads(path.read_text())["summary"]
+    assert summary["complete"]
+    assert summary["refill_decodes"] == int(enabled)
+    assert summary["pair_reorders"] == int(enabled)
+
+
 def test_traced_width_selection_uses_live_remaining_limits(path, monkeypatch):
     monkeypatch.setenv("QWEN_HTTP_TRACE_REQUESTS", "1")
 
