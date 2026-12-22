@@ -1,0 +1,434 @@
+{
+  "http25observe": {
+    "settings": {
+      "draft_window": 2048,
+      "late": "0",
+      "coalesce_ms": 0,
+      "initial_order": "fifo",
+      "first_rounds": 1
+    },
+    "preflight_matches": 756,
+    "observations": [
+      {
+        "timing_includes_host_instrumentation": true,
+        "vs_http23": 16,
+        "vs_first": 24,
+        "trace": {
+          "round": 1,
+          "complete": true,
+          "arrivals": 24,
+          "arrival_span_ms": 41.639,
+          "first_dispatch_ms": 43.467,
+          "initial_admitted": 8,
+          "prefill_calls": 16,
+          "prefill_final_rows": 24,
+          "prefill_host_ms": 14018.2,
+          "prefill_calls_by_batch": {
+            "3": 2,
+            "1": 10,
+            "2": 4
+          },
+          "decode_calls": 188,
+          "decode_host_ms": 5816.161,
+          "decode_calls_by_batch": {
+            "3": 10,
+            "1": 7,
+            "2": 30,
+            "4": 100,
+            "5": 5,
+            "6": 23,
+            "7": 10,
+            "8": 3
+          },
+          "prefill_shapes_sha256": "c62c01182412b2e1474d05efe12d0f0d9ae7473ca4d364e62c725789f1e4af56"
+        },
+        "measured": {
+          "output_tokens": 2607,
+          "requests": 24,
+          "wall_s": 19.97936806594953,
+          "tok_s": 130.4846074908176,
+          "requests_s": 1.2012391943918768,
+          "ttft_ms": 2599.2024408769794,
+          "p95_ttft_ms": 6076.793080661446,
+          "tpot_ms": 53.476788096495454,
+          "p95_tpot_ms": 125.80913036842557,
+          "repetitive": 0,
+          "capped": 12,
+          "quality_pct": 54.99915005559992
+        }
+      },
+      {
+        "timing_includes_host_instrumentation": true,
+        "vs_http23": 14,
+        "vs_first": 14,
+        "trace": {
+          "round": 2,
+          "complete": true,
+          "arrivals": 24,
+          "arrival_span_ms": 38.923,
+          "first_dispatch_ms": 39.247,
+          "initial_admitted": 1,
+          "prefill_calls": 16,
+          "prefill_final_rows": 24,
+          "prefill_host_ms": 13922.143,
+          "prefill_calls_by_batch": {
+            "1": 11,
+            "3": 3,
+            "2": 2
+          },
+          "decode_calls": 201,
+          "decode_host_ms": 6237.842,
+          "decode_calls_by_batch": {
+            "1": 25,
+            "2": 21,
+            "5": 9,
+            "3": 12,
+            "4": 105,
+            "6": 6,
+            "7": 16,
+            "8": 7
+          },
+          "prefill_shapes_sha256": "b5f85db781501439f4266feacf219204df43641c5704afe9aaad15ee621764c7"
+        },
+        "measured": {
+          "output_tokens": 2653,
+          "requests": 24,
+          "wall_s": 20.312667555641383,
+          "tok_s": 130.60815339653357,
+          "requests_s": 1.181528715234378,
+          "ttft_ms": 2570.675506722182,
+          "p95_ttft_ms": 4775.067770853639,
+          "tpot_ms": 42.38496784492134,
+          "p95_tpot_ms": 99.61879755266838,
+          "repetitive": 0,
+          "capped": 13,
+          "quality_pct": 59.407845860727605
+        }
+      }
+    ]
+  },
+  "http25third": {
+    "settings": {
+      "draft_window": 2048,
+      "late": "0",
+      "coalesce_ms": 0,
+      "initial_order": "fifo",
+      "first_rounds": 3
+    },
+    "preflight_matches": 756,
+    "observations": [
+      {
+        "timing_includes_host_instrumentation": true,
+        "vs_http23": 17,
+        "vs_first": 24,
+        "trace": {
+          "round": 1,
+          "complete": true,
+          "arrivals": 24,
+          "arrival_span_ms": 40.844,
+          "first_dispatch_ms": 41.747,
+          "initial_admitted": 7,
+          "prefill_calls": 16,
+          "prefill_final_rows": 24,
+          "prefill_host_ms": 13837.972,
+          "prefill_calls_by_batch": {
+            "2": 4,
+            "1": 10,
+            "3": 2
+          },
+          "decode_calls": 186,
+          "decode_host_ms": 5647.177,
+          "decode_calls_by_batch": {
+            "2": 14,
+            "3": 12,
+            "4": 98,
+            "5": 8,
+            "6": 14,
+            "7": 12,
+            "8": 4,
+            "1": 24
+          },
+          "prefill_shapes_sha256": "81fe6c84b2dfbb14382fcc1afc6424bd81f875ada85608630da1cc81c1a11235"
+        },
+        "measured": {
+          "output_tokens": 2601,
+          "requests": 24,
+          "wall_s": 19.632096918765455,
+          "tok_s": 132.48712100202698,
+          "requests_s": 1.2224878523831786,
+          "ttft_ms": 2696.3318591976226,
+          "p95_ttft_ms": 5183.740029111505,
+          "tpot_ms": 38.31990718227858,
+          "p95_tpot_ms": 108.15087085708029,
+          "repetitive": 0,
+          "capped": 12,
+          "quality_pct": 54.98987212684272
+        }
+      },
+      {
+        "timing_includes_host_instrumentation": true,
+        "vs_http23": 13,
+        "vs_first": 17,
+        "trace": {
+          "round": 2,
+          "complete": true,
+          "arrivals": 24,
+          "arrival_span_ms": 38.673,
+          "first_dispatch_ms": 40.058,
+          "initial_admitted": 8,
+          "prefill_calls": 16,
+          "prefill_final_rows": 24,
+          "prefill_host_ms": 14436.752,
+          "prefill_calls_by_batch": {
+            "2": 2,
+            "3": 3,
+            "1": 11
+          },
+          "decode_calls": 189,
+          "decode_host_ms": 5716.58,
+          "decode_calls_by_batch": {
+            "2": 19,
+            "5": 2,
+            "3": 6,
+            "4": 105,
+            "1": 21,
+            "7": 15,
+            "8": 2,
+            "6": 19
+          },
+          "prefill_shapes_sha256": "b172b1523d998ac3b22cfe7b041e5335ab0711affe7f0fb0f92676bf59bafd58"
+        },
+        "measured": {
+          "output_tokens": 2601,
+          "requests": 24,
+          "wall_s": 20.292499609757215,
+          "tok_s": 128.17543673867385,
+          "requests_s": 1.1827029918216736,
+          "ttft_ms": 2733.908826194238,
+          "p95_ttft_ms": 5537.6415103673935,
+          "tpot_ms": 44.577025697790255,
+          "p95_tpot_ms": 124.20835090239369,
+          "repetitive": 0,
+          "capped": 12,
+          "quality_pct": 52.70587417611675
+        }
+      }
+    ]
+  },
+  "http25sort": {
+    "settings": {
+      "draft_window": 8192,
+      "late": "4/2048",
+      "coalesce_ms": 64,
+      "initial_order": "shortest",
+      "first_rounds": 1
+    },
+    "preflight_matches": 756,
+    "observations": [
+      {
+        "timing_includes_host_instrumentation": true,
+        "vs_http23": 19,
+        "vs_first": 24,
+        "trace": {
+          "round": 1,
+          "complete": true,
+          "arrivals": 24,
+          "arrival_span_ms": 34.723,
+          "first_dispatch_ms": 35.607,
+          "initial_admitted": 8,
+          "prefill_calls": 16,
+          "prefill_final_rows": 24,
+          "prefill_host_ms": 13811.089,
+          "prefill_calls_by_batch": {
+            "3": 2,
+            "2": 4,
+            "1": 10
+          },
+          "decode_calls": 175,
+          "decode_host_ms": 5329.73,
+          "decode_calls_by_batch": {
+            "3": 25,
+            "1": 19,
+            "4": 93,
+            "2": 1,
+            "5": 6,
+            "6": 17,
+            "7": 10,
+            "8": 4
+          },
+          "prefill_shapes_sha256": "9558b5a9450795873e20ada0ecdac1679511bd19ba86379cf9e6703dc28be5ae"
+        },
+        "measured": {
+          "output_tokens": 2607,
+          "requests": 24,
+          "wall_s": 19.26813704194501,
+          "tok_s": 135.30109290404124,
+          "requests_s": 1.245579681510161,
+          "ttft_ms": 2518.1771689870707,
+          "p95_ttft_ms": 6042.833419982344,
+          "tpot_ms": 41.887568663427004,
+          "p95_tpot_ms": 108.09461860400107,
+          "repetitive": 0,
+          "capped": 12,
+          "quality_pct": 55.02050991684651
+        }
+      },
+      {
+        "timing_includes_host_instrumentation": true,
+        "vs_http23": 19,
+        "vs_first": 24,
+        "trace": {
+          "round": 2,
+          "complete": true,
+          "arrivals": 24,
+          "arrival_span_ms": 37.891,
+          "first_dispatch_ms": 39.0,
+          "initial_admitted": 8,
+          "prefill_calls": 16,
+          "prefill_final_rows": 24,
+          "prefill_host_ms": 13697.844,
+          "prefill_calls_by_batch": {
+            "3": 2,
+            "2": 4,
+            "1": 10
+          },
+          "decode_calls": 174,
+          "decode_host_ms": 5255.338,
+          "decode_calls_by_batch": {
+            "3": 24,
+            "1": 18,
+            "4": 92,
+            "2": 3,
+            "5": 6,
+            "6": 17,
+            "7": 10,
+            "8": 4
+          },
+          "prefill_shapes_sha256": "9558b5a9450795873e20ada0ecdac1679511bd19ba86379cf9e6703dc28be5ae"
+        },
+        "measured": {
+          "output_tokens": 2607,
+          "requests": 24,
+          "wall_s": 19.107064105104655,
+          "tok_s": 136.44168385364407,
+          "requests_s": 1.2560799434167462,
+          "ttft_ms": 2500.8521582737253,
+          "p95_ttft_ms": 6006.2279012054205,
+          "tpot_ms": 41.60237636336224,
+          "p95_tpot_ms": 106.89775398119338,
+          "repetitive": 0,
+          "capped": 12,
+          "quality_pct": 55.02050991684651
+        }
+      }
+    ]
+  },
+  "http25wide": {
+    "settings": {
+      "draft_window": 16384,
+      "late": "0",
+      "coalesce_ms": 64,
+      "initial_order": "shortest",
+      "first_rounds": 1
+    },
+    "preflight_matches": 757,
+    "observations": [
+      {
+        "timing_includes_host_instrumentation": true,
+        "vs_http23": 19,
+        "vs_first": 24,
+        "trace": {
+          "round": 1,
+          "complete": true,
+          "arrivals": 24,
+          "arrival_span_ms": 40.401,
+          "first_dispatch_ms": 41.425,
+          "initial_admitted": 8,
+          "prefill_calls": 16,
+          "prefill_final_rows": 24,
+          "prefill_host_ms": 13839.4,
+          "prefill_calls_by_batch": {
+            "3": 2,
+            "2": 4,
+            "1": 10
+          },
+          "decode_calls": 168,
+          "decode_host_ms": 5190.152,
+          "decode_calls_by_batch": {
+            "3": 18,
+            "1": 16,
+            "4": 89,
+            "2": 7,
+            "5": 7,
+            "7": 9,
+            "8": 4,
+            "6": 18
+          },
+          "prefill_shapes_sha256": "b8ea55543e6e1dbe78a763a6be82be78f47a4db76b6db9f2647159752e2e4425"
+        },
+        "measured": {
+          "output_tokens": 2607,
+          "requests": 24,
+          "wall_s": 19.159858824219555,
+          "tok_s": 136.06572072987035,
+          "requests_s": 1.2526188329562287,
+          "ttft_ms": 2515.50784833186,
+          "p95_ttft_ms": 6071.216864045709,
+          "tpot_ms": 41.039266973803336,
+          "p95_tpot_ms": 96.23061078378842,
+          "repetitive": 0,
+          "capped": 12,
+          "quality_pct": 55.02050991684651
+        }
+      },
+      {
+        "timing_includes_host_instrumentation": true,
+        "vs_http23": 19,
+        "vs_first": 24,
+        "trace": {
+          "round": 2,
+          "complete": true,
+          "arrivals": 24,
+          "arrival_span_ms": 42.32,
+          "first_dispatch_ms": 43.634,
+          "initial_admitted": 8,
+          "prefill_calls": 16,
+          "prefill_final_rows": 24,
+          "prefill_host_ms": 13737.151,
+          "prefill_calls_by_batch": {
+            "3": 2,
+            "2": 4,
+            "1": 10
+          },
+          "decode_calls": 168,
+          "decode_host_ms": 5066.519,
+          "decode_calls_by_batch": {
+            "3": 18,
+            "1": 16,
+            "4": 89,
+            "2": 7,
+            "5": 6,
+            "7": 9,
+            "8": 4,
+            "6": 19
+          },
+          "prefill_shapes_sha256": "b8ea55543e6e1dbe78a763a6be82be78f47a4db76b6db9f2647159752e2e4425"
+        },
+        "measured": {
+          "output_tokens": 2607,
+          "requests": 24,
+          "wall_s": 18.967962270136923,
+          "tok_s": 137.44228098262562,
+          "requests_s": 1.2652914244660585,
+          "ttft_ms": 2473.9025302308924,
+          "p95_ttft_ms": 6028.331543784589,
+          "tpot_ms": 41.23384510780501,
+          "p95_tpot_ms": 97.86278081517065,
+          "repetitive": 0,
+          "capped": 12,
+          "quality_pct": 55.02050991684651
+        }
+      }
+    ]
+  }
+}
