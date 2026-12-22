@@ -1,0 +1,79 @@
+{
+  "scope": "S1 0.1.30 with only QWEN_FIA_STEP changed from 2 to 1. Frozen cohort 5, independent natural generation over 8192 tokens per request and same-prefix single-step references. Full sequences compared against 0.1.30 HTTP. No timing.",
+  "model_code": "a082423",
+  "offset": 32,
+  "groups": 1,
+  "batch": 8,
+  "checks": [
+    {
+      "positions": 65536,
+      "mismatches": 0,
+      "per_row": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "first_indices": [
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        []
+      ],
+      "teacher_forced_max_token_share": [
+        0.075439453125,
+        0.0712890625,
+        0.0496826171875,
+        0.077880859375,
+        0.2081298828125,
+        0.072265625,
+        0.091796875,
+        0.1363525390625
+      ]
+    }
+  ],
+  "speculative": [
+    {
+      "spec_steps": 1063,
+      "prefill_budget": 0,
+      "old_alerts": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "full_sequence_matches": [
+        true,
+        true,
+        true,
+        true,
+        false,
+        true,
+        true,
+        true
+      ],
+      "max_token_share": [
+        0.075439453125,
+        0.0712890625,
+        0.0496826171875,
+        0.077880859375,
+        0.2081298828125,
+        0.072265625,
+        0.091796875,
+        0.1363525390625
+      ]
+    }
+  ]
+}

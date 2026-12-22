@@ -99,8 +99,17 @@ def run(args, device):
     )
     capture(model, list(range(1, n + 1)))
     g = single(model, n)
+    # A numeric discrepancy does not invalidate the independent prefill
+    # of a later group. Report the entire requested scope, then fail.
+    compare_all(args, device, model, g, groups)
+
+
+def compare_all(args, device, model, graph, groups):
+    total = 0
     for selected in groups:
-        compare_group(args, device, model, g, selected)
+        total += compare_group(args, device, model, graph, selected)
+    if total:
+        raise AssertionError(f"Long decode differed from single-step target at {total} positions")
 
 
 def slices(args):
@@ -193,8 +202,7 @@ def compare_group(args, device, model, g, selected):
             ),
             flush=True,
         )
-    if total:
-        raise AssertionError("Long decode differed from ordinary target greedy predictions")
+    return total
 
 
 def main():
