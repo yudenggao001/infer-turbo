@@ -1,0 +1,201 @@
+{
+  "val13": {
+    "control": {
+      "control": "local",
+      "dispatch_trace_equal": true
+    },
+    "capture": "Captured 112 singleton prefill graphs for 48..159 in 35.43s, extra allocated 278.65 MiB",
+    "cases": [
+      {
+        "length": 48,
+        "hidden_errors": 0,
+        "cache_errors": 0,
+        "eager_ms": 189.50105691328645,
+        "replay_ms": 34.42208981141448,
+        "real_s3": false,
+        "graph_trace_equal": true,
+        "output_equal": true,
+        "single_step_top1_matches": 10,
+        "single_step_positions": 10
+      },
+      {
+        "length": 104,
+        "hidden_errors": 0,
+        "cache_errors": 0,
+        "eager_ms": 167.34950197860599,
+        "replay_ms": 41.88151564449072,
+        "real_s3": true,
+        "graph_trace_equal": true,
+        "output_equal": true,
+        "single_step_top1_matches": 20,
+        "single_step_positions": 20
+      },
+      {
+        "length": 159,
+        "hidden_errors": 0,
+        "cache_errors": 0,
+        "eager_ms": 158.4217739291489,
+        "replay_ms": 49.465503077954054,
+        "real_s3": false,
+        "graph_trace_equal": true,
+        "output_equal": true,
+        "single_step_top1_matches": 8,
+        "single_step_positions": 8
+      },
+      {
+        "length": 48,
+        "hidden_errors": 0,
+        "cache_errors": 0,
+        "eager_ms": 151.76533861085773,
+        "replay_ms": 34.347197972238064,
+        "real_s3": false,
+        "graph_trace_equal": true,
+        "output_equal": true,
+        "single_step_top1_matches": 10,
+        "single_step_positions": 10
+      }
+    ],
+    "parity": [
+      {
+        "batch": 2,
+        "prompt_length": 252,
+        "steps": 10,
+        "ssm": "bf16",
+        "mtp": 7,
+        "lookup": false,
+        "lookup_width": 0,
+        "draft_width": 7,
+        "output_lengths": [
+          59,
+          25
+        ],
+        "graph_trace_equal": true,
+        "single_step_top1_matches": 84,
+        "single_step_positions": 84,
+        "mismatch_positions": [
+          [],
+          []
+        ]
+      },
+      {
+        "batch": 1,
+        "prompt_length": 20480,
+        "steps": 10,
+        "ssm": "bf16",
+        "mtp": 7,
+        "lookup": false,
+        "lookup_width": 0,
+        "draft_width": 7,
+        "output_lengths": [
+          29
+        ],
+        "graph_trace_equal": true,
+        "single_step_top1_matches": 29,
+        "single_step_positions": 29,
+        "mismatch_positions": [
+          []
+        ]
+      },
+      {
+        "batch": 4,
+        "prompt_length": 2048,
+        "steps": 10,
+        "ssm": "bf16",
+        "mtp": 7,
+        "lookup": false,
+        "lookup_width": 0,
+        "draft_width": 7,
+        "output_lengths": [
+          41,
+          29,
+          25,
+          35
+        ],
+        "graph_trace_equal": true,
+        "single_step_top1_matches": 130,
+        "single_step_positions": 130,
+        "mismatch_positions": [
+          [],
+          [],
+          [],
+          []
+        ]
+      },
+      {
+        "batch": 8,
+        "prompt_length": 511,
+        "steps": 10,
+        "ssm": "bf16",
+        "mtp": 7,
+        "lookup": false,
+        "lookup_width": 0,
+        "draft_width": 7,
+        "output_lengths": [
+          43,
+          26,
+          17,
+          29,
+          46,
+          31,
+          36,
+          35
+        ],
+        "graph_trace_equal": true,
+        "single_step_top1_matches": 263,
+        "single_step_positions": 263,
+        "mismatch_positions": [
+          [],
+          [],
+          [],
+          [],
+          [],
+          [],
+          [],
+          []
+        ]
+      },
+      {
+        "batch": 8,
+        "prompt_length": [
+          1,
+          35,
+          127,
+          128,
+          129,
+          231,
+          511,
+          669
+        ],
+        "steps": 10,
+        "ssm": "bf16",
+        "mtp": 7,
+        "lookup": false,
+        "lookup_width": 0,
+        "draft_width": 7,
+        "output_lengths": [
+          21,
+          25,
+          22,
+          36,
+          40,
+          19,
+          39,
+          25
+        ],
+        "graph_trace_equal": true,
+        "single_step_top1_matches": 227,
+        "single_step_positions": 227,
+        "mismatch_positions": [
+          [],
+          [],
+          [],
+          [],
+          [],
+          [],
+          [],
+          []
+        ]
+      }
+    ]
+  }
+}
