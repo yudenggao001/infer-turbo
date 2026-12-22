@@ -2,7 +2,7 @@
 
 [推理框架设计与性能收益分析](docs/design/README.md) · [离线 HTML](docs/design/QwenInfer-设计文档.html) · [Word 版](docs/design/QwenInfer-设计文档.docx)
 
-面向 Ascend 910B4 的独立 Qwen 文本推理框架。在相同模型、精度、卡数和冻结输入下，目标为 S1～S5 各自输出吞吐达到原生 vLLM Ascend 的 2 倍。**0.1.30 的 S1～S5 吞吐依次为原生的 2.267×、2.026×、2.567×、2.004741×、2.039×。本轮五项均达到两倍目标。** 192 条请求无重复告警。S3 答对 61/64。S4 得分 63.13，高于原生的 52.95，单轮结果仍需复核。原生使用两轮存档，本版单轮。见[迭代记录与启动配置](ITERATIONS.md)、[本版测量](results/0.1.30.json)、[分任务得分变化](results/0.1.30-s4-scores.json)及[压测说明](BENCHMARK.md)。
+面向 Ascend 910B4 的独立 Qwen 文本推理框架。在相同模型、精度、卡数和冻结输入下，目标为 S1～S5 各自输出吞吐达到原生 vLLM Ascend 的 2 倍。**0.1.30 的 S1～S5 吞吐依次为原生的 2.267×、2.026×、2.567×、2.004741×、2.039×。本轮五项吞吐达标。** [S1 长输出复核](results/0.1.30-s1teacher.json)在第五组发现六处首选差异，严格核验未通过。192 条请求无重复告警。S3 答对 61/64。S4 得分 63.13，高于原生的 52.95，单轮结果仍需复核。原生使用两轮存档，本版单轮。见[迭代记录与启动配置](ITERATIONS.md)、[本版测量](results/0.1.30.json)、[分任务得分变化](results/0.1.30-s4-scores.json)及[压测说明](BENCHMARK.md)。
 
 [TTFT 和 TPOT 的均值、P95 与原生时延降幅](LATENCY.md) · [下载逐版本 CSV](results/latency.csv)
 

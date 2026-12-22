@@ -1,0 +1,359 @@
+{
+  "scope": "0.1.30 S1. Scheduled eight frozen cohorts of eight. Stopped at cohort five after six mismatched positions in the same request. All 40 observed sequences matched HTTP in full. Unchecked cohorts are excluded from every count.",
+  "candidate_version": "0.1.30",
+  "batch": 8,
+  "groups": 5,
+  "checks": [
+    {
+      "positions": 65536,
+      "mismatches": 0,
+      "per_row": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "first_indices": [
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        []
+      ],
+      "teacher_forced_max_token_share": [
+        0.067626953125,
+        0.08837890625,
+        0.1383056640625,
+        0.1480712890625,
+        0.0660400390625,
+        0.0706787109375,
+        0.0723876953125,
+        0.10693359375
+      ]
+    },
+    {
+      "positions": 65536,
+      "mismatches": 0,
+      "per_row": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "first_indices": [
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        []
+      ],
+      "teacher_forced_max_token_share": [
+        0.0804443359375,
+        0.0740966796875,
+        0.0394287109375,
+        0.0675048828125,
+        0.08251953125,
+        0.110107421875,
+        0.071533203125,
+        0.075927734375
+      ]
+    },
+    {
+      "positions": 65536,
+      "mismatches": 0,
+      "per_row": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "first_indices": [
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        []
+      ],
+      "teacher_forced_max_token_share": [
+        0.077880859375,
+        0.0665283203125,
+        0.1265869140625,
+        0.0628662109375,
+        0.0943603515625,
+        0.086181640625,
+        0.0423583984375,
+        0.10107421875
+      ]
+    },
+    {
+      "positions": 65536,
+      "mismatches": 0,
+      "per_row": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "first_indices": [
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        []
+      ],
+      "teacher_forced_max_token_share": [
+        0.0736083984375,
+        0.050048828125,
+        0.093017578125,
+        0.142822265625,
+        0.0828857421875,
+        0.0328369140625,
+        0.0576171875,
+        0.1756591796875
+      ]
+    },
+    {
+      "positions": 65536,
+      "mismatches": 6,
+      "per_row": [
+        0,
+        0,
+        0,
+        0,
+        6,
+        0,
+        0,
+        0
+      ],
+      "first_indices": [
+        [],
+        [],
+        [],
+        [],
+        [
+          710,
+          790,
+          840,
+          862,
+          1077,
+          1081
+        ],
+        [],
+        [],
+        []
+      ],
+      "teacher_forced_max_token_share": [
+        0.075439453125,
+        0.0712890625,
+        0.0496826171875,
+        0.077880859375,
+        0.0433349609375,
+        0.072265625,
+        0.091796875,
+        0.1363525390625
+      ]
+    }
+  ],
+  "speculative": [
+    {
+      "spec_steps": 844,
+      "prefill_budget": 0,
+      "old_alerts": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "full_sequence_matches": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "max_token_share": [
+        0.067626953125,
+        0.08837890625,
+        0.1383056640625,
+        0.1480712890625,
+        0.0660400390625,
+        0.0706787109375,
+        0.0723876953125,
+        0.10693359375
+      ]
+    },
+    {
+      "spec_steps": 577,
+      "prefill_budget": 0,
+      "old_alerts": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "full_sequence_matches": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "max_token_share": [
+        0.0804443359375,
+        0.0740966796875,
+        0.0394287109375,
+        0.0675048828125,
+        0.08251953125,
+        0.110107421875,
+        0.071533203125,
+        0.075927734375
+      ]
+    },
+    {
+      "spec_steps": 1107,
+      "prefill_budget": 0,
+      "old_alerts": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "full_sequence_matches": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "max_token_share": [
+        0.077880859375,
+        0.0665283203125,
+        0.1265869140625,
+        0.0628662109375,
+        0.0943603515625,
+        0.086181640625,
+        0.0423583984375,
+        0.10107421875
+      ]
+    },
+    {
+      "spec_steps": 1035,
+      "prefill_budget": 0,
+      "old_alerts": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "full_sequence_matches": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "max_token_share": [
+        0.0736083984375,
+        0.050048828125,
+        0.093017578125,
+        0.142822265625,
+        0.0828857421875,
+        0.0328369140625,
+        0.0576171875,
+        0.1756591796875
+      ]
+    },
+    {
+      "spec_steps": 1064,
+      "prefill_budget": 0,
+      "old_alerts": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "full_sequence_matches": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "max_token_share": [
+        0.075439453125,
+        0.0712890625,
+        0.0496826171875,
+        0.077880859375,
+        0.0433349609375,
+        0.072265625,
+        0.091796875,
+        0.1363525390625
+      ]
+    }
+  ],
+  "requested_groups": 8,
+  "passed": false
+}
