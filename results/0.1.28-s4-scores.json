@@ -1,0 +1,86 @@
+{
+  "versions": [
+    "0.1.27",
+    "0.1.28"
+  ],
+  "tasks": {
+    "qasper": {
+      "requests": 4,
+      "equal_output": 4,
+      "quality_pct": [
+        39.26470588235294,
+        39.26470588235294
+      ],
+      "delta_contribution_points": 0.0,
+      "total_output_tokens": [
+        22,
+        22
+      ]
+    },
+    "hotpotqa": {
+      "requests": 4,
+      "equal_output": 4,
+      "quality_pct": [
+        87.5,
+        87.5
+      ],
+      "delta_contribution_points": 0.0,
+      "total_output_tokens": [
+        33,
+        33
+      ]
+    },
+    "gov_report": {
+      "requests": 4,
+      "equal_output": 4,
+      "quality_pct": [
+        18.0983970149312,
+        18.0983970149312
+      ],
+      "delta_contribution_points": 0.0,
+      "total_output_tokens": [
+        2048,
+        2048
+      ]
+    },
+    "trec": {
+      "requests": 4,
+      "equal_output": 4,
+      "quality_pct": [
+        100.0,
+        100.0
+      ],
+      "delta_contribution_points": 0.0,
+      "total_output_tokens": [
+        202,
+        202
+      ]
+    },
+    "passage_count": {
+      "requests": 4,
+      "equal_output": 4,
+      "quality_pct": [
+        50.0,
+        50.0
+      ],
+      "delta_contribution_points": 0.0,
+      "total_output_tokens": [
+        38,
+        38
+      ]
+    },
+    "lcc": {
+      "requests": 4,
+      "equal_output": 2,
+      "quality_pct": [
+        84.28571428571429,
+        83.91752577319588
+      ],
+      "delta_contribution_points": -0.06136475208640254,
+      "total_output_tokens": [
+        256,
+        256
+      ]
+    }
+  }
+}

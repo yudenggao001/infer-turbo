@@ -581,5 +581,42 @@
       "affected_packets": 2
     }
   ],
-  "local_scope": "FIA layer outputs sampled during an independent replay, four ranks. Same physical KV, queries and causal boundaries. Group 2 is the reference. All 32-column calls, only a subset of 8-column calls. This is a separate test from final target hidden and verification parity."
+  "local_scope": "FIA layer outputs sampled during an independent replay, four ranks. Same physical KV, queries and causal boundaries. Group 2 is the reference. All 32-column calls, only a subset of 8-column calls. This is a separate test from final target hidden and verification parity.",
+  "combined": {
+    "code": "23b0d34",
+    "kv_positions": 98304,
+    "scope": "both target query grouping options, audit only, no host pacing; identical pool size within this comparison; S2 formal uses a 147456-position pool",
+    "audit": [
+      {
+        "phase": "audit",
+        "mode": "control",
+        "n": 32,
+        "positions": 18184,
+        "equal": {
+          "packets": true,
+          "small_packets": true,
+          "positions": true,
+          "target_hidden_bf16": true,
+          "verification_and_acceptance": true,
+          "output": true
+        },
+        "packets": 510
+      },
+      {
+        "phase": "audit",
+        "mode": "both",
+        "n": 32,
+        "positions": 18184,
+        "equal": {
+          "packets": true,
+          "small_packets": true,
+          "positions": true,
+          "target_hidden_bf16": true,
+          "verification_and_acceptance": true,
+          "output": true
+        },
+        "packets": 510
+      }
+    ]
+  }
 }
