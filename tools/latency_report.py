@@ -47,6 +47,17 @@ def rows(folder):
                 result[f"{key}_reduction_pct"], result[f"{key}_speedup"] = improvement(
                     base[key], new[key]
                 )
+            # Keep legacy CSV columns in place. Latency and throughput have
+            # opposite directions and must use the same frozen HTTP run.
+            before, after = base["tok_s"], new["tok_s"]
+            if any(not math.isfinite(x) or x <= 0 for x in (before, after)):
+                raise ValueError(f"{path}: {case} invalid token throughput")
+            result["baseline_tok_s"] = before
+            result["candidate_tok_s"] = after
+            result["throughput_speedup"] = after / before
+            for key in METRICS:
+                a, b = base[key], new[key]
+                result[f"{key}_saved"] = a - b if None not in (a, b) else None
             yield result
 
 
@@ -67,6 +78,8 @@ def report(data):
         "- 实测主机和 HTTP 客户端不同，数据用于历史对照。S3、S4 自然结束，输出长度会变化，特别短的回复会放大调度等待对 TPOT 的影响。质量告警和未达标版本一并展示，缺测场景不补值。",
         "",
         "[下载各版本明细 CSV](results/latency.csv) · [测试方法和限制](BENCHMARK.md)",
+        "",
+        "CSV 同行提供吞吐和时延。以 `_saved` 结尾的列为原生减去本版的时延，负值表示增加。吞吐倍率 `throughput_speedup` 为本版输出 token/s 除以原生输出 token/s。",
         "",
     ]
     for version in dict.fromkeys(row["version"] for row in data):
@@ -95,11 +108,15 @@ def report(data):
                 lines.append("| " + " | ".join(cells) + " |")
             lines.append("")
         lines += [
-            "| 场景 | 请求数 原生 → 本版 | 平均输出 token 原生 → 本版 | 得分 原生 → 本版 | 本版重复告警数 |",
-            "|---|---:|---:|---:|---:|",
+            "| 场景 | 输出 token/s 原生 → 本版 | 吞吐倍率 | 请求数 原生 → 本版 | 平均输出 token 原生 → 本版 | 得分 原生 → 本版 | 本版重复告警数 |",
+            "|---|---:|---:|---:|---:|---:|---:|",
         ]
         for row in subset:
-            cells = [row["case"]]
+            cells = [
+                row["case"],
+                number(row["baseline_tok_s"]) + " → " + number(row["candidate_tok_s"]),
+                number(row["throughput_speedup"], ".3f", "×"),
+            ]
             for k in ("requests", "tokens_per_request", "quality_pct"):
                 fmt = "d" if k == "requests" else ".2f"
                 a, b = (row[s + "_" + k] for s in ("baseline", "candidate"))

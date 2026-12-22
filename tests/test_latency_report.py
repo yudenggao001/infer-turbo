@@ -18,7 +18,12 @@ def test_latency_ratios():
 
 def test_reports(tmp_path):
     series = dict(
-        requests=8, output_tokens=80, quality_pct=None, repetitive=0, **dict.fromkeys(METRICS, 8)
+        requests=8,
+        output_tokens=80,
+        quality_pct=None,
+        repetitive=0,
+        tok_s=100,
+        **dict.fromkeys(METRICS, 8),
     )
     doc = {
         "mode": "historical_reference_only",
@@ -30,7 +35,7 @@ def test_reports(tmp_path):
             "S2": {
                 "data_sha256": "inputs",
                 "baseline": series,
-                "candidate": dict(series, ttft_ms=4, p95_tpot_ms=10),
+                "candidate": dict(series, ttft_ms=4, p95_tpot_ms=10, tok_s=175),
             }
         },
     }
@@ -41,7 +46,11 @@ def test_reports(tmp_path):
     assert [r["version"] for r in data] == ["0.1.10", "0.1.9"]
     assert data[0]["ttft_ms_speedup"] == 2
     assert data[0]["p95_tpot_ms_reduction_pct"] == -25
+    assert data[0]["ttft_ms_saved"] == 4
+    assert data[0]["p95_tpot_ms_saved"] == -2
+    assert data[0]["throughput_speedup"] == 1.75
     text = report(data)
+    assert "100.00 → 175.00 | 1.750×" in text
     assert "-25.0%" in text and "50.0%" in text and "S1 |" not in text
     series["ttft_ms"] = 4
     (tmp_path / "0.1.11.json").write_text(json.dumps(doc))
