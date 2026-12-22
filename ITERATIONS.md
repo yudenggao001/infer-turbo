@@ -1844,6 +1844,18 @@ torchrun --standalone --nproc-per-node=4 -m tests.rs_mlp_ab \
 
 还需缩短的秒数以本版实际输出数和未舍入的原生吞吐计算。S4 自然停止，输出数会改变。每项只有一轮候选结果，不能把小幅波动解释成稳定加速。
 
+### S2 全量逐位置复核
+
+补充使用 0.1.22 的 S2 配置，固定单行预填充，每次四条请求，共八组。先完整生成 300 个 token，再重新预填充，首个位置比较两次预填充的首选，其余 299 个位置逐一送入已接受的前缀，核对主模型单步贪心首选。[32 条请求的复核记录](results/0.1.22-teacher.json)中，9,600 个位置没有差异，32 条完整输出也全部匹配本版 HTTP 存档。对照使用同一套目标模型和算子，检验推测路径与单步路径的一致性。没有启动原生服务。
+
+复现时设置 `CANDIDATE` 指向本版 S2 HTTP 压测输出，在 S2 的环境变量下运行以下命令。
+
+```bash
+torchrun --standalone --nproc-per-node=4 -m tests.long_parity \
+  --model "$MODEL" --inputs "$INPUTS" --candidate "$CANDIDATE" \
+  --mtp 31 --case S2 --batch 4 --offset 0 --groups 8
+```
+
 ## 复现
 
 在仓库根目录加载 [README 中的修正算子](README.md)并设置 [INPUTS](BENCHMARK.md)。先执行逐 token 校验，再独立采集分阶段用时与算子跟踪。正式吞吐使用 [HTTP 压测](BENCHMARK.md)，测量期间禁用 profiler。
