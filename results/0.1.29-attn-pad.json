@@ -1,0 +1,95 @@
+{
+  "scope": "Two S4 input shapes, six interleaved pairs per shape on TP4. 64 target layers, no HTTP. Slowest rank per sample. Copy volumes count the original full-width source bytes, excluding reads and extra projected rows.",
+  "cases": [
+    {
+      "case": "single",
+      "layers": 64,
+      "checked_q_scale_output": 16,
+      "saved_paired_ms": [
+        6.4425048828125,
+        6.87548828125,
+        9.5791015625,
+        4.7130126953125,
+        7.22900390625,
+        5.57470703125
+      ],
+      "median_saved_paired_ms": 6.65899658203125,
+      "eliminated_cats": 16,
+      "avoided_copy_mib": 982.65625,
+      "samples_ms": {
+        "copy": [
+          1098.5615234375,
+          1099.265869140625,
+          1100.750732421875,
+          1097.3858642578125,
+          1095.5260009765625,
+          1097.367431640625
+        ],
+        "direct": [
+          1092.1190185546875,
+          1092.390380859375,
+          1091.171630859375,
+          1092.6728515625,
+          1088.2969970703125,
+          1091.792724609375
+        ]
+      },
+      "median_ms": {
+        "copy": 1097.9736938476562,
+        "direct": 1091.9558715820312
+      },
+      "prefill_saving_pct": 0.548084375731861,
+      "bitwise_match": {
+        "hidden": true,
+        "next_hidden": true,
+        "top1": true,
+        "next_top1": true
+      }
+    },
+    {
+      "case": "packed",
+      "layers": 64,
+      "checked_q_scale_output": 32,
+      "saved_paired_ms": [
+        9.978271484375,
+        9.580078125,
+        8.10009765625,
+        10.6259765625,
+        9.1881103515625,
+        8.7755126953125
+      ],
+      "median_saved_paired_ms": 9.38409423828125,
+      "eliminated_cats": 32,
+      "avoided_copy_mib": 2120.15625,
+      "samples_ms": {
+        "copy": [
+          1124.3077392578125,
+          1120.176513671875,
+          1121.3951416015625,
+          1121.929443359375,
+          1121.383056640625,
+          1121.1790771484375
+        ],
+        "direct": [
+          1114.3294677734375,
+          1110.596435546875,
+          1113.2950439453125,
+          1111.303466796875,
+          1112.1949462890625,
+          1112.403564453125
+        ]
+      },
+      "median_ms": {
+        "copy": 1121.3890991210938,
+        "direct": 1112.2992553710938
+      },
+      "prefill_saving_pct": 0.8105878465489158,
+      "bitwise_match": {
+        "hidden": true,
+        "next_hidden": true,
+        "top1": true,
+        "next_top1": true
+      }
+    }
+  ]
+}

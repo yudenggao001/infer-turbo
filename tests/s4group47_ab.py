@@ -25,7 +25,10 @@ def options(argv=None):
     p.add_argument("--repeat", type=int, default=1, help="Timed sweeps after all audits")
     p.add_argument("--pairwise", action="store_true", help="Use separate ABBA for each variant")
     p.add_argument("--audit-only", action="store_true")
+    p.add_argument("--pad-check", action="store_true", help="Run five untimed S4 packet audits")
     args = p.parse_args(argv)
+    if args.pad_check:
+        args.groups = ["pad"]
     if args.repeat < 1 or len(set(args.groups)) != len(args.groups):
         p.error("Select distinct variants and a positive repeat count")
     if len({v in PREFILL for v in args.groups}) > 1:
@@ -131,7 +134,7 @@ def instrument(dispatch):
     return ms
 
 
-def play(model, rows, warm, flow, audit):
+def play(model, rows, warm, flow, audit, *, packets=None):
     import torch
     import torch.distributed as dist
 
@@ -156,7 +159,12 @@ def play(model, rows, warm, flow, audit):
     torch.npu.synchronize()
     dist.barrier()
 
-    runner = AuditRunner(model) if audit else Runner(model)
+    if packets is not None:
+        from tests.s4pack_trace import packet_runner
+
+        runner = packet_runner(model, packets)
+    else:
+        runner = AuditRunner(model) if audit else Runner(model)
     dispatch = Dispatch(runner)
     drive = Drive(flow, lag=1)
     result = None
@@ -349,8 +357,9 @@ def run(args, device):
         Drive(flows[number - 1], lag=1)
     n = CASES["S4"].concurrency
     prefill = args.groups[0] in PREFILL
+    parallel = any(g in ("parallel", "both") for g in args.groups)
     if prefill:
-        os.environ["QWEN_RS_PARALLEL"] = "1"
+        os.environ["QWEN_RS_PARALLEL"] = "1" if parallel else "0"
     model = Model(
         args.model,
         device=device,
@@ -370,8 +379,8 @@ def run(args, device):
             raise ValueError("Need prefix suffix graphs without early draft")
         if model.graphs["draft", i, 8].bound_target is not None:
             raise ValueError("Cannot reuse a draft tied to a target graph")
-    if prefill and not (model.rs_parallel and model.rs_order == "wave"):
-        raise ValueError("Need a second gather group and wave order")
+    if prefill and not (model.rs_parallel == parallel and model.rs_order == "wave"):
+        raise ValueError("Need consistent gather groups and wave order")
     banks = None if prefill else capture_variants(model, args.groups)
     if not model.rank:
         print(
@@ -394,7 +403,12 @@ def run(args, device):
     startup_collection(os.getenv("QWEN_GC_STARTUP", "off"), model.rank)
     with dispatch_cpus(model):
         for number in args.rounds:
-            sweep(model, banks, args, rows, warm, flows[number - 1], number, tokenizer)
+            if args.pad_check:
+                from tests.s4pack_trace import trace
+
+                trace(model, rows, warm, flows[number - 1], tokenizer)
+            else:
+                sweep(model, banks, args, rows, warm, flows[number - 1], number, tokenizer)
 
 
 def main():

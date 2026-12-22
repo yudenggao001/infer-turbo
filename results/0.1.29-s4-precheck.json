@@ -1,0 +1,619 @@
+{
+  "scope": "S4 0.1.28 + attention output padding. Diagnostic HTTP with lightweight dispatch tracing only. same_output is compared with 0.1.28 official HTTP. Replay packets include rejected candidates. No timing from audits.",
+  "diagnostic_http": [
+    {
+      "round": 1,
+      "initial_admitted": 8,
+      "first_dispatch_ms": 39.783,
+      "prefill_calls": 14,
+      "prefill_host_ms": 13368.593,
+      "decode_calls": 165,
+      "decode_host_ms": 4983.713,
+      "refill_decodes": 3,
+      "pair_reorders": 0,
+      "wall_s": 18.482861378230155,
+      "effective_tok_s": 140.6167555344653,
+      "output_tokens": 2599,
+      "request_count": 24,
+      "same_output": 23,
+      "mean_ttft_ms": 2389.526621943029,
+      "mean_tpot_ms": 37.107985539408794,
+      "repetitive": 0,
+      "outside_dispatch_ms": 130.55537823015402,
+      "quality_pct": 63.13010477841333,
+      "prefill_by_batch": {
+        "3": 2,
+        "1": 6,
+        "2": 6
+      }
+    },
+    {
+      "round": 2,
+      "initial_admitted": 8,
+      "first_dispatch_ms": 39.967,
+      "prefill_calls": 14,
+      "prefill_host_ms": 13305.743,
+      "decode_calls": 167,
+      "decode_host_ms": 4996.208,
+      "refill_decodes": 2,
+      "pair_reorders": 0,
+      "wall_s": 18.43349232710898,
+      "effective_tok_s": 140.99335892948588,
+      "output_tokens": 2599,
+      "request_count": 24,
+      "same_output": 23,
+      "mean_ttft_ms": 2373.770186891003,
+      "mean_tpot_ms": 36.76706262957458,
+      "repetitive": 0,
+      "outside_dispatch_ms": 131.5413271089792,
+      "quality_pct": 63.13010477841333,
+      "prefill_by_batch": {
+        "3": 2,
+        "1": 6,
+        "2": 6
+      }
+    }
+  ],
+  "extra_group_before_control": {
+    "scope": "Pre-created an additional, idle AllGather group. Repeated with both features off. Combined trajectory audit failed before any change was applied.",
+    "audit": [
+      {
+        "phase": "audit",
+        "flow": 1,
+        "mode": "base",
+        "hits": 165,
+        "ok": true,
+        "equal": {
+          "packets": true,
+          "small_packets": true,
+          "positions": true,
+          "target_hidden_bf16": true,
+          "verification_and_acceptance": true,
+          "output": true,
+          "prefill": true,
+          "batches": true,
+          "suffix": true,
+          "waits": true
+        },
+        "retries": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "allocated_mib": [
+          20686,
+          20686,
+          20686,
+          20686
+        ],
+        "active_mib": [
+          24431,
+          24431,
+          24427,
+          24432
+        ],
+        "reserved_mib": [
+          28158,
+          28196,
+          28138,
+          28200
+        ],
+        "split_mib": [
+          2450,
+          2525,
+          2553,
+          2405
+        ],
+        "positions": 5296,
+        "packets": 165,
+        "prefill_calls": 14,
+        "decode_calls_by_batch": {
+          "3": 19,
+          "1": 17,
+          "2": 8,
+          "4": 81,
+          "5": 15,
+          "6": 7,
+          "8": 5,
+          "7": 13
+        },
+        "output_tokens": 2599,
+        "quality_pct": 63.13010477841333,
+        "full_refill_decodes": 9,
+        "full_refill_heads": 1
+      },
+      {
+        "phase": "audit",
+        "flow": 1,
+        "mode": "repeat",
+        "hits": 165,
+        "ok": false,
+        "equal": {
+          "packets": true,
+          "small_packets": true,
+          "positions": true,
+          "target_hidden_bf16": false,
+          "verification_and_acceptance": false,
+          "output": true,
+          "prefill": true,
+          "batches": true,
+          "suffix": true,
+          "waits": true
+        },
+        "retries": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "allocated_mib": [
+          20686,
+          20686,
+          20686,
+          20686
+        ],
+        "active_mib": [
+          24218,
+          24433,
+          23576,
+          24431
+        ],
+        "reserved_mib": [
+          28158,
+          28196,
+          28138,
+          28200
+        ],
+        "split_mib": [
+          2478,
+          2607,
+          2443,
+          2502
+        ],
+        "positions": 5296,
+        "packets": 165,
+        "prefill_calls": 14,
+        "decode_calls_by_batch": {
+          "3": 19,
+          "1": 17,
+          "2": 8,
+          "4": 81,
+          "5": 15,
+          "6": 7,
+          "8": 5,
+          "7": 13
+        },
+        "output_tokens": 2599,
+        "quality_pct": 63.13010477841333,
+        "full_refill_decodes": 9,
+        "full_refill_heads": 1
+      }
+    ]
+  },
+  "single_group": {
+    "scope": "Previous control without a second HCCL group. Replay control twice, pad twice, control. Per-rank digest equality covers all verification packets, BF16 hidden, counts and target/draft IDs. Detailed delta counts are from rank 0, stopping at a row order or start change. Accepted prefixes are before EOS and request caps. First change is 1-based packet, row, column, then accepted lengths. No ID or digest recorded.",
+    "audit": [
+      {
+        "phase": "audit",
+        "mode": "base",
+        "index": 0,
+        "packets": 165,
+        "positions": 5296,
+        "matching_requests": 24,
+        "output_tokens": 2599,
+        "quality_pct": 63.13010477841333,
+        "equal": {
+          "packets": true,
+          "small_packets": true,
+          "positions": true,
+          "target_hidden_bf16": true,
+          "verification_and_acceptance": true,
+          "output": true,
+          "prefill": true,
+          "batches": true,
+          "suffix": true,
+          "waits": true
+        },
+        "per_rank": {
+          "target_hidden_bf16": [
+            true,
+            true,
+            true,
+            true
+          ],
+          "verification_and_acceptance": [
+            true,
+            true,
+            true,
+            true
+          ]
+        },
+        "compare": {
+          "prefix_packets": 165,
+          "all_shapes": true,
+          "accepted_positions": 2593,
+          "changed_counts": 0,
+          "changed_accepted_rows": 0,
+          "delta": {
+            "drafts": 0,
+            "targets": 0,
+            "hidden": 0
+          },
+          "delta_in_accepted": {
+            "drafts": 0,
+            "targets": 0,
+            "hidden": 0
+          },
+          "first_change": {}
+        },
+        "retries": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "allocated_mib": [
+          20686,
+          20686,
+          20686,
+          20686
+        ],
+        "active_mib": [
+          24430,
+          24433,
+          24430,
+          24427
+        ],
+        "reserved_mib": [
+          28182,
+          28206,
+          28300,
+          28152
+        ],
+        "split_mib": [
+          2574,
+          2504,
+          2454,
+          2535
+        ]
+      },
+      {
+        "phase": "audit",
+        "mode": "repeat",
+        "index": 1,
+        "packets": 165,
+        "positions": 5296,
+        "matching_requests": 24,
+        "output_tokens": 2599,
+        "quality_pct": 63.13010477841333,
+        "equal": {
+          "packets": true,
+          "small_packets": true,
+          "positions": true,
+          "target_hidden_bf16": true,
+          "verification_and_acceptance": true,
+          "output": true,
+          "prefill": true,
+          "batches": true,
+          "suffix": true,
+          "waits": true
+        },
+        "per_rank": {
+          "target_hidden_bf16": [
+            true,
+            true,
+            true,
+            true
+          ],
+          "verification_and_acceptance": [
+            true,
+            true,
+            true,
+            true
+          ]
+        },
+        "compare": {
+          "prefix_packets": 165,
+          "all_shapes": true,
+          "accepted_positions": 2593,
+          "changed_counts": 0,
+          "changed_accepted_rows": 0,
+          "delta": {
+            "drafts": 0,
+            "targets": 0,
+            "hidden": 0
+          },
+          "delta_in_accepted": {
+            "drafts": 0,
+            "targets": 0,
+            "hidden": 0
+          },
+          "first_change": {}
+        },
+        "retries": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "allocated_mib": [
+          20686,
+          20686,
+          20686,
+          20686
+        ],
+        "active_mib": [
+          24428,
+          24432,
+          24429,
+          24431
+        ],
+        "reserved_mib": [
+          28182,
+          28206,
+          28300,
+          28152
+        ],
+        "split_mib": [
+          2568,
+          2442,
+          2514,
+          2468
+        ]
+      },
+      {
+        "phase": "audit",
+        "mode": "pad",
+        "index": 2,
+        "packets": 165,
+        "positions": 5296,
+        "matching_requests": 24,
+        "output_tokens": 2599,
+        "quality_pct": 63.13010477841333,
+        "equal": {
+          "packets": true,
+          "small_packets": true,
+          "positions": true,
+          "target_hidden_bf16": true,
+          "verification_and_acceptance": true,
+          "output": true,
+          "prefill": true,
+          "batches": true,
+          "suffix": true,
+          "waits": true
+        },
+        "per_rank": {
+          "target_hidden_bf16": [
+            true,
+            true,
+            true,
+            true
+          ],
+          "verification_and_acceptance": [
+            true,
+            true,
+            true,
+            true
+          ]
+        },
+        "compare": {
+          "prefix_packets": 165,
+          "all_shapes": true,
+          "accepted_positions": 2593,
+          "changed_counts": 0,
+          "changed_accepted_rows": 0,
+          "delta": {
+            "drafts": 0,
+            "targets": 0,
+            "hidden": 0
+          },
+          "delta_in_accepted": {
+            "drafts": 0,
+            "targets": 0,
+            "hidden": 0
+          },
+          "first_change": {}
+        },
+        "retries": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "allocated_mib": [
+          20686,
+          20686,
+          20686,
+          20686
+        ],
+        "active_mib": [
+          24215,
+          24434,
+          24428,
+          24428
+        ],
+        "reserved_mib": [
+          28182,
+          28206,
+          28300,
+          28152
+        ],
+        "split_mib": [
+          2439,
+          2492,
+          2582,
+          2452
+        ]
+      },
+      {
+        "phase": "audit",
+        "mode": "pad",
+        "index": 3,
+        "packets": 165,
+        "positions": 5296,
+        "matching_requests": 24,
+        "output_tokens": 2599,
+        "quality_pct": 63.13010477841333,
+        "equal": {
+          "packets": true,
+          "small_packets": true,
+          "positions": true,
+          "target_hidden_bf16": true,
+          "verification_and_acceptance": true,
+          "output": true,
+          "prefill": true,
+          "batches": true,
+          "suffix": true,
+          "waits": true
+        },
+        "per_rank": {
+          "target_hidden_bf16": [
+            true,
+            true,
+            true,
+            true
+          ],
+          "verification_and_acceptance": [
+            true,
+            true,
+            true,
+            true
+          ]
+        },
+        "compare": {
+          "prefix_packets": 165,
+          "all_shapes": true,
+          "accepted_positions": 2593,
+          "changed_counts": 0,
+          "changed_accepted_rows": 0,
+          "delta": {
+            "drafts": 0,
+            "targets": 0,
+            "hidden": 0
+          },
+          "delta_in_accepted": {
+            "drafts": 0,
+            "targets": 0,
+            "hidden": 0
+          },
+          "first_change": {}
+        },
+        "retries": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "allocated_mib": [
+          20686,
+          20686,
+          20686,
+          20686
+        ],
+        "active_mib": [
+          24144,
+          24433,
+          24426,
+          24432
+        ],
+        "reserved_mib": [
+          28182,
+          28206,
+          28300,
+          28152
+        ],
+        "split_mib": [
+          2403,
+          2545,
+          2546,
+          2500
+        ]
+      },
+      {
+        "phase": "audit",
+        "mode": "base",
+        "index": 4,
+        "packets": 165,
+        "positions": 5296,
+        "matching_requests": 24,
+        "output_tokens": 2599,
+        "quality_pct": 63.13010477841333,
+        "equal": {
+          "packets": true,
+          "small_packets": true,
+          "positions": true,
+          "target_hidden_bf16": true,
+          "verification_and_acceptance": true,
+          "output": true,
+          "prefill": true,
+          "batches": true,
+          "suffix": true,
+          "waits": true
+        },
+        "per_rank": {
+          "target_hidden_bf16": [
+            true,
+            true,
+            true,
+            true
+          ],
+          "verification_and_acceptance": [
+            true,
+            true,
+            true,
+            true
+          ]
+        },
+        "compare": {
+          "prefix_packets": 165,
+          "all_shapes": true,
+          "accepted_positions": 2593,
+          "changed_counts": 0,
+          "changed_accepted_rows": 0,
+          "delta": {
+            "drafts": 0,
+            "targets": 0,
+            "hidden": 0
+          },
+          "delta_in_accepted": {
+            "drafts": 0,
+            "targets": 0,
+            "hidden": 0
+          },
+          "first_change": {}
+        },
+        "retries": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "allocated_mib": [
+          20686,
+          20686,
+          20686,
+          20686
+        ],
+        "active_mib": [
+          24214,
+          24432,
+          24428,
+          24429
+        ],
+        "reserved_mib": [
+          28182,
+          28206,
+          28300,
+          28152
+        ],
+        "split_mib": [
+          2528,
+          2527,
+          2544,
+          2489
+        ]
+      }
+    ]
+  }
+}

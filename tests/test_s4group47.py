@@ -225,3 +225,30 @@ def test_prefill_flags_and_reset():
     assert group.options(argv + ["repeat", "pad"]).groups == ["repeat", "pad"]
     with pytest.raises(SystemExit):
         group.options(argv + ["pad", "b34"])
+
+
+def test_compare_records():
+    from tests.s4pack_trace import compare_records
+
+    p = {
+        "rows": [2],
+        "starts": [1024],
+        "accepted": [[3, 5]],
+        "drafts": [[0, 3, 9, 8]],
+        "targets": [[3, 5, 7, 1]],
+        "hidden": [[0, 0, 0, 0]],
+    }
+    q = dict(p, drafts=[[0, 3, 8, 7]], targets=[[3, 5, 8, 9]], hidden=[[0, 0, 1, 1]])
+    clean = compare_records([p], [p])
+    assert clean["all_shapes"] and not clean["first_change"]
+    diff = compare_records([p], [q])
+    assert not any(diff["delta_in_accepted"].values())
+    assert diff["delta"] == dict.fromkeys(["drafts", "targets", "hidden"], 2)
+    assert diff["first_change"]["drafts"] == [1, 1, 3, 2, 2]
+    alt = dict(q, accepted=[[4]], targets=[[4, 2, 5, 0]])
+    mismatch = compare_records([p], [alt])
+    assert mismatch["changed_counts"] == mismatch["changed_accepted_rows"] == 1
+    assert mismatch["delta_in_accepted"]["targets"] == 1
+    for other in ([], [dict(q, rows=[1])], [dict(q, starts=[1025])]):
+        x = compare_records([p], other)
+        assert not x["all_shapes"] and not x["prefix_packets"]

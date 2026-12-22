@@ -1,0 +1,47 @@
+{
+  "measured_code": "4a3651e",
+  "scope": "Independent S4 arrival replay using tests.s4pack_ab --ordered --modes joined full --full-rounds 10 --audit-last. Both arms use QWEN_RS_ATTN_PAD=1, target prefill QK and PACK30. The scheduling control follows the 0.1.27 joined policy, without full-slot refill. Run matches refer to control, teacher matches to the full run. No HTTP timing or CLI CPU binding.",
+  "last_mode": "full",
+  "teacher": {
+    "requests": 24,
+    "waves": 4,
+    "prefill_calls": 14,
+    "single_steps": 1596,
+    "positions": 2599,
+    "matching_requests": 24,
+    "first_token_mismatches": 0,
+    "mismatches": 0
+  },
+  "runs": [
+    {
+      "mode": "joined",
+      "requests": 24,
+      "matching_requests": 24,
+      "quality_pct": 63.19146953049973,
+      "output_tokens": 2599,
+      "prefill_calls": 15,
+      "decode_calls": 164,
+      "wall_s": 18.706364915240556,
+      "tok_s": 138.93666737370916,
+      "ttft_ms": 2270.492848047676,
+      "p95_ttft_ms": 6420.346680097282,
+      "tpot_ms": 38.72954432585418,
+      "p95_tpot_ms": 106.69728387695025
+    },
+    {
+      "mode": "full",
+      "requests": 24,
+      "matching_requests": 23,
+      "quality_pct": 63.13010477841333,
+      "output_tokens": 2599,
+      "prefill_calls": 14,
+      "decode_calls": 165,
+      "wall_s": 18.41699198493734,
+      "tok_s": 141.11967915963896,
+      "ttft_ms": 2271.1971551761962,
+      "p95_ttft_ms": 6369.945441838354,
+      "tpot_ms": 36.5689336771029,
+      "p95_tpot_ms": 104.60311593487859
+    }
+  ]
+}
