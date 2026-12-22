@@ -1,5 +1,7 @@
 # Qwen3.6-27B-W8A8 在 Ascend 910B4 上的实测
 
+本页记录首版 `7f3a26a` 和当时的原始算子。修正 MTP 后的数据和复现方法见[迭代记录](ITERATIONS.md)。
+
 **各场景均未达到原生 vLLM Ascend 的 2 倍。** 这里对照已有的无插件实测。没有重启原生服务。两侧均为 TP4、动态 W8A8、BF16 激活和 SSM、MTP5、贪心采样。两台机器的型号相同，客户端和轮数不同，结果仅适合定位性能差距。
 
 ## 分场景吞吐
@@ -44,7 +46,7 @@ S5 每条请求固定输出 300 个 token。达到 118.31 token/s 时，每条�
 
 ## 单独复核图回放
 
-以下命令使用同一份 QwenInfer 权重，比较即时执行和 ACL Graph 下的草稿、接受长度及实际输出。它还把相同前缀逐 token 喂给目标模型，检查各位置的 top-1。需要在仓库根目录运行，环境变量同 [README](README.md)。
+以下命令对应提交 `24acbe4` 中的检查脚本和未修正的 infer-ops 0.1.0。它比较即时执行和 ACL Graph 下的草稿、接受长度及实际输出，还把相同前缀逐 token 喂给目标模型，检查各位置的 top-1。
 
 ```bash
 torchrun --standalone --nproc-per-node=4 -m tests.ascend_parity \

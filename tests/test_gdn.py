@@ -114,6 +114,25 @@ def test_mtp_discards_rejected_states(counts):
         torch.testing.assert_close(new[[4, 13]], old[[4, 13]])
 
 
+@pytest.mark.parametrize("dtype", [torch.bfloat16, torch.float16, torch.float32])
+def test_mtp_reloads_rounded_checkpoint_after_each_readout(dtype):
+    inputs, weights, (conv, state) = _case(length=6, drafts=5)
+    state = state.to(dtype)
+    history, ref = conv.clone(), state.clone()
+    pages = torch.tensor([[0, 2, 5, 12, 6, 9], [8, 3, 1, 7, 10, 11]], dtype=torch.int32)
+    multi = gdn(*inputs, *weights, conv, state, pages, backend="torch")
+    base = pages[:, 0]
+    for i in range(6):
+        single = gdn(
+            *(x[:, i : i + 1] for x in inputs), *weights, history, ref, base, backend="torch"
+        )
+        # The CPU vectorized SiLU and reduction order can vary with row count.
+        torch.testing.assert_close(multi[:, i : i + 1], single, atol=1e-6, rtol=1e-6)
+        tol = 1e-6 if dtype == torch.float32 else 0
+        torch.testing.assert_close(state[pages[:, i]], ref[base], atol=tol, rtol=tol)
+        torch.testing.assert_close(conv[base, i : i + 3], history[base, :3])
+
+
 def test_invalid_metadata_fails_before_writing():
     inputs, weights, cache = _case(length=2, drafts=1)
     original = tuple(x.clone() for x in cache)
@@ -185,3 +204,34 @@ def test_mega_on_ascend():
                 F.cosine_similarity(x.float().flatten(), y.cpu().float().flatten(), dim=0) > 0.998
             )
         torch.testing.assert_close(cache[0][pages[:, 0], :3], npu_cache[0].cpu()[pages[:, 0], :3])
+
+
+def test_mega_bf16_mtp_matches_individual_calls():
+    """Exercise the loaded binary, independently of weights and attention."""
+    pytest.importorskip("torch_npu")
+    pytest.importorskip("infer_ops")
+    if not torch.npu.is_available():
+        pytest.skip("No Ascend device")
+    inputs, weights, (conv, state) = _case(
+        length=6, nk=4, nv=12, dk=128, dv=128, drafts=5, dtype=torch.bfloat16
+    )
+    inputs = tuple(x.npu() for x in inputs)
+    weights = tuple(x.npu() for x in weights)
+    conv, state = conv.npu(), state.bfloat16().npu()
+    history, ref = conv.clone(), state.clone()
+    pages = torch.tensor(
+        [[0, 2, 5, 12, 6, 9], [8, 3, 1, 7, 10, 11]], dtype=torch.int32, device=state.device
+    )
+    multi = gdn(*inputs, *weights, conv, state, pages, backend="infer_ops")
+    base = pages[:, 0].contiguous()
+    for i in range(6):
+        single = gdn(
+            *(x[:, i : i + 1] for x in inputs), *weights, history, ref, base, backend="infer_ops"
+        )
+        torch.testing.assert_close(multi[:, i : i + 1].cpu(), single.cpu(), atol=0, rtol=0)
+        torch.testing.assert_close(
+            state.index_select(0, pages[:, i].long()).cpu(),
+            ref.index_select(0, base.long()).cpu(),
+            atol=0,
+            rtol=0,
+        )

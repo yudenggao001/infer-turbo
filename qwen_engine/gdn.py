@@ -196,7 +196,11 @@ def _torch(qkv, z, a, b, weight, log, bias, norm, conv, ssm, slots, accepted, ep
                     state,
                 )
                 if verify:
-                    ssm.index_copy_(0, pages[:, token], state.to(ssm.dtype))
+                    # The readout above uses the full accumulator, but the next
+                    # transition must see the same checkpoint as a fresh decode.
+                    checkpoint = state.to(ssm.dtype)
+                    ssm.index_copy_(0, pages[:, token], checkpoint)
+                    state = checkpoint.float()
                 outputs.append(row)
             h = torch.stack(outputs, dim=1)
         else:

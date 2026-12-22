@@ -1,0 +1,261 @@
+"""Profile the first concurrent wave on TP4. Diagnostic timing only, no HTTP throughput.
+
+torchrun --standalone --nproc-per-node=4 -m tests.profile_ascend \
+    --model /model --inputs ../inputs --output ../profile.json
+
+Optional --trace-dir writes separate NPU traces for one prefill and decode per
+case in a second pass. Event times are rank-zero stream intervals, including
+waits. The target, verification and draft intervals nest inside each dispatch.
+"""
+
+import argparse
+import json
+import os
+from contextlib import ExitStack, contextmanager
+from pathlib import Path
+from statistics import mean
+from time import perf_counter
+from unittest.mock import patch
+
+import torch
+import torch.distributed as dist
+
+from qwen_engine import model as engine
+from qwen_engine.bench import CASES, read_inputs
+from qwen_engine.graphs import capture
+from qwen_engine.scheduler import Dispatch, Request, Scheduler
+
+
+@contextmanager
+def measure(record, key):
+    start = torch.npu.Event(enable_timing=True)
+    end = torch.npu.Event(enable_timing=True)
+    start.record()
+    yield
+    end.record()
+    record[key] = (start, end)
+
+
+class TimedDispatch(Dispatch):
+    def __init__(self, runner):
+        super().__init__(runner)
+        self.calls = []
+
+    def wrap(self, method, key):
+        def timed(*args, **kwargs):
+            with measure(self.calls[-1], key):
+                return method(*args, **kwargs)
+
+        return timed
+
+    @contextmanager
+    def instrument(self):
+        with ExitStack() as stack:
+
+            def watch(obj, name, key):
+                stack.enter_context(patch.object(obj, name, self.wrap(getattr(obj, name), key)))
+
+            watch(self.model, "forward", "target_ms")
+            watch(self.model, "propose", "draft_ms")
+            watch(engine, "verify", "verify_ms")
+            for (kind, _, _), graph in self.model.graphs.items():
+                if kind == "target":
+                    watch(graph, "replay", "target_ms")
+            yield
+
+    def prefill(self, rows, starts, ids, more):
+        call = {
+            "phase": "prefill",
+            "batch": len(rows),
+            "width": len(ids[0]) - int(more),
+            "more": more,
+        }
+        self.calls.append(call)
+        with measure(call, "dispatch_ms"):
+            return super().prefill(rows, starts, ids, more)
+
+    def decode(self, rows):
+        call = {"phase": "decode", "batch": len(rows)}
+        self.calls.append(call)
+        with measure(call, "dispatch_ms"):
+            out = super().decode(rows)
+        # Count the mandatory target separately from matched draft positions.
+        # The scheduler can truncate the packet on EOS or the output limit.
+        call["verified_lengths"] = list(map(len, out))
+        return out
+
+    def resolve(self):
+        for call in self.calls:
+            for key, value in call.items():
+                if key.endswith("_ms"):
+                    start, end = value
+                    call[key] = start.elapsed_time(end)
+
+
+def summarize(calls, draft):
+    result = {}
+    for phase in ("prefill", "decode"):
+        rows = [call for call in calls if call["phase"] == phase]
+        data = result[phase] = {"calls": len(rows)}
+        for name in ("dispatch_ms", "target_ms", "draft_ms", "verify_ms"):
+            data[name] = sum(r.get(name, 0) for r in rows)
+        if phase == "prefill":
+            data["prompt_tokens"] = sum(r["batch"] * r["width"] for r in rows)
+        elif rows:
+            lengths = [n for r in rows for n in r["verified_lengths"]]
+            data["first_dispatch_ms"] = rows[0]["dispatch_ms"]
+            data["mean_dispatch_ms"] = data["dispatch_ms"] / len(rows)
+            data["mean_verified_tokens_per_row"] = mean(lengths)
+            data["accepted_drafts"] = sum(lengths) - len(lengths)
+            data["proposed_drafts"] = len(lengths) * draft
+            data["accepted_fraction"] = (
+                data["accepted_drafts"] / data["proposed_drafts"] if draft else None
+            )
+    return result
+
+
+class WaveScheduler(Scheduler):
+    def _emit(self, rows, chunks):
+        # Sample first-token availability before the same scheduling step
+        # decodes other requests. Jobs can outlive their physical slots.
+        now = perf_counter()
+        for row in rows:
+            job = self.live[row]
+            if not job.generated:
+                job.first_ready = now
+        super()._emit(rows, chunks)
+
+
+def make_wave(dispatch, chunk, rows):
+    scheduler = WaveScheduler(dispatch, chunk)
+    jobs = []
+    for r in rows:
+        if len(r["prompt"]) + r["max_tokens"] > dispatch.model.max_length:
+            raise ValueError("Request exceeds the context window")
+        job = Request(r["prompt"], r["max_tokens"], r["ignore_eos"])
+        scheduler.incoming.put_nowait(job)
+        jobs.append(job)
+    return scheduler, jobs
+
+
+def wave(runner, rows, chunk, steps):
+    dispatch = TimedDispatch(runner)
+    scheduler, jobs = make_wave(dispatch, chunk, rows)
+    with dispatch.instrument():
+        torch.npu.synchronize()
+        begin = perf_counter()
+        while not all(job.generated for job in jobs):
+            scheduler.step()
+        # Ragged prompts may already have decoded while another row was prefilling.
+        for _ in range(steps):
+            if not scheduler.live:
+                break
+            scheduler.step()
+        torch.npu.synchronize()
+        wall = (perf_counter() - begin) * 1000
+        dispatch.resolve()
+    return {
+        "prompt_lengths": [len(job.prompt) for job in jobs],
+        "first_token_wall_ms": [(job.first_ready - begin) * 1000 for job in jobs],
+        "emitted_tokens": [job.generated for job in jobs],
+        "wave_wall_ms": wall,
+        "summary": summarize(dispatch.calls, runner.model.draft),
+        "calls": dispatch.calls,
+    }
+
+
+def trace_wave(runner, rows, chunk, folder):
+    import torch_npu.profiler as prof
+
+    scheduler, jobs = make_wave(Dispatch(runner), chunk, rows)
+    for phase in ("prefill", "decode"):
+        if phase == "decode":
+            while not all(job.generated for job in jobs):
+                scheduler.step()
+            if not scheduler.live:
+                return
+        torch.npu.synchronize()
+        with prof.profile(
+            activities=[prof.ProfilerActivity.CPU, prof.ProfilerActivity.NPU],
+            on_trace_ready=prof.tensorboard_trace_handler(str(folder / phase)),
+        ) as profiler:
+            scheduler.step()
+            torch.npu.synchronize()
+            profiler.step()
+
+
+def run(args, device):
+    model = engine.Model(
+        args.model,
+        device=device,
+        slots=8,
+        max_length=75808,
+        kv_tokens=196608,
+        draft=args.mtp,
+        dtype=torch.bfloat16,
+        ssm_dtype=torch.bfloat16 if args.ssm == "bf16" else torch.float32,
+        gdn_backend="infer_ops",
+    )
+    capture(model, list(range(1, 9)))
+    runner = engine.Runner(model)
+    dispatch = Dispatch(runner)
+    if model.rank:
+        return dispatch.follow()
+    result = {
+        "tp": model.tp,
+        "chunk": args.chunk,
+        "mtp": args.mtp,
+        "ssm": args.ssm,
+        "steps": args.steps,
+        "cases": {},
+    }
+    try:
+        args.output.parent.mkdir(parents=True, exist_ok=True)
+        for case in args.cases:
+            digest, rows = read_inputs(args.inputs, case)
+            rows = rows[: CASES[case].concurrency]
+            # Warm the same batch size, without collecting events or a trace.
+            warm = [{"prompt": r["prompt"][:32], "max_tokens": 8, "ignore_eos": True} for r in rows]
+            scheduler, _ = make_wave(dispatch, args.chunk, warm)
+            scheduler.step()
+            scheduler.step()
+            data = wave(runner, rows, args.chunk, args.steps)
+            data["data_sha256"] = digest
+            result["cases"][case] = data
+            args.output.write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
+            print(case, json.dumps(data["summary"]), flush=True)
+            if args.trace_dir:
+                trace_wave(runner, rows, args.chunk, args.trace_dir / case)
+    finally:
+        dispatch.stop()
+
+
+def main():
+    import torch_npu  # noqa: F401
+
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--model", type=Path, required=True)
+    parser.add_argument("--inputs", type=Path, required=True)
+    parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--trace-dir", type=Path)
+    parser.add_argument("--cases", nargs="+", choices=CASES, default=list(CASES))
+    parser.add_argument("--steps", type=int, default=16)
+    parser.add_argument("--chunk", type=int, default=8192)
+    parser.add_argument("--mtp", type=int, default=5)
+    parser.add_argument("--ssm", choices=["bf16", "fp32"], default="bf16")
+    args = parser.parse_args()
+    if args.chunk < 1 or args.steps < 1:
+        parser.error("--chunk and --steps must be positive")
+    device = f"npu:{int(os.environ['LOCAL_RANK'])}"
+    torch.npu.set_device(device)
+    torch.npu.config.allow_internal_format = True
+    dist.init_process_group(backend="hccl")
+    try:
+        with torch.inference_mode():
+            run(args, device)
+    finally:
+        dist.destroy_process_group()
+
+
+if __name__ == "__main__":
+    main()

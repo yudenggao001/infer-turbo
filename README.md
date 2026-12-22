@@ -1,6 +1,6 @@
 # QwenInfer
 
-面向 Ascend 910B4 的独立 Qwen 文本推理框架。目标是在相同模型、精度、卡数和冻结输入下，S1～S5 各自的输出吞吐达到原生 vLLM Ascend 的 2 倍。**当前未达标。** 见 [910B4 实测](PERFORMANCE.md)及[压测说明](BENCHMARK.md)。
+面向 Ascend 910B4 的独立 Qwen 文本推理框架。目标是在相同模型、精度、卡数和冻结输入下，S1～S5 各自的输出吞吐达到原生 vLLM Ascend 的 2 倍。**当前未达标。** 见[迭代记录](ITERATIONS.md)、[首版实测](PERFORMANCE.md)及[压测说明](BENCHMARK.md)。
 
 ## 适配范围
 
@@ -23,11 +23,14 @@ export ASCEND_RT_VISIBLE_DEVICES=0,1,2,3
 export OMP_NUM_THREADS=1 HCCL_DETERMINISTIC=true
 ```
 
-快速路径依赖与 CANN 和 torch_npu 匹配的独立 infer-ops 算子包。以下命令使用配套 0.1.0 wheel，请先加载 CANN 环境并保留其 PYTHONPATH。
+快速路径使用独立的 infer-ops 算子包。使用 BF16 递归状态和 MTP 时，原 0.1.0 wheel 在多 token 验证时保留了额外精度，会改变后续 token。请在仓库根目录用 CANN 9.2.1 的 `opc` 编译修正版，保留已有的 CANN 环境变量。脚本会核对 0.2.7 配套 wheel 的源码和二进制摘要，只在新目录中重编两个 910B 内核。生产进程需使用同一份新目录。若缺少匹配编译器，可使用原 wheel 和 `--ssm fp32`，其显存占用和输出均可能不同。
 
 ```bash
-python -m pip install --no-deps /path/to/infer_ops-0.1.0-cp312-cp312-linux_aarch64.whl
-OPS=$(python -c 'import infer_ops, pathlib; print(pathlib.Path(infer_ops.__file__).parent)')
+WORK=$(mktemp -d)
+python -m pip install --target "$WORK/pkg" --no-deps /path/to/infer_ops-0.1.0-cp312-cp312-linux_aarch64.whl
+python tools/patch_gdn_rounding.py "$WORK/pkg" --build "$WORK/rounded"
+export PYTHONPATH="$WORK/rounded${PYTHONPATH:+:$PYTHONPATH}"
+OPS="$WORK/rounded/infer_ops"
 export LD_LIBRARY_PATH="$OPS/lib:${LD_LIBRARY_PATH:-}"
 export ASCEND_CUSTOM_OPP_PATH="$OPS/opp/vendors/infer_ops_math${ASCEND_CUSTOM_OPP_PATH:+:$ASCEND_CUSTOM_OPP_PATH}"
 

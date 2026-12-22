@@ -39,12 +39,18 @@ def forced_top1(model, prompts, tokens):
         batch = Batch(model.layout, prompts[:, start : start + 4096], rows, [start] * len(rows))
         hidden = model.forward(batch)
     preds = [model.top1(hidden[:, -1:])]
-    width = min(map(len, tokens))
-    ref = torch.tensor([t[:width] for t in tokens], device=model.device)
+    width = max(map(len, tokens))
+    # Pad only beyond each row's final checked token. Rows have private state.
+    ref = torch.tensor([t + [0] * (width - len(t)) for t in tokens], device=model.device)
     for i in range(width - 1):
         batch = Batch(model.layout, ref[:, i : i + 1], rows, [prompts.size(1) + i] * len(rows))
         preds.append(model.top1(model.forward(batch)))
-    return int((torch.cat(preds, 1) == ref).sum()), ref.numel()
+    mismatches = (torch.cat(preds, 1) != ref).tolist()
+    positions = [
+        [i for i, diff in enumerate(row[: len(seq)]) if diff]
+        for row, seq in zip(mismatches, tokens, strict=True)
+    ]
+    return positions, sum(map(len, tokens))
 
 
 @torch.inference_mode()
@@ -61,7 +67,7 @@ def run(args, device):
         max_length=21504,
         draft=5,
         dtype=torch.bfloat16,
-        ssm_dtype=torch.bfloat16,
+        ssm_dtype=torch.bfloat16 if args.ssm == "bf16" else torch.float32,
         kv_tokens=45056,
         gdn_backend="infer_ops",
     )
@@ -75,9 +81,10 @@ def run(args, device):
         x = prompts[:batch, :length]
         eager, plain_trace = verify_path(model, x, args.steps, {})
         replay, graph_trace = verify_path(model, x, args.steps, graphs)
-        matched, total = forced_top1(model, x, eager)
+        positions, total = forced_top1(model, x, eager)
+        matched = total - sum(map(len, positions))
         same = eager == replay and plain_trace == graph_trace
-        mismatch |= not same
+        mismatch |= not same or matched != total
         if not model.rank:
             print(
                 json.dumps(
@@ -85,16 +92,18 @@ def run(args, device):
                         "batch": batch,
                         "prompt_length": length,
                         "steps": args.steps,
+                        "ssm": args.ssm,
                         "output_lengths": list(map(len, eager)),
                         "graph_trace_equal": same,
                         "single_step_top1_matches": matched,
                         "single_step_positions": total,
+                        "mismatch_positions": positions,
                     }
                 ),
                 flush=True,
             )
     if mismatch:
-        raise AssertionError("Graph and eager MTP traces differ")
+        raise AssertionError("Graph, eager MTP or single-step target predictions differ")
 
 
 def main():
@@ -104,6 +113,7 @@ def main():
     parser.add_argument("--model", type=Path, required=True)
     parser.add_argument("--inputs", type=Path, required=True)
     parser.add_argument("--steps", type=int, default=12, choices=range(1, 129))
+    parser.add_argument("--ssm", choices=("bf16", "fp32"), default="bf16")
     args = parser.parse_args()
     device = f"npu:{int(os.environ['LOCAL_RANK'])}"
     torch.npu.set_device(device)
