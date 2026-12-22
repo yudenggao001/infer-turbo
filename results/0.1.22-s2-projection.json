@@ -1,0 +1,458 @@
+[
+  {
+    "case": "S2",
+    "data_sha256": "a71be3b71fbf86ee356d2fc8d4d6aadb6f1e4118371630472d252410b59c0f49",
+    "plan": {
+      "chunk": 20480,
+      "window": 10240,
+      "first": 4096,
+      "parallel": 1,
+      "fused_qk": 0,
+      "stride": 6912,
+      "wave": 1,
+      "three_min": 0,
+      "burst": 0
+    },
+    "path": "base",
+    "mtp": 31,
+    "draft_steps": 7,
+    "draft_window": 4096,
+    "requests": 16,
+    "matching_first": 16,
+    "score_pct": null,
+    "alerts": 0,
+    "capped": 16,
+    "summary": {
+      "synchronized_wall_ms": 30526.66385564953,
+      "first_decode_swaps": 0,
+      "prefill": {
+        "calls": 16.0,
+        "ms": 20290.346123743802,
+        "tokens": 327680.0,
+        "while_decoding_ms": 14728.011916857213
+      },
+      "decode_by_batch": {
+        "1": {
+          "ms": 759.4777443446219,
+          "calls": 27.0,
+          "verified": 144.0,
+          "width_8_calls": 25.0,
+          "width_8_ms": 693.2290606200695,
+          "skipped_chains": 3.0,
+          "skipped_rows": 3.0,
+          "emitted": 129.0,
+          "width_32_calls": 2.0,
+          "width_32_ms": 66.2486837245524,
+          "direct_packets": 2.0,
+          "proposed_direct": 62.0,
+          "accepted_direct": 62.0
+        },
+        "2": {
+          "ms": 843.6842332594097,
+          "calls": 28.0,
+          "verified": 185.0,
+          "width_8_calls": 27.0,
+          "width_8_ms": 797.7053984068334,
+          "skipped_chains": 0.0,
+          "skipped_rows": 0.0,
+          "emitted": 184.0,
+          "width_32_calls": 1.0,
+          "width_32_ms": 45.978834852576256,
+          "direct_packets": 1.0,
+          "proposed_direct": 31.0,
+          "accepted_direct": 18.0
+        },
+        "3": {
+          "ms": 811.9149846024811,
+          "calls": 25.0,
+          "verified": 368.0,
+          "width_8_calls": 24.0,
+          "width_8_ms": 758.4253428503871,
+          "skipped_chains": 0.0,
+          "skipped_rows": 0.0,
+          "direct_packets": 12.0,
+          "proposed_direct": 132.0,
+          "accepted_direct": 85.0,
+          "emitted": 354.0,
+          "width_32_calls": 1.0,
+          "width_32_ms": 53.48964175209403
+        },
+        "4": {
+          "ms": 7760.797961615026,
+          "calls": 218.0,
+          "verified": 4214.0,
+          "width_8_calls": 204.0,
+          "width_8_ms": 6887.494342401624,
+          "skipped_chains": 0.0,
+          "skipped_rows": 0.0,
+          "emitted": 4117.0,
+          "direct_packets": 105.0,
+          "proposed_direct": 1431.0,
+          "accepted_direct": 998.0,
+          "width_32_calls": 14.0,
+          "width_32_ms": 873.3036192134023
+        }
+      },
+      "outputs": {
+        "all": {
+          "requests": 16,
+          "emitted": 4800,
+          "ttft_ms": 2312.830690469127,
+          "first_decode_gap_ms": 136.41778580495156,
+          "tpot_ms": 16.86655695386228,
+          "prefill_component_tpot_ms": 9.235793426122834
+        },
+        "over_8": {
+          "requests": 16,
+          "emitted": 4800,
+          "ttft_ms": 2312.830690469127,
+          "first_decode_gap_ms": 136.41778580495156,
+          "tpot_ms": 16.86655695386228,
+          "prefill_component_tpot_ms": 9.235793426122834
+        }
+      }
+    }
+  },
+  {
+    "case": "S2",
+    "data_sha256": "a71be3b71fbf86ee356d2fc8d4d6aadb6f1e4118371630472d252410b59c0f49",
+    "plan": {
+      "chunk": 20480,
+      "window": 10240,
+      "first": 4096,
+      "parallel": 1,
+      "fused_qk": 0,
+      "stride": 6912,
+      "wave": 1,
+      "three_min": 0,
+      "burst": 0
+    },
+    "path": "down",
+    "mtp": 31,
+    "draft_steps": 7,
+    "draft_window": 4096,
+    "requests": 16,
+    "matching_first": 16,
+    "score_pct": null,
+    "alerts": 0,
+    "capped": 16,
+    "summary": {
+      "synchronized_wall_ms": 29364.60349196568,
+      "first_decode_swaps": 0,
+      "prefill": {
+        "calls": 16.0,
+        "ms": 19329.856081865728,
+        "tokens": 327680.0,
+        "while_decoding_ms": 14559.913252014667
+      },
+      "decode_by_batch": {
+        "1": {
+          "ms": 745.6528441980481,
+          "calls": 27.0,
+          "verified": 144.0,
+          "width_8_calls": 25.0,
+          "width_8_ms": 678.819581400603,
+          "skipped_chains": 3.0,
+          "skipped_rows": 3.0,
+          "emitted": 129.0,
+          "width_32_calls": 2.0,
+          "width_32_ms": 66.83326279744506,
+          "direct_packets": 2.0,
+          "proposed_direct": 62.0,
+          "accepted_direct": 62.0
+        },
+        "2": {
+          "ms": 827.06264173612,
+          "calls": 28.0,
+          "verified": 185.0,
+          "width_8_calls": 27.0,
+          "width_8_ms": 781.2416683882475,
+          "skipped_chains": 0.0,
+          "skipped_rows": 0.0,
+          "emitted": 184.0,
+          "width_32_calls": 1.0,
+          "width_32_ms": 45.820973347872496,
+          "direct_packets": 1.0,
+          "proposed_direct": 31.0,
+          "accepted_direct": 18.0
+        },
+        "3": {
+          "ms": 792.6597124896944,
+          "calls": 25.0,
+          "verified": 368.0,
+          "width_8_calls": 24.0,
+          "width_8_ms": 740.0581133551896,
+          "skipped_chains": 0.0,
+          "skipped_rows": 0.0,
+          "direct_packets": 12.0,
+          "proposed_direct": 132.0,
+          "accepted_direct": 85.0,
+          "emitted": 354.0,
+          "width_32_calls": 1.0,
+          "width_32_ms": 52.601599134504795
+        },
+        "4": {
+          "ms": 7605.240704957396,
+          "calls": 218.0,
+          "verified": 4214.0,
+          "width_8_calls": 204.0,
+          "width_8_ms": 6742.859593126923,
+          "skipped_chains": 0.0,
+          "skipped_rows": 0.0,
+          "emitted": 4117.0,
+          "direct_packets": 105.0,
+          "proposed_direct": 1431.0,
+          "accepted_direct": 998.0,
+          "width_32_calls": 14.0,
+          "width_32_ms": 862.381111830473
+        }
+      },
+      "outputs": {
+        "all": {
+          "requests": 16,
+          "emitted": 4800,
+          "ttft_ms": 2104.318217083346,
+          "first_decode_gap_ms": 133.0631824384909,
+          "tpot_ms": 16.609087521089613,
+          "prefill_component_tpot_ms": 9.130380383788461
+        },
+        "over_8": {
+          "requests": 16,
+          "emitted": 4800,
+          "ttft_ms": 2104.318217083346,
+          "first_decode_gap_ms": 133.0631824384909,
+          "tpot_ms": 16.609087521089613,
+          "prefill_component_tpot_ms": 9.130380383788461
+        }
+      }
+    }
+  },
+  {
+    "case": "S2",
+    "data_sha256": "a71be3b71fbf86ee356d2fc8d4d6aadb6f1e4118371630472d252410b59c0f49",
+    "plan": {
+      "chunk": 20480,
+      "window": 10240,
+      "first": 4096,
+      "parallel": 1,
+      "fused_qk": 0,
+      "stride": 6912,
+      "wave": 1,
+      "three_min": 0,
+      "burst": 0
+    },
+    "path": "down,qk",
+    "mtp": 31,
+    "draft_steps": 7,
+    "draft_window": 4096,
+    "requests": 16,
+    "matching_first": 16,
+    "score_pct": null,
+    "alerts": 0,
+    "capped": 16,
+    "summary": {
+      "synchronized_wall_ms": 29308.51495312527,
+      "first_decode_swaps": 0,
+      "prefill": {
+        "calls": 16.0,
+        "ms": 19316.17892580107,
+        "tokens": 327680.0,
+        "while_decoding_ms": 14535.912900231779
+      },
+      "decode_by_batch": {
+        "1": {
+          "ms": 744.9655178934336,
+          "calls": 27.0,
+          "verified": 144.0,
+          "width_8_calls": 25.0,
+          "width_8_ms": 678.8106649182737,
+          "skipped_chains": 3.0,
+          "skipped_rows": 3.0,
+          "emitted": 129.0,
+          "width_32_calls": 2.0,
+          "width_32_ms": 66.15485297515988,
+          "direct_packets": 2.0,
+          "proposed_direct": 62.0,
+          "accepted_direct": 62.0
+        },
+        "2": {
+          "ms": 827.2058134898543,
+          "calls": 28.0,
+          "verified": 185.0,
+          "width_8_calls": 27.0,
+          "width_8_ms": 781.8469973281026,
+          "skipped_chains": 0.0,
+          "skipped_rows": 0.0,
+          "emitted": 184.0,
+          "width_32_calls": 1.0,
+          "width_32_ms": 45.35881616175175,
+          "direct_packets": 1.0,
+          "proposed_direct": 31.0,
+          "accepted_direct": 18.0
+        },
+        "3": {
+          "ms": 787.7742811106145,
+          "calls": 25.0,
+          "verified": 368.0,
+          "width_8_calls": 24.0,
+          "width_8_ms": 735.8083412982523,
+          "skipped_chains": 0.0,
+          "skipped_rows": 0.0,
+          "direct_packets": 12.0,
+          "proposed_direct": 132.0,
+          "accepted_direct": 85.0,
+          "emitted": 354.0,
+          "width_32_calls": 1.0,
+          "width_32_ms": 51.965939812362194
+        },
+        "4": {
+          "ms": 7574.03476536274,
+          "calls": 218.0,
+          "verified": 4214.0,
+          "width_8_calls": 204.0,
+          "width_8_ms": 6714.080974925309,
+          "skipped_chains": 0.0,
+          "skipped_rows": 0.0,
+          "emitted": 4117.0,
+          "direct_packets": 105.0,
+          "proposed_direct": 1431.0,
+          "accepted_direct": 998.0,
+          "width_32_calls": 14.0,
+          "width_32_ms": 859.9537904374301
+        }
+      },
+      "outputs": {
+        "all": {
+          "requests": 16,
+          "emitted": 4800,
+          "ttft_ms": 2105.245952086989,
+          "first_decode_gap_ms": 131.3898192020133,
+          "tpot_ms": 16.55950595392693,
+          "prefill_component_tpot_ms": 9.115329995964744
+        },
+        "over_8": {
+          "requests": 16,
+          "emitted": 4800,
+          "ttft_ms": 2105.245952086989,
+          "first_decode_gap_ms": 131.3898192020133,
+          "tpot_ms": 16.55950595392693,
+          "prefill_component_tpot_ms": 9.115329995964744
+        }
+      }
+    }
+  },
+  {
+    "case": "S2",
+    "data_sha256": "a71be3b71fbf86ee356d2fc8d4d6aadb6f1e4118371630472d252410b59c0f49",
+    "plan": {
+      "chunk": 20480,
+      "window": 10240,
+      "first": 4096,
+      "parallel": 1,
+      "fused_qk": 0,
+      "stride": 6912,
+      "wave": 1,
+      "three_min": 0,
+      "burst": 0
+    },
+    "path": "base",
+    "mtp": 31,
+    "draft_steps": 7,
+    "draft_window": 4096,
+    "requests": 16,
+    "matching_first": 16,
+    "score_pct": null,
+    "alerts": 0,
+    "capped": 16,
+    "summary": {
+      "synchronized_wall_ms": 29511.405173223466,
+      "first_decode_swaps": 0,
+      "prefill": {
+        "calls": 16.0,
+        "ms": 19513.188523240387,
+        "tokens": 327680.0,
+        "while_decoding_ms": 14690.560643561184
+      },
+      "decode_by_batch": {
+        "1": {
+          "ms": 742.885930929333,
+          "calls": 27.0,
+          "verified": 144.0,
+          "width_8_calls": 25.0,
+          "width_8_ms": 676.878840662539,
+          "skipped_chains": 3.0,
+          "skipped_rows": 3.0,
+          "emitted": 129.0,
+          "width_32_calls": 2.0,
+          "width_32_ms": 66.00709026679397,
+          "direct_packets": 2.0,
+          "proposed_direct": 62.0,
+          "accepted_direct": 62.0
+        },
+        "2": {
+          "ms": 824.1247502155602,
+          "calls": 28.0,
+          "verified": 185.0,
+          "width_8_calls": 27.0,
+          "width_8_ms": 778.3427382819355,
+          "skipped_chains": 0.0,
+          "skipped_rows": 0.0,
+          "emitted": 184.0,
+          "width_32_calls": 1.0,
+          "width_32_ms": 45.782011933624744,
+          "direct_packets": 1.0,
+          "proposed_direct": 31.0,
+          "accepted_direct": 18.0
+        },
+        "3": {
+          "ms": 790.9749164246023,
+          "calls": 25.0,
+          "verified": 368.0,
+          "width_8_calls": 24.0,
+          "width_8_ms": 738.910274580121,
+          "skipped_chains": 0.0,
+          "skipped_rows": 0.0,
+          "direct_packets": 12.0,
+          "proposed_direct": 132.0,
+          "accepted_direct": 85.0,
+          "emitted": 354.0,
+          "width_32_calls": 1.0,
+          "width_32_ms": 52.06464184448123
+        },
+        "4": {
+          "ms": 7585.407317150384,
+          "calls": 218.0,
+          "verified": 4214.0,
+          "width_8_calls": 204.0,
+          "width_8_ms": 6725.665720179677,
+          "skipped_chains": 0.0,
+          "skipped_rows": 0.0,
+          "emitted": 4117.0,
+          "direct_packets": 105.0,
+          "proposed_direct": 1431.0,
+          "accepted_direct": 998.0,
+          "width_32_calls": 14.0,
+          "width_32_ms": 859.7415969707072
+        }
+      },
+      "outputs": {
+        "all": {
+          "requests": 16,
+          "emitted": 4800,
+          "ttft_ms": 2125.117477000458,
+          "first_decode_gap_ms": 133.26544896699488,
+          "tpot_ms": 16.666000451383347,
+          "prefill_component_tpot_ms": 9.212308095878669
+        },
+        "over_8": {
+          "requests": 16,
+          "emitted": 4800,
+          "ttft_ms": 2125.117477000458,
+          "first_decode_gap_ms": 133.26544896699488,
+          "tpot_ms": 16.666000451383347,
+          "prefill_component_tpot_ms": 9.212308095878669
+        }
+      }
+    }
+  }
+]

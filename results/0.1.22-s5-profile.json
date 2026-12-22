@@ -1,0 +1,206 @@
+{
+  "source": "0.1.21 S5 single initial request. Diagnostic, not HTTP. Timing and device trace are separate passes.",
+  "kernel_summary": {
+    "note": "Each file is separate. Percentages use summed task duration, including overlapping streams. HCCL includes COMMUNICATION, hcom and hccl rows. These shares do not measure exposed communication latency or wall-clock speedup. Timeline values partition the observed span using task intervals. Fused P2P belongs to other. Gaps cover intervals without exported tasks, including possible profiler overhead.",
+    "reports": [
+      {
+        "case": "S5",
+        "phase": "decode",
+        "count": 1391,
+        "skipped_rows": 0,
+        "total_ms": 25.01764,
+        "hccl_ms": 0.20646,
+        "hccl_pct": 0.825,
+        "timeline": {
+          "gap_ms": 3.1753,
+          "other_only_ms": 24.81118,
+          "comm_only_ms": 0.20646,
+          "overlap_ms": 0.0
+        },
+        "top10": [
+          {
+            "type": "XllmW8a8QuantMatmul",
+            "count": 165,
+            "total_ms": 5.37598,
+            "pct": 21.489
+          },
+          {
+            "type": "aclnnFusedInferAttentionScoreV3_FusedInferAttentionScore_FusedInferAttentionScore",
+            "count": 23,
+            "total_ms": 4.59466,
+            "pct": 18.366
+          },
+          {
+            "type": "_Z12gate18_mixedPhS_S_S_S_S_ji",
+            "count": 71,
+            "total_ms": 4.46984,
+            "pct": 17.867
+          },
+          {
+            "type": "aclnnMatmul_MatMulCommon_MatMulV2",
+            "count": 96,
+            "total_ms": 2.21246,
+            "pct": 8.844
+          },
+          {
+            "type": "aclnnMatmulWeightNz_MatMulCommon_MatMulV2",
+            "count": 8,
+            "total_ms": 1.47452,
+            "pct": 5.894
+          },
+          {
+            "type": "MegaGdnMtpDecode",
+            "count": 48,
+            "total_ms": 1.472,
+            "pct": 5.884
+          },
+          {
+            "type": "aclnnQuantMatmulWeightNz_QuantBatchMatmulV3_QuantBatchMatmulV3",
+            "count": 8,
+            "total_ms": 1.23292,
+            "pct": 4.928
+          },
+          {
+            "type": "_Z11p2p20_shardPhS_S_S_S_S_S_S_S_S_S_S_jjfjj",
+            "count": 80,
+            "total_ms": 1.00148,
+            "pct": 4.003
+          },
+          {
+            "type": "aclnnDynamicQuantV2_DynamicQuant_DynamicQuant",
+            "count": 164,
+            "total_ms": 0.61904,
+            "pct": 2.474
+          },
+          {
+            "type": "_Z11p2p19_shardPhS_S_S_S_S_S_S_S_S_jjfj",
+            "count": 48,
+            "total_ms": 0.49584,
+            "pct": 1.982
+          }
+        ]
+      },
+      {
+        "case": "S5",
+        "phase": "prefill",
+        "count": 5431,
+        "skipped_rows": 0,
+        "total_ms": 3007.04548,
+        "hccl_ms": 1499.2958,
+        "hccl_pct": 49.859,
+        "timeline": {
+          "gap_ms": 54.16066,
+          "other_only_ms": 253.51028,
+          "comm_only_ms": 194.6212,
+          "overlap_ms": 922.87936
+        },
+        "top10": [
+          {
+            "type": "hcom_reduceScatter",
+            "count": 384,
+            "total_ms": 944.44992,
+            "pct": 31.408
+          },
+          {
+            "type": "hcom_allGather",
+            "count": 914,
+            "total_ms": 553.766,
+            "pct": 18.416
+          },
+          {
+            "type": "_Z12gate16_mixedPhS_S_S_S_S_ji",
+            "count": 192,
+            "total_ms": 278.65858,
+            "pct": 9.267
+          },
+          {
+            "type": "XllmGammaAddRmsNormQuant",
+            "count": 381,
+            "total_ms": 262.22918,
+            "pct": 8.72
+          },
+          {
+            "type": "MegaGdnPrefillOp",
+            "count": 144,
+            "total_ms": 226.07742,
+            "pct": 7.518
+          },
+          {
+            "type": "XllmW8a8QuantMatmul",
+            "count": 309,
+            "total_ms": 197.28416,
+            "pct": 6.561
+          },
+          {
+            "type": "aclnnFusedInferAttentionScoreV3_FusedInferAttentionScore_FusedInferAttentionScore",
+            "count": 55,
+            "total_ms": 180.31212,
+            "pct": 5.996
+          },
+          {
+            "type": "_Z11qkv17_mixedPhS_S_S_S_S_S_j",
+            "count": 144,
+            "total_ms": 106.0507,
+            "pct": 3.527
+          },
+          {
+            "type": "aclnnMatmul_MatMulV3Common_MatMulV3",
+            "count": 144,
+            "total_ms": 100.2367,
+            "pct": 3.333
+          },
+          {
+            "type": "aclnnMatmul_MatMulCommon_MatMulV2",
+            "count": 144,
+            "total_ms": 65.88924,
+            "pct": 2.191
+          }
+        ]
+      }
+    ]
+  },
+  "profile_first_request": {
+    "prefill": {
+      "calls": 1,
+      "dispatch_ms": 1782.6097412109375,
+      "target_ms": 1709.756591796875,
+      "draft_ms": 60.2076416015625,
+      "mtp_ms": 60.2076416015625,
+      "lookup_ms": 0,
+      "verify_ms": 0,
+      "prompt_tokens": 20480
+    },
+    "decode": {
+      "calls": 29,
+      "dispatch_ms": 1182.2918853759766,
+      "target_ms": 714.5627365112305,
+      "draft_ms": 121.95337972912239,
+      "mtp_ms": 114.11849975585938,
+      "lookup_ms": 1.175339990586508,
+      "verify_ms": 13.988799899816513,
+      "first_dispatch_ms": 28.78580093383789,
+      "mean_dispatch_ms": 40.768685702619884,
+      "mean_verified_tokens_per_row": 11,
+      "accepted_drafts": 290,
+      "proposed_drafts": 395,
+      "width_calls": {
+        "8": 21,
+        "32": 8
+      },
+      "padded_drafts": 0,
+      "computed_mtp": 147,
+      "direct_packets": 8,
+      "proposed_direct": 248,
+      "accepted_direct": 238,
+      "skipped_chains": 9,
+      "skipped_rows": 9,
+      "refresh_ms": 3.54339998960495,
+      "direct_ms": 3.116139993071556,
+      "proposed_mtp": 147,
+      "accepted_mtp": 52,
+      "proposed_lookup": 248,
+      "accepted_lookup": 238,
+      "accepted_fraction": 0.7341772151898734
+    }
+  }
+}
