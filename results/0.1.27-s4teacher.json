@@ -1,0 +1,47 @@
+{
+  "measured_code": "bd53f47",
+  "scope": "Independent S4 arrival replay using tests.s4pack_ab --ordered --modes control joined --audit-last. Includes target prefill QK and PACK30. Control is the original replay policy. Run matches refer to control, teacher matches to the joined run. No HTTP timing or CLI CPU binding.",
+  "last_mode": "joined",
+  "teacher": {
+    "requests": 24,
+    "waves": 4,
+    "prefill_calls": 16,
+    "single_steps": 1596,
+    "positions": 2599,
+    "matching_requests": 24,
+    "first_token_mismatches": 0,
+    "mismatches": 0
+  },
+  "runs": [
+    {
+      "mode": "control",
+      "requests": 24,
+      "matching_requests": 24,
+      "quality_pct": 55.02050991684651,
+      "output_tokens": 2607,
+      "prefill_calls": 15,
+      "decode_calls": 164,
+      "wall_s": 18.950366966892034,
+      "tok_s": 137.56989532470055,
+      "ttft_ms": 2485.399703747438,
+      "p95_ttft_ms": 6123.213363811374,
+      "tpot_ms": 40.78420753016897,
+      "p95_tpot_ms": 92.13009085654029
+    },
+    {
+      "mode": "joined",
+      "requests": 24,
+      "matching_requests": 16,
+      "quality_pct": 63.12304272074824,
+      "output_tokens": 2599,
+      "prefill_calls": 16,
+      "decode_calls": 166,
+      "wall_s": 18.719643853139132,
+      "tok_s": 138.83811147209238,
+      "ttft_ms": 2220.545827799166,
+      "p95_ttft_ms": 5584.153110161424,
+      "tpot_ms": 39.04426233372467,
+      "p95_tpot_ms": 105.93863710870637
+    }
+  ]
+}

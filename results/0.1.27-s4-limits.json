@@ -1,0 +1,68 @@
+{
+  "scope": "Same S4 inputs, grouped by request output limit before generation, HTTP 0.1.26 and 0.1.27",
+  "groups": {
+    "limit512": {
+      "version26": {
+        "requests": 4,
+        "output_tokens": 2048,
+        "mean_ttft_ms": 3251.957014668733,
+        "mean_after_first_ms": 10247.928863856941,
+        "mean_to_last_ms": 13499.885878525674,
+        "weighted_ms_per_token": 20.05465531087464
+      },
+      "version27": {
+        "requests": 4,
+        "output_tokens": 2048,
+        "mean_ttft_ms": 3237.840042915195,
+        "mean_after_first_ms": 10118.7870077556,
+        "mean_to_last_ms": 13356.627050670795,
+        "weighted_ms_per_token": 19.801931522026614
+      },
+      "ttft_reduced": 4,
+      "last_reduced": 4,
+      "equal_scores": 4
+    },
+    "others": {
+      "version26": {
+        "requests": 20,
+        "output_tokens": 551,
+        "mean_ttft_ms": 2195.934037864208,
+        "mean_after_first_ms": 1789.1587970545515,
+        "mean_to_last_ms": 3985.0928349187598,
+        "weighted_ms_per_token": 67.38827860845768
+      },
+      "version27": {
+        "requests": 20,
+        "output_tokens": 551,
+        "mean_ttft_ms": 2184.872392937541,
+        "mean_after_first_ms": 1764.0725363744423,
+        "mean_to_last_ms": 3948.9449293119833,
+        "weighted_ms_per_token": 66.44341003293567
+      },
+      "ttft_reduced": 17,
+      "last_reduced": 19,
+      "equal_scores": 20
+    },
+    "all": {
+      "version26": {
+        "requests": 24,
+        "output_tokens": 2599,
+        "mean_ttft_ms": 2371.937867331629,
+        "mean_after_first_ms": 3198.9538081882833,
+        "mean_to_last_ms": 5570.8916755199125,
+        "weighted_ms_per_token": 29.815491804473318
+      },
+      "version27": {
+        "requests": 24,
+        "output_tokens": 2599,
+        "mean_ttft_ms": 2360.36700126715,
+        "mean_after_first_ms": 3156.524948271302,
+        "mean_to_last_ms": 5516.891949538452,
+        "weighted_ms_per_token": 29.4200383528199
+      },
+      "ttft_reduced": 21,
+      "last_reduced": 23,
+      "equal_scores": 24
+    }
+  }
+}
