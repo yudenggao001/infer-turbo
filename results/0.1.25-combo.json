@@ -1,0 +1,136 @@
+{
+  "scope": "Synchronized TP4 continuous replay without HTTP. All modes audited before timing. Fresh runner and graphs per mode.",
+  "source": "fc96f0e",
+  "cases": {
+    "S2": [
+      {
+        "case": "S2",
+        "data_sha256": "a71be3b71fbf86ee356d2fc8d4d6aadb6f1e4118371630472d252410b59c0f49",
+        "mode": "base",
+        "requests": 8,
+        "verification_positions": 4128,
+        "packets": 112,
+        "all_ranks_bitwise": true,
+        "timings": [
+          {
+            "total_ms": 13110.02543522045,
+            "prefill_ms": 9312.30521434918,
+            "decode_ms": 3778.051490429789,
+            "decodes": 112,
+            "output_tokens": 2400,
+            "output_tok_s": 183.0660063825912,
+            "mean_ttft_ms": 2050.162218278274,
+            "mean_tpot_ms": 14.898345559052064
+          }
+        ]
+      },
+      {
+        "case": "S2",
+        "data_sha256": "a71be3b71fbf86ee356d2fc8d4d6aadb6f1e4118371630472d252410b59c0f49",
+        "mode": "all",
+        "requests": 8,
+        "verification_positions": 4128,
+        "packets": 112,
+        "all_ranks_bitwise": true,
+        "timings": [
+          {
+            "total_ms": 13028.01026077941,
+            "prefill_ms": 9205.409556627274,
+            "decode_ms": 3803.431178908795,
+            "decodes": 112,
+            "output_tokens": 2400,
+            "output_tok_s": 184.21846098979188,
+            "mean_ttft_ms": 2025.5503845983185,
+            "mean_tpot_ms": 14.840418952174584
+          }
+        ]
+      },
+      {
+        "case": "S2",
+        "data_sha256": "a71be3b71fbf86ee356d2fc8d4d6aadb6f1e4118371630472d252410b59c0f49",
+        "mode": "base",
+        "requests": 8,
+        "verification_positions": 4128,
+        "packets": 112,
+        "all_ranks_bitwise": true,
+        "timings": [
+          {
+            "total_ms": 13223.691490013152,
+            "prefill_ms": 9387.592411134392,
+            "decode_ms": 3816.7537599802017,
+            "decodes": 112,
+            "output_tokens": 2400,
+            "output_tok_s": 181.4924374039229,
+            "mean_ttft_ms": 2061.1292149405926,
+            "mean_tpot_ms": 15.049265018768645
+          }
+        ]
+      }
+    ],
+    "S4": [
+      {
+        "case": "S4",
+        "data_sha256": "7b38044a821e384587d07899e212ecfb27864a7c657375f42d74da42706bf162",
+        "mode": "base",
+        "requests": 24,
+        "verification_positions": 5384,
+        "packets": 168,
+        "all_ranks_bitwise": true,
+        "timings": [
+          {
+            "total_ms": 18992.23465891555,
+            "prefill_ms": 13711.34024206549,
+            "decode_ms": 5248.777922708541,
+            "decodes": 168,
+            "output_tokens": 2607,
+            "output_tok_s": 137.26662748325893,
+            "mean_ttft_ms": 2401.8593409758373,
+            "mean_tpot_ms": 41.54189786597902
+          }
+        ]
+      },
+      {
+        "case": "S4",
+        "data_sha256": "7b38044a821e384587d07899e212ecfb27864a7c657375f42d74da42706bf162",
+        "mode": "ab",
+        "requests": 24,
+        "verification_positions": 5384,
+        "packets": 168,
+        "all_ranks_bitwise": true,
+        "timings": [
+          {
+            "total_ms": 18974.067270755768,
+            "prefill_ms": 13708.642945159227,
+            "decode_ms": 5234.027532394975,
+            "decodes": 168,
+            "output_tokens": 2607,
+            "output_tok_s": 137.3980582443755,
+            "mean_ttft_ms": 2404.3542239038893,
+            "mean_tpot_ms": 41.4690277992238
+          }
+        ]
+      },
+      {
+        "case": "S4",
+        "data_sha256": "7b38044a821e384587d07899e212ecfb27864a7c657375f42d74da42706bf162",
+        "mode": "base",
+        "requests": 24,
+        "verification_positions": 5384,
+        "packets": 168,
+        "all_ranks_bitwise": true,
+        "timings": [
+          {
+            "total_ms": 19006.287737749517,
+            "prefill_ms": 13716.991223860532,
+            "decode_ms": 5258.9685609564185,
+            "decodes": 168,
+            "output_tokens": 2607,
+            "output_tok_s": 137.1651337689728,
+            "mean_ttft_ms": 2405.3640036145225,
+            "mean_tpot_ms": 41.61528148885365
+          }
+        ]
+      }
+    ]
+  }
+}
