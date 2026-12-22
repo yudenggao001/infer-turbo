@@ -1,6 +1,7 @@
 """Tensor-parallel text decoder and one-layer Qwen multi-token proposer."""
 
 import os
+from copy import copy
 
 import torch
 import torch.distributed as dist
@@ -170,10 +171,18 @@ class Model:
             self.norm = RMS(w, "norm")
         head = "embed_tokens" if getattr(c, "tie_word_embeddings", False) else "lm_head"
         self.head = w.project((head, 0))
-        self.draft_head = self.head.proposal_head(nz=nz) if mtp_steps else None
+        self.draft_head = None
+        if mtp_steps:
+            self.draft_vocab = int(os.getenv("QWEN_MTP_VOCAB", "0")) or c.vocab_size
+            self.draft_head = (
+                self.head.proposal_head(nz=nz)
+                if self.draft_vocab == c.vocab_size
+                else w.proposal_prefix(head, self.draft_vocab)
+            )
         self.draft = draft
         self.graphs = {}
         self.mtp_kv = None
+        self.mtp_tail = os.getenv("QWEN_MTP_TAIL", "0") == "1" and bool(mtp_steps)
         if mtp_steps:
             self.h_norm = RMS(w, "mtp.pre_fc_norm_hidden")
             self.e_norm = RMS(w, "mtp.pre_fc_norm_embedding")
@@ -182,6 +191,8 @@ class Model:
             self.mtp_norm = RMS(w, "mtp.norm")
             if mtp_prefill_kv is None:
                 mtp_prefill_kv = os.getenv("QWEN_MTP_PREFILL_KV", "0") == "1"
+            if self.mtp_tail and not mtp_prefill_kv:
+                raise ValueError("QWEN_MTP_TAIL requires QWEN_MTP_PREFILL_KV=1")
             if mtp_prefill_kv:
                 # Repack once. Slicing the packed QKV matrix would break NZ layout.
                 p = "mtp.layers.0.self_attn."
@@ -194,6 +205,9 @@ class Model:
             from .p2p import prepare
 
             self.p2p = prepare(self)
+        self.mtp_p2p = bool(mtp_steps) and os.getenv("QWEN_MTP_P2P") == "1"
+        if self.mtp_p2p and self.p2p is None:
+            raise ValueError("QWEN_MTP_P2P requires QWEN_P2P_DECODE=1")
 
     def forward(self, b):
         x = F.embedding(b.ids, self.embed)
@@ -237,12 +251,30 @@ class Model:
         dist.all_gather_into_tensor(full, pair)
         scores, tokens = full.view(self.tp, -1, 2).unbind(-1)
         ranks = scores.argmax(0, keepdim=True)
-        winner = tokens.gather(0, ranks).long() + ranks * (self.cfg.vocab_size // self.tp)
+        vocab = self.draft_vocab if proposal else self.cfg.vocab_size
+        winner = tokens.gather(0, ranks).long() + ranks * (vocab // self.tp)
         return winner.reshape(ids.shape)
 
-    def predict_step(self, h, b, last, *, kv_prefill=False):
+    def predict_step(self, h, b, last, *, kv_prefill=False, tail_counts=None):
         x = self.fc(torch.cat((self.e_norm(F.embedding(b.ids, self.embed)), self.h_norm(h)), -1))
-        if kv_prefill:
+        if tail_counts is not None:
+            # Only the last accepted query launches the full MTP layer. Earlier
+            # shifted inputs are visible exclusively through their keys/values.
+            # Speculative writes beyond the end are masked and overwritten.
+            kv = self.mtp_kv(self.predictor.pre(x))
+            self.predictor.attn.write_kv(*kv.chunk(2, -1), b)
+            b = copy(b)
+            batch, width = b.ids.shape
+            index = last[:, None]
+            b.ids = b.ids.gather(1, index)
+            b.starts = [s + n - 1 for s, n in zip(b.starts, tail_counts, strict=True)]
+            b.lengths = [s + 1 for s in b.starts]
+            b.cumulative = list(range(1, batch + 1))
+            b.offsets = b.offsets.view(batch, width).gather(1, index).flatten()
+            b.cos = b.cos.gather(1, index[:, :, None, None].expand(-1, 1, 1, b.cos.size(-1)))
+            b.sin = b.sin.gather(1, index[:, :, None, None].expand(-1, 1, 1, b.sin.size(-1)))
+            x = x.gather(1, index[:, :, None].expand(-1, 1, x.size(-1)))
+        elif kv_prefill:
             # A single-layer MTP reads earlier tokens only through its KV cache.
             # Preserve the full FC shape and exactly the same shifted embeddings.
             n = b.ids.size(1) - int(last is not None)
@@ -255,6 +287,11 @@ class Model:
             if n:
                 b = Batch(self.layout, b.ids[:, -1:], b.rows, [end - 1 for end in b.lengths])
                 x = x[:, -1:].contiguous()
+        if self.mtp_p2p and last is not None and b.ids.size(1) <= self.draft + 1:
+            # The ring is sized for decode only. A long prefill without the
+            # KV-only fast path keeps its regular HCCL reductions.
+            y = self.p2p.predict(self, x, b, last)
+            return y, self.top1(y, proposal=True)
         y = self.predictor(x, b)
         if last is None:
             return None, None
@@ -292,18 +329,30 @@ class Model:
         prime_only=False,
         prefill=False,
         packed_history=None,
+        verified_batch=None,
     ):
         if packed_history is not None:
             self._prime_packed_history(*packed_history)
         # Overwrite speculative KV from the previous step with verified target features.
         # A row accepting m tokens reads position m-1. Later draft columns are invisible.
-        b = Batch(self.layout, shifted, rows, starts)
+        if verified_batch is None:
+            b = Batch(self.layout, shifted, rows, starts)
+        else:
+            # The first MTP launch revisits exactly the target's positions.
+            # Reuse its RoPE, block table and offsets without changing the
+            # target graph inputs. The predictor contains no GDN layers.
+            b = copy(verified_batch)
+            b.ids = shifted
+            b.accepted = None
         last = None if prime_only else torch.tensor(counts, device=self.device) - 1
         graph = self.graphs.get(("draft", *shifted.shape))
         kv_prefill = prefill and self.mtp_kv is not None
         if graph is not None and not prime_only and not kv_prefill:
             return graph.replay(b, hidden, last, counts)
-        h, ids = self.predict_step(hidden, b, last, kv_prefill=kv_prefill)
+        tail = self.mtp_tail and not prefill and shifted.size(1) > 1 and not prime_only
+        h, ids = self.predict_step(
+            hidden, b, last, kv_prefill=kv_prefill, tail_counts=counts if tail else None
+        )
         if prime_only:
             return None
         draft = [ids]
@@ -429,7 +478,11 @@ class Runner:
                 counts = [min(n, self.lookup.lengths[row] + 1) for n, row in zip(counts, rows)]
             # Refresh KV for the entire verified prefix, even when the
             # previous suffix lookup accepted more tokens than mtp_steps.
-            drafts = m.propose(hidden, predicted, rows, starts, counts) if m.mtp_steps else None
+            drafts = (
+                m.propose(hidden, predicted, rows, starts, counts, verified_batch=b)
+                if m.mtp_steps
+                else None
+            )
             if self.lookup:
                 pending = self._lookup_packet(rows, output, counts, drafts)
             else:

@@ -60,6 +60,9 @@ curl -N http://127.0.0.1:8000/v1/completions \
 - 性能实验的环境变量和精度数据见[版本记录](ITERATIONS.md)。0.1.3 组合为 `QWEN_MTP_INT8=1 QWEN_MTP_PREFILL_KV=1 QWEN_PACKED_PREFILL=1 QWEN_OVERLAP_MIN_TOKENS=4096`。0.1.4 在此基础上增加 `QWEN_P2P_DECODE=1`，依赖含 ACLSHMEM 和融合归约算子的 infer_ops。以上选项均默认关闭。所有 rank 应设置相同值。
 - 0.1.5 在 0.1.4 上试测 `QWEN_DECODE_BURST=2`。0.1.6 保持 0.1.4 的调度并增加 `QWEN_W8A8_PACKED=1`，0.1.7 再加 `QWEN_P2P_QUANT=1`。这些可选组合对不同负载的收益不同，详情见[HTTP 吞吐总览](ITERATIONS.md#http-吞吐总览)。
 - 如需在本请求已有的长重复片段上试验混合草稿，可在 0.1.6 的设置上增加 `QWEN_MTP_STEPS=2`，将服务参数改为 `--mtp 15 --kv-tokens 147456`。前两位使用 MTP，后续由本请求的后缀匹配提出，所有位置都需目标模型验证。适用性依赖输入及输出的重复程度。
+- `QWEN_LOOKUP_WINDOW=96` 先匹配一次完整的 96 token 后缀。找不到时仍从 16 到 1 依次查找。这个开关只影响本请求的候选。910B4 当前推荐验证包不超过 16 个位置，即 `--mtp` 不超过 15。更宽的包在 0.1.9 的长输入检查中出现差异。
+- `QWEN_MTP_TAIL=1` 依赖 `QWEN_MTP_PREFILL_KV=1`。解码时为整个验证包更新草稿 KV，仅用每路最后一个有效查询启动完整预测层。`QWEN_MTP_P2P=1` 依赖 `QWEN_P2P_DECODE=1`，将草稿的两次 TP 归约也放到共享内存通信路径。
+- `QWEN_MTP_VOCAB=N` 仅将草稿词表限制为全局 ID 区间 `[0,N)`。正数需能被 TP 整除且不超过词表大小，默认 0 使用完整词表。目标模型仍检查全部词表，高 ID 占比较大时草稿接受率可能下降。
 - 无融合算子时去掉 `--graph-batches`，使用 `--gdn torch` 验证功能。CPU 小模型可以直接用 `python -m qwen_engine generate --device cpu --model "$MODEL"`。缺少 MTP 权重时去掉 `--mtp 5`。
 - 回放仅适用于显式使用 infer_ops 的 Qwen3.x 稠密模型。未捕获的 batch 走即时执行。Qwen4 请去掉 `--mtp`、`--kv-tokens` 和 `--graph-batches`，根据显存选择并发和上下文。PLE 默认通过 CPU 映射权重查表，`QWEN_PLE_DEVICE=tp` 可将表按行切到各 rank，需提前核算容量。
 - 关闭页池时为每个槽位分配完整上限，增加并发和上下文会线性提高显存占用。默认 SSM 状态为 FP32，实测 3.6 命令使用 BF16 对齐存档。TP 需整除查询头、GDN 头、词表和前馈中间维度，KV 头不足时按组复制。

@@ -289,6 +289,21 @@ class Weights:
             packed=packed,
         )
 
+    def proposal_prefix(self, name, count):
+        """Shard a smaller candidate vocabulary separately from the target."""
+        if not 0 < count <= self.cfg.vocab_size or count % self.tp:
+            raise ValueError("QWEN_MTP_VOCAB must fit vocab_size and divide evenly across TP")
+        # Slicing each rank's existing projection would leave gaps in the IDs
+        # and could read a packed weight as a dense tensor. Slice on the host.
+        weight, scale = self.matrix(name)
+        rows = self.part(weight[:count]).contiguous()
+        if scale is not None:
+            scale = self.part(scale[:count]).to(
+                self.device, torch.bfloat16 if self.device.type == "npu" else torch.float32
+            )
+        local = rows.to(self.device, torch.int8 if scale is not None else self.dtype)
+        return Projection(local, scale, self.nz).proposal_head(nz=self.nz)
+
     def experts(self, p):
         c = self.cfg
         mid = c.moe_intermediate_size

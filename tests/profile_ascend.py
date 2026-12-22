@@ -241,9 +241,13 @@ def run(args, device):
             for k in (
                 "HCCL_DETERMINISTIC",
                 "QWEN_LOOKUP",
+                "QWEN_LOOKUP_WINDOW",
                 "QWEN_MTP_STEPS",
+                "QWEN_MTP_TAIL",
                 "QWEN_DECODE_BURST",
                 "QWEN_MTP_INT8",
+                "QWEN_MTP_VOCAB",
+                "QWEN_MTP_P2P",
                 "QWEN_MTP_PREFILL_KV",
                 "QWEN_PACKED_PREFILL",
                 "QWEN_GDN_FULL",

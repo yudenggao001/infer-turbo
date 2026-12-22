@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "qwen-infer"
-version = "0.1.9"
+version = "0.1.10"
 description = "Standalone Qwen text inference for Ascend 910B4"
 requires-python = ">=3.10"
 dependencies = ["torch>=2.6", "safetensors>=0.5", "tokenizers>=0.21"]

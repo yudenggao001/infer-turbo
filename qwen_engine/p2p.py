@@ -162,6 +162,18 @@ class DecodeRings:
                 "or verification width check"
             )
 
+    def predict(self, model, x, batch, last):
+        """Refresh all MTP keys and values but run the FFN only at the accepted end."""
+        layer = model.predictor
+        delta = layer.attn(layer.pre(x), batch)
+        h, residual = self.reduce(delta, x, layer.post)
+        if x.size(1) > 1:
+            index = last[:, None, None].expand(-1, 1, x.size(-1))
+            h = h.gather(1, index)
+            residual = residual.gather(1, index)
+        y, _ = self.reduce(layer.mlp(h), residual, model.mtp_norm)
+        return y
+
     def forward(self, model, x, batch):
         # Carry the BF16 residual across layers. Each MLP reduction produces
         # the normalized input of the next attention, or the final RMS output.

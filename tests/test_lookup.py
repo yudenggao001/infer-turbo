@@ -10,6 +10,31 @@ from tests.ascend_parity import forced_top1, verify_path
 from tests.tiny import tiny
 
 
+def test_long_probe_and_fallback(monkeypatch):
+    shared = "abcdefghijklmnop"
+    anchor = "".join(map(chr, range(1000, 1080))) + shared
+    query = anchor + "1ab" + shared + "2cd" + anchor
+    assert continuation(query, 3) == list(map(ord, "2cd"))
+    assert continuation(query, 3, 96) == list(map(ord, "1ab"))
+    assert continuation(query, 3, 97) == list(map(ord, "2cd"))
+    assert continuation("ABC" * 35, 5, 96) == list(map(ord, "ABCAB"))
+    assert continuation("A", 3, 96) == []
+    monkeypatch.setenv("QWEN_LOOKUP_WINDOW", "16")
+    with pytest.raises(ValueError, match="QWEN_LOOKUP_WINDOW"):
+        Lookup(1, 5)
+    monkeypatch.setenv("QWEN_LOOKUP_WINDOW", "96")
+    lookup = Lookup(1, 5)
+    lookup.prefill([0], [0], [list(map(ord, query[:-3]))])
+    # The two leading MTP predictions are provisional, even on a long hit.
+    lead = list(map(ord, query[-2:]))
+    token = ord(query[-3])
+    assert lookup.propose([0], [[token]], [1], [lead]) == [[token, *lead, *map(ord, "1ab")]]
+    assert lookup.prefix == [query[:-2]]
+    lookup.prefill([0], [0], [[42]])
+    assert lookup.propose([0], [[15]], [1]) == [[15, 0, 0, 0, 0, 0]]
+    assert lookup.lengths == [0]
+
+
 def test_longest_then_recent():
     assert continuation("123", 16) == []
     assert continuation("AAAA", 16) == [ord("A")] * 16

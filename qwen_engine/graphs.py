@@ -20,6 +20,7 @@ class DecodeGraph:
         rows = list(range(batch))
         ids = torch.zeros(batch, width, device=model.device, dtype=torch.long)
         target = kind == "target"
+        self.tail = not target and model.mtp_tail and width > 1
         accepted = (
             torch.ones(batch, device=model.device, dtype=torch.int32)
             if target and model.draft
@@ -39,7 +40,9 @@ class DecodeGraph:
             def run():
                 # Capture the entire autoregressive draft chain. Each step's KV
                 # position is the verified prefix end plus the step number.
-                h, token = model.predict_step(self.hidden, self.b, self.last)
+                h, token = model.predict_step(
+                    self.hidden, self.b, self.last, tail_counts=[1] * batch if self.tail else None
+                )
                 drafts = [token]
                 for step in range(1, model.mtp_steps):
                     pos = self.positions + self.last + step
@@ -111,7 +114,7 @@ class DecodeGraph:
             for step, (handle, event, kwargs) in enumerate(self.tasks):
                 kwargs["actual_seq_lengths_kv"] = (
                     [s + n + step for s, n in zip(b.starts, counts)]
-                    if counts is not None and step
+                    if counts is not None and (step or self.tail)
                     else b.lengths
                 )
                 torch.npu.graph_task_update_begin(self.update, handle)
