@@ -1,0 +1,1515 @@
+{
+  "tp": 4,
+  "hidden_size": 5120,
+  "selection": [
+    {
+      "case": "mantissa",
+      "matched": 3,
+      "fewest_mismatches": [
+        [
+          "div.mul127.fp32.one",
+          [
+            0,
+            2
+          ]
+        ],
+        [
+          "div.mul127.fp32.raw",
+          [
+            0,
+            2
+          ]
+        ],
+        [
+          "div.mul127.fp32.safe",
+          [
+            0,
+            2
+          ]
+        ]
+      ],
+      "diff_columns": [
+        "int8",
+        "scale_fp32"
+      ]
+    },
+    {
+      "case": "exponents",
+      "matched": 3,
+      "fewest_mismatches": [],
+      "diff_columns": [
+        "int8",
+        "scale_fp32"
+      ]
+    },
+    {
+      "case": "random8",
+      "matched": 2,
+      "fewest_mismatches": [
+        [
+          "mul.mul127.fp32.one",
+          [
+            0,
+            1
+          ]
+        ]
+      ],
+      "diff_columns": [
+        "int8",
+        "scale_fp32"
+      ]
+    },
+    {
+      "case": "random16",
+      "matched": 2,
+      "fewest_mismatches": [],
+      "diff_columns": [
+        "int8",
+        "scale_fp32"
+      ]
+    },
+    {
+      "case": "random24",
+      "matched": 2,
+      "fewest_mismatches": [],
+      "diff_columns": [
+        "int8",
+        "scale_fp32"
+      ]
+    },
+    {
+      "case": "random32",
+      "matched": 2,
+      "fewest_mismatches": [],
+      "diff_columns": [
+        "int8",
+        "scale_fp32"
+      ]
+    },
+    {
+      "case": "random64",
+      "matched": 2,
+      "fewest_mismatches": [],
+      "diff_columns": [
+        "int8",
+        "scale_fp32"
+      ]
+    },
+    {
+      "case": "random96",
+      "matched": 2,
+      "fewest_mismatches": [],
+      "diff_columns": [
+        "int8",
+        "scale_fp32"
+      ]
+    },
+    {
+      "case": "random128",
+      "matched": 2,
+      "fewest_mismatches": [],
+      "diff_columns": [
+        "int8",
+        "scale_fp32"
+      ]
+    },
+    {
+      "case": "tiny",
+      "matched": 1,
+      "fewest_mismatches": [
+        [
+          "mul.mul127.fp32.safe",
+          [
+            1,
+            0
+          ]
+        ]
+      ],
+      "diff_columns": [
+        "int8",
+        "scale_fp32"
+      ]
+    },
+    {
+      "matched": [
+        "mul.mul127.fp32.raw"
+      ],
+      "torch": "2.10.0+cpu",
+      "torch_npu": "2.10.0.post7"
+    }
+  ],
+  "measurements": [
+    {
+      "rows": 8,
+      "graph": true,
+      "chain": 8,
+      "mode": "mul.mul127.fp32.raw",
+      "layout": "pure",
+      "gate18": false,
+      "diff_columns": [
+        "bf16",
+        "residual",
+        "codes",
+        "scale",
+        "rank_codes",
+        "rank_scale",
+        "gate18"
+      ],
+      "max_differences": {
+        "base": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "candidate": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "audit": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "samples_us": {
+        "base": [
+          14.798125267028809,
+          14.873625755310059,
+          14.656749725341797,
+          14.44112491607666,
+          14.666749954223633
+        ],
+        "candidate": [
+          10.385250091552734,
+          10.407374382019043,
+          10.246500015258789,
+          10.312999725341797,
+          10.38337516784668
+        ]
+      },
+      "median_us": {
+        "base": 14.666749954223633,
+        "candidate": 10.38337516784668
+      },
+      "quantized_calls": 8,
+      "saved_us_per_quant_call": 4.283374786376953,
+      "estimated_80_ms": 0.34266998291015627
+    },
+    {
+      "rows": 8,
+      "graph": true,
+      "chain": 8,
+      "mode": "mul.mul127.fp32.raw",
+      "layout": "mixed",
+      "gate18": false,
+      "diff_columns": [
+        "bf16",
+        "residual",
+        "codes",
+        "scale",
+        "rank_codes",
+        "rank_scale",
+        "gate18"
+      ],
+      "max_differences": {
+        "base": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "candidate": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "audit": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "samples_us": {
+        "base": [
+          13.46137523651123,
+          13.072999954223633,
+          13.929125785827637,
+          13.107250213623047,
+          13.121874809265137
+        ],
+        "candidate": [
+          10.506625175476074,
+          10.530749320983887,
+          10.416500091552734,
+          10.487750053405762,
+          10.305500030517578
+        ]
+      },
+      "median_us": {
+        "base": 13.121874809265137,
+        "candidate": 10.487750053405762
+      },
+      "quantized_calls": 5,
+      "saved_us_per_quant_call": 4.214599609375,
+      "estimated_80_ms": 0.33716796875
+    },
+    {
+      "rows": 16,
+      "graph": true,
+      "chain": 8,
+      "mode": "mul.mul127.fp32.raw",
+      "layout": "pure",
+      "gate18": false,
+      "diff_columns": [
+        "bf16",
+        "residual",
+        "codes",
+        "scale",
+        "rank_codes",
+        "rank_scale",
+        "gate18"
+      ],
+      "max_differences": {
+        "base": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "candidate": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "audit": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "samples_us": {
+        "base": [
+          16.92537498474121,
+          16.79075050354004,
+          16.763500213623047,
+          16.710874557495117,
+          16.563749313354492
+        ],
+        "candidate": [
+          11.963375091552734,
+          11.860249519348145,
+          11.95050048828125,
+          11.944125175476074,
+          11.854125022888184
+        ]
+      },
+      "median_us": {
+        "base": 16.763500213623047,
+        "candidate": 11.944125175476074
+      },
+      "quantized_calls": 8,
+      "saved_us_per_quant_call": 4.819375038146973,
+      "estimated_80_ms": 0.3855500030517578
+    },
+    {
+      "rows": 16,
+      "graph": true,
+      "chain": 8,
+      "mode": "mul.mul127.fp32.raw",
+      "layout": "mixed",
+      "gate18": false,
+      "diff_columns": [
+        "bf16",
+        "residual",
+        "codes",
+        "scale",
+        "rank_codes",
+        "rank_scale",
+        "gate18"
+      ],
+      "max_differences": {
+        "base": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "candidate": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "audit": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "samples_us": {
+        "base": [
+          15.413750648498535,
+          15.435999870300293,
+          15.472750663757324,
+          15.048125267028809,
+          15.339750289916992
+        ],
+        "candidate": [
+          11.874250411987305,
+          12.124124526977539,
+          11.842374801635742,
+          11.958999633789062,
+          11.82075023651123
+        ]
+      },
+      "median_us": {
+        "base": 15.413750648498535,
+        "candidate": 11.874250411987305
+      },
+      "quantized_calls": 5,
+      "saved_us_per_quant_call": 5.663200378417969,
+      "estimated_80_ms": 0.4530560302734375
+    },
+    {
+      "rows": 24,
+      "graph": true,
+      "chain": 8,
+      "mode": "mul.mul127.fp32.raw",
+      "layout": "pure",
+      "gate18": false,
+      "diff_columns": [
+        "bf16",
+        "residual",
+        "codes",
+        "scale",
+        "rank_codes",
+        "rank_scale",
+        "gate18"
+      ],
+      "max_differences": {
+        "base": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "candidate": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "audit": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "samples_us": {
+        "base": [
+          19.334625244140625,
+          19.301374435424805,
+          19.150249481201172,
+          19.41437530517578,
+          19.136249542236328
+        ],
+        "candidate": [
+          13.326375007629395,
+          13.181999206542969,
+          13.274749755859375,
+          13.13599967956543,
+          13.28849983215332
+        ]
+      },
+      "median_us": {
+        "base": 19.301374435424805,
+        "candidate": 13.274749755859375
+      },
+      "quantized_calls": 8,
+      "saved_us_per_quant_call": 6.02662467956543,
+      "estimated_80_ms": 0.48212997436523436
+    },
+    {
+      "rows": 24,
+      "graph": true,
+      "chain": 8,
+      "mode": "mul.mul127.fp32.raw",
+      "layout": "mixed",
+      "gate18": false,
+      "diff_columns": [
+        "bf16",
+        "residual",
+        "codes",
+        "scale",
+        "rank_codes",
+        "rank_scale",
+        "gate18"
+      ],
+      "max_differences": {
+        "base": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "candidate": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "audit": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "samples_us": {
+        "base": [
+          17.703874588012695,
+          17.49387550354004,
+          17.663000106811523,
+          17.158750534057617,
+          17.447999954223633
+        ],
+        "candidate": [
+          13.625125885009766,
+          13.775500297546387,
+          13.457250595092773,
+          13.518625259399414,
+          13.527125358581543
+        ]
+      },
+      "median_us": {
+        "base": 17.49387550354004,
+        "candidate": 13.527125358581543
+      },
+      "quantized_calls": 5,
+      "saved_us_per_quant_call": 6.346800231933594,
+      "estimated_80_ms": 0.5077440185546875
+    },
+    {
+      "rows": 32,
+      "graph": true,
+      "chain": 8,
+      "mode": "mul.mul127.fp32.raw",
+      "layout": "pure",
+      "gate18": false,
+      "diff_columns": [
+        "bf16",
+        "residual",
+        "codes",
+        "scale",
+        "rank_codes",
+        "rank_scale",
+        "gate18"
+      ],
+      "max_differences": {
+        "base": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "candidate": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "audit": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "samples_us": {
+        "base": [
+          22.409250259399414,
+          22.390249252319336,
+          22.448999404907227,
+          22.470375061035156,
+          22.31075096130371
+        ],
+        "candidate": [
+          15.331250190734863,
+          15.250250816345215,
+          15.266999244689941,
+          15.162500381469727,
+          15.30312442779541
+        ]
+      },
+      "median_us": {
+        "base": 22.409250259399414,
+        "candidate": 15.266999244689941
+      },
+      "quantized_calls": 8,
+      "saved_us_per_quant_call": 7.142251014709473,
+      "estimated_80_ms": 0.5713800811767578
+    },
+    {
+      "rows": 32,
+      "graph": true,
+      "chain": 8,
+      "mode": "mul.mul127.fp32.raw",
+      "layout": "mixed",
+      "gate18": false,
+      "diff_columns": [
+        "bf16",
+        "residual",
+        "codes",
+        "scale",
+        "rank_codes",
+        "rank_scale",
+        "gate18"
+      ],
+      "max_differences": {
+        "base": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "candidate": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "audit": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "samples_us": {
+        "base": [
+          20.484249114990234,
+          20.423873901367188,
+          20.47662353515625,
+          20.767623901367188,
+          20.44962501525879
+        ],
+        "candidate": [
+          16.15887451171875,
+          15.98175048828125,
+          16.106124877929688,
+          15.979875564575195,
+          15.841500282287598
+        ]
+      },
+      "median_us": {
+        "base": 20.47662353515625,
+        "candidate": 15.98175048828125
+      },
+      "quantized_calls": 5,
+      "saved_us_per_quant_call": 7.191796875,
+      "estimated_80_ms": 0.57534375
+    },
+    {
+      "rows": 64,
+      "graph": true,
+      "chain": 8,
+      "mode": "mul.mul127.fp32.raw",
+      "layout": "pure",
+      "gate18": false,
+      "diff_columns": [
+        "bf16",
+        "residual",
+        "codes",
+        "scale",
+        "rank_codes",
+        "rank_scale",
+        "gate18"
+      ],
+      "max_differences": {
+        "base": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "candidate": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "audit": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "samples_us": {
+        "base": [
+          40.12362289428711,
+          33.76712417602539,
+          33.6036262512207,
+          38.375,
+          33.73287582397461
+        ],
+        "candidate": [
+          22.895750045776367,
+          22.70887565612793,
+          22.802000045776367,
+          22.49537467956543,
+          22.6924991607666
+        ]
+      },
+      "median_us": {
+        "base": 33.76712417602539,
+        "candidate": 22.70887565612793
+      },
+      "quantized_calls": 8,
+      "saved_us_per_quant_call": 11.058248519897461,
+      "estimated_80_ms": 0.8846598815917969
+    },
+    {
+      "rows": 64,
+      "graph": true,
+      "chain": 8,
+      "mode": "mul.mul127.fp32.raw",
+      "layout": "mixed",
+      "gate18": false,
+      "diff_columns": [
+        "bf16",
+        "residual",
+        "codes",
+        "scale",
+        "rank_codes",
+        "rank_scale",
+        "gate18"
+      ],
+      "max_differences": {
+        "base": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "candidate": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "audit": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "samples_us": {
+        "base": [
+          32.29937744140625,
+          30.972251892089844,
+          31.33212661743164,
+          31.074501037597656,
+          31.385499954223633
+        ],
+        "candidate": [
+          24.333250045776367,
+          24.450374603271484,
+          24.208749771118164,
+          23.975250244140625,
+          24.32175064086914
+        ]
+      },
+      "median_us": {
+        "base": 31.33212661743164,
+        "candidate": 24.32175064086914
+      },
+      "quantized_calls": 5,
+      "saved_us_per_quant_call": 11.2166015625,
+      "estimated_80_ms": 0.897328125
+    },
+    {
+      "rows": 96,
+      "graph": true,
+      "chain": 8,
+      "mode": "mul.mul127.fp32.raw",
+      "layout": "pure",
+      "gate18": false,
+      "diff_columns": [
+        "bf16",
+        "residual",
+        "codes",
+        "scale",
+        "rank_codes",
+        "rank_scale",
+        "gate18"
+      ],
+      "max_differences": {
+        "base": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "candidate": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "audit": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "samples_us": {
+        "base": [
+          45.39362335205078,
+          45.16212463378906,
+          45.13612365722656,
+          45.011749267578125,
+          44.9005012512207
+        ],
+        "candidate": [
+          30.22537612915039,
+          30.192249298095703,
+          30.206501007080078,
+          30.787500381469727,
+          30.03849983215332
+        ]
+      },
+      "median_us": {
+        "base": 45.13612365722656,
+        "candidate": 30.206501007080078
+      },
+      "quantized_calls": 8,
+      "saved_us_per_quant_call": 14.929622650146484,
+      "estimated_80_ms": 1.1943698120117188
+    },
+    {
+      "rows": 96,
+      "graph": true,
+      "chain": 8,
+      "mode": "mul.mul127.fp32.raw",
+      "layout": "mixed",
+      "gate18": false,
+      "diff_columns": [
+        "bf16",
+        "residual",
+        "codes",
+        "scale",
+        "rank_codes",
+        "rank_scale",
+        "gate18"
+      ],
+      "max_differences": {
+        "base": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "candidate": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "audit": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "samples_us": {
+        "base": [
+          41.364376068115234,
+          41.58937454223633,
+          41.714874267578125,
+          41.689876556396484,
+          41.32600021362305
+        ],
+        "candidate": [
+          32.06500244140625,
+          32.092750549316406,
+          32.200374603271484,
+          32.063499450683594,
+          32.01625061035156
+        ]
+      },
+      "median_us": {
+        "base": 41.58937454223633,
+        "candidate": 32.06500244140625
+      },
+      "quantized_calls": 5,
+      "saved_us_per_quant_call": 15.238995361328126,
+      "estimated_80_ms": 1.21911962890625
+    },
+    {
+      "rows": 128,
+      "graph": true,
+      "chain": 8,
+      "mode": "mul.mul127.fp32.raw",
+      "layout": "pure",
+      "gate18": false,
+      "diff_columns": [
+        "bf16",
+        "residual",
+        "codes",
+        "scale",
+        "rank_codes",
+        "rank_scale",
+        "gate18"
+      ],
+      "max_differences": {
+        "base": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "candidate": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "audit": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "samples_us": {
+        "base": [
+          55.01325225830078,
+          54.44750213623047,
+          54.028499603271484,
+          53.97024917602539,
+          54.42625427246094
+        ],
+        "candidate": [
+          37.13387680053711,
+          37.09712600708008,
+          37.05999755859375,
+          37.13337326049805,
+          37.23062515258789
+        ]
+      },
+      "median_us": {
+        "base": 54.42625427246094,
+        "candidate": 37.13337326049805
+      },
+      "quantized_calls": 8,
+      "saved_us_per_quant_call": 17.29288101196289,
+      "estimated_80_ms": 1.3834304809570312
+    },
+    {
+      "rows": 128,
+      "graph": true,
+      "chain": 8,
+      "mode": "mul.mul127.fp32.raw",
+      "layout": "mixed",
+      "gate18": false,
+      "diff_columns": [
+        "bf16",
+        "residual",
+        "codes",
+        "scale",
+        "rank_codes",
+        "rank_scale",
+        "gate18"
+      ],
+      "max_differences": {
+        "base": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "candidate": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "audit": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "samples_us": {
+        "base": [
+          51.11724853515625,
+          51.076377868652344,
+          51.26649856567383,
+          50.79600143432617,
+          50.972496032714844
+        ],
+        "candidate": [
+          41.07350158691406,
+          40.76250076293945,
+          41.07112503051758,
+          40.607749938964844,
+          40.928123474121094
+        ]
+      },
+      "median_us": {
+        "base": 51.076377868652344,
+        "candidate": 40.928123474121094
+      },
+      "quantized_calls": 5,
+      "saved_us_per_quant_call": 16.23720703125,
+      "estimated_80_ms": 1.2989765625
+    },
+    {
+      "rows": 8,
+      "graph": true,
+      "chain": 8,
+      "mode": "mul.mul127.fp32.raw",
+      "layout": "mixed",
+      "gate18": true,
+      "diff_columns": [
+        "bf16",
+        "residual",
+        "codes",
+        "scale",
+        "rank_codes",
+        "rank_scale",
+        "gate18"
+      ],
+      "max_differences": {
+        "base": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "candidate": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "audit": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "samples_us": {
+        "base": [
+          15.564249038696289,
+          13.189249992370605,
+          13.238374710083008,
+          13.33275032043457,
+          13.259249687194824
+        ],
+        "candidate": [
+          10.237000465393066,
+          11.053375244140625,
+          10.71512508392334,
+          13.534625053405762,
+          10.826624870300293
+        ]
+      },
+      "median_us": {
+        "base": 13.259249687194824,
+        "candidate": 10.826624870300293
+      },
+      "quantized_calls": 5,
+      "saved_us_per_quant_call": 3.89219970703125,
+      "estimated_80_ms": 0.3113759765625
+    },
+    {
+      "rows": 16,
+      "graph": true,
+      "chain": 8,
+      "mode": "mul.mul127.fp32.raw",
+      "layout": "mixed",
+      "gate18": true,
+      "diff_columns": [
+        "bf16",
+        "residual",
+        "codes",
+        "scale",
+        "rank_codes",
+        "rank_scale",
+        "gate18"
+      ],
+      "max_differences": {
+        "base": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "candidate": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "audit": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "samples_us": {
+        "base": [
+          15.563249588012695,
+          15.353875160217285,
+          15.718375205993652,
+          15.286999702453613,
+          15.674500465393066
+        ],
+        "candidate": [
+          12.21037483215332,
+          12.323249816894531,
+          12.089625358581543,
+          12.447375297546387,
+          12.089499473571777
+        ]
+      },
+      "median_us": {
+        "base": 15.563249588012695,
+        "candidate": 12.21037483215332
+      },
+      "quantized_calls": 5,
+      "saved_us_per_quant_call": 5.364599609375,
+      "estimated_80_ms": 0.42916796875
+    },
+    {
+      "rows": 24,
+      "graph": true,
+      "chain": 8,
+      "mode": "mul.mul127.fp32.raw",
+      "layout": "mixed",
+      "gate18": true,
+      "diff_columns": [
+        "bf16",
+        "residual",
+        "codes",
+        "scale",
+        "rank_codes",
+        "rank_scale",
+        "gate18"
+      ],
+      "max_differences": {
+        "base": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "candidate": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "audit": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "samples_us": {
+        "base": [
+          17.520376205444336,
+          17.71187400817871,
+          17.52775001525879,
+          17.499250411987305,
+          17.49312400817871
+        ],
+        "candidate": [
+          13.782374382019043,
+          13.76200008392334,
+          13.808000564575195,
+          13.781001091003418,
+          13.728375434875488
+        ]
+      },
+      "median_us": {
+        "base": 17.520376205444336,
+        "candidate": 13.781001091003418
+      },
+      "quantized_calls": 5,
+      "saved_us_per_quant_call": 5.983000183105469,
+      "estimated_80_ms": 0.4786400146484375
+    },
+    {
+      "rows": 32,
+      "graph": true,
+      "chain": 8,
+      "mode": "mul.mul127.fp32.raw",
+      "layout": "mixed",
+      "gate18": true,
+      "diff_columns": [
+        "bf16",
+        "residual",
+        "codes",
+        "scale",
+        "rank_codes",
+        "rank_scale",
+        "gate18"
+      ],
+      "max_differences": {
+        "base": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "candidate": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "audit": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "samples_us": {
+        "base": [
+          20.47512435913086,
+          20.53474998474121,
+          20.53900146484375,
+          20.532249450683594,
+          20.511249542236328
+        ],
+        "candidate": [
+          16.093626022338867,
+          16.26850128173828,
+          16.021625518798828,
+          16.16349983215332,
+          16.051000595092773
+        ]
+      },
+      "median_us": {
+        "base": 20.532249450683594,
+        "candidate": 16.093626022338867
+      },
+      "quantized_calls": 5,
+      "saved_us_per_quant_call": 7.101797485351563,
+      "estimated_80_ms": 0.568143798828125
+    },
+    {
+      "rows": 32,
+      "graph": true,
+      "chain": 128,
+      "mode": "mul.mul127.fp32.raw",
+      "layout": "mixed",
+      "gate18": false,
+      "diff_columns": [
+        "bf16",
+        "residual",
+        "codes",
+        "scale",
+        "rank_codes",
+        "rank_scale",
+        "gate18"
+      ],
+      "max_differences": {
+        "base": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "candidate": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "audit": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "samples_us": {
+        "base": [
+          19.349687576293945,
+          18.930988311767578,
+          18.978750228881836
+        ],
+        "candidate": [
+          14.827604293823242,
+          14.600676536560059,
+          14.837447166442871
+        ]
+      },
+      "median_us": {
+        "base": 18.978750228881836,
+        "candidate": 14.827604293823242
+      },
+      "quantized_calls": 80,
+      "saved_us_per_quant_call": 6.64183349609375,
+      "estimated_80_ms": 0.5313466796875
+    },
+    {
+      "rows": 128,
+      "graph": true,
+      "chain": 128,
+      "mode": "mul.mul127.fp32.raw",
+      "layout": "mixed",
+      "gate18": false,
+      "diff_columns": [
+        "bf16",
+        "residual",
+        "codes",
+        "scale",
+        "rank_codes",
+        "rank_scale",
+        "gate18"
+      ],
+      "max_differences": {
+        "base": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "candidate": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "audit": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "samples_us": {
+        "base": [
+          49.65776062011719,
+          49.52927017211914,
+          49.47968673706055
+        ],
+        "candidate": [
+          39.05708312988281,
+          39.38666915893555,
+          39.443904876708984
+        ]
+      },
+      "median_us": {
+        "base": 49.52927017211914,
+        "candidate": 39.38666915893555
+      },
+      "quantized_calls": 80,
+      "saved_us_per_quant_call": 16.22816162109375,
+      "estimated_80_ms": 1.2982529296875
+    }
+  ]
+}

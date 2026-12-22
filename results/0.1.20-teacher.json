@@ -1,0 +1,374 @@
+{
+  "row20teacher": {
+    "positions": 1200,
+    "mismatches": 0,
+    "matching_sequences_vs_reference": 0,
+    "sequences": 4,
+    "groups": [
+      {
+        "spec_steps": 83,
+        "prefill_budget": 20480,
+        "old_alerts": [
+          false,
+          false,
+          false,
+          false
+        ],
+        "full_sequence_matches": [
+          false,
+          false,
+          false,
+          false
+        ],
+        "max_token_share": [
+          0.06,
+          0.05333333333333334,
+          0.07,
+          0.09333333333333334
+        ]
+      },
+      {
+        "positions": 1200,
+        "mismatches": 0,
+        "per_row": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "first_indices": [
+          [],
+          [],
+          [],
+          []
+        ],
+        "teacher_forced_max_token_share": [
+          0.06,
+          0.05333333333333334,
+          0.07,
+          0.09333333333333334
+        ]
+      }
+    ]
+  },
+  "single20teacher": {
+    "positions": 1200,
+    "mismatches": 0,
+    "matching_sequences_vs_reference": 4,
+    "sequences": 4,
+    "groups": [
+      {
+        "spec_steps": 73,
+        "prefill_budget": 0,
+        "old_alerts": [
+          false,
+          false,
+          false,
+          false
+        ],
+        "full_sequence_matches": [
+          true,
+          true,
+          true,
+          true
+        ],
+        "max_token_share": [
+          0.08,
+          0.06333333333333334,
+          0.1,
+          0.07333333333333333
+        ]
+      },
+      {
+        "positions": 1200,
+        "mismatches": 0,
+        "per_row": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "first_indices": [
+          [],
+          [],
+          [],
+          []
+        ],
+        "teacher_forced_max_token_share": [
+          0.08,
+          0.06333333333333334,
+          0.1,
+          0.07333333333333333
+        ]
+      }
+    ]
+  },
+  "tri20teacher": {
+    "positions": 2400,
+    "mismatches": 0,
+    "matching_sequences_vs_reference": 0,
+    "sequences": 8,
+    "groups": [
+      {
+        "spec_steps": 29,
+        "prefill_budget": 0,
+        "old_alerts": [
+          false
+        ],
+        "full_sequence_matches": [
+          false
+        ],
+        "max_token_share": [
+          0.06
+        ]
+      },
+      {
+        "positions": 300,
+        "mismatches": 0,
+        "per_row": [
+          0
+        ],
+        "first_indices": [
+          []
+        ],
+        "teacher_forced_max_token_share": [
+          0.06
+        ]
+      },
+      {
+        "spec_steps": 51,
+        "prefill_budget": 0,
+        "old_alerts": [
+          false
+        ],
+        "full_sequence_matches": [
+          false
+        ],
+        "max_token_share": [
+          0.06333333333333334
+        ]
+      },
+      {
+        "positions": 300,
+        "mismatches": 0,
+        "per_row": [
+          0
+        ],
+        "first_indices": [
+          []
+        ],
+        "teacher_forced_max_token_share": [
+          0.06333333333333334
+        ]
+      },
+      {
+        "spec_steps": 39,
+        "prefill_budget": 0,
+        "old_alerts": [
+          false
+        ],
+        "full_sequence_matches": [
+          false
+        ],
+        "max_token_share": [
+          0.05
+        ]
+      },
+      {
+        "positions": 300,
+        "mismatches": 0,
+        "per_row": [
+          0
+        ],
+        "first_indices": [
+          []
+        ],
+        "teacher_forced_max_token_share": [
+          0.05
+        ]
+      },
+      {
+        "spec_steps": 42,
+        "prefill_budget": 0,
+        "old_alerts": [
+          false
+        ],
+        "full_sequence_matches": [
+          false
+        ],
+        "max_token_share": [
+          0.11
+        ]
+      },
+      {
+        "positions": 300,
+        "mismatches": 0,
+        "per_row": [
+          0
+        ],
+        "first_indices": [
+          []
+        ],
+        "teacher_forced_max_token_share": [
+          0.11
+        ]
+      },
+      {
+        "spec_steps": 63,
+        "prefill_budget": 0,
+        "old_alerts": [
+          false
+        ],
+        "full_sequence_matches": [
+          false
+        ],
+        "max_token_share": [
+          0.06333333333333334
+        ]
+      },
+      {
+        "positions": 300,
+        "mismatches": 0,
+        "per_row": [
+          0
+        ],
+        "first_indices": [
+          []
+        ],
+        "teacher_forced_max_token_share": [
+          0.06333333333333334
+        ]
+      },
+      {
+        "spec_steps": 54,
+        "prefill_budget": 0,
+        "old_alerts": [
+          false
+        ],
+        "full_sequence_matches": [
+          false
+        ],
+        "max_token_share": [
+          0.07
+        ]
+      },
+      {
+        "positions": 300,
+        "mismatches": 0,
+        "per_row": [
+          0
+        ],
+        "first_indices": [
+          []
+        ],
+        "teacher_forced_max_token_share": [
+          0.07
+        ]
+      },
+      {
+        "spec_steps": 53,
+        "prefill_budget": 0,
+        "old_alerts": [
+          false
+        ],
+        "full_sequence_matches": [
+          false
+        ],
+        "max_token_share": [
+          0.09
+        ]
+      },
+      {
+        "positions": 300,
+        "mismatches": 0,
+        "per_row": [
+          0
+        ],
+        "first_indices": [
+          []
+        ],
+        "teacher_forced_max_token_share": [
+          0.09
+        ]
+      },
+      {
+        "spec_steps": 43,
+        "prefill_budget": 0,
+        "old_alerts": [
+          false
+        ],
+        "full_sequence_matches": [
+          false
+        ],
+        "max_token_share": [
+          0.05
+        ]
+      },
+      {
+        "positions": 300,
+        "mismatches": 0,
+        "per_row": [
+          0
+        ],
+        "first_indices": [
+          []
+        ],
+        "teacher_forced_max_token_share": [
+          0.05
+        ]
+      }
+    ]
+  },
+  "row20final": {
+    "positions": 1200,
+    "mismatches": 0,
+    "matching_sequences_vs_reference": 0,
+    "sequences": 4,
+    "groups": [
+      {
+        "spec_steps": 81,
+        "prefill_budget": 20480,
+        "old_alerts": [
+          false,
+          false,
+          false,
+          false
+        ],
+        "full_sequence_matches": [
+          false,
+          false,
+          false,
+          false
+        ],
+        "max_token_share": [
+          0.06,
+          0.05333333333333334,
+          0.07,
+          0.09333333333333334
+        ]
+      },
+      {
+        "positions": 1200,
+        "mismatches": 0,
+        "per_row": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "first_indices": [
+          [],
+          [],
+          [],
+          []
+        ],
+        "teacher_forced_max_token_share": [
+          0.06,
+          0.05333333333333334,
+          0.07,
+          0.09333333333333334
+        ]
+      }
+    ]
+  }
+}

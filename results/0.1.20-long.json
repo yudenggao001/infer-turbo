@@ -1,0 +1,77 @@
+{
+  "case": "S1",
+  "batch": 8,
+  "offset": 4,
+  "sorted_by_alerts_from": "0.1.15",
+  "verification": "same-prefix W1",
+  "results": [
+    {
+      "spec_steps": 741,
+      "prefill_budget": 0,
+      "old_alerts": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "full_sequence_matches": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "max_token_share": [
+        0.1383056640625,
+        0.1480712890625,
+        0.0660400390625,
+        0.0706787109375,
+        0.0723876953125,
+        0.10693359375,
+        0.0804443359375,
+        0.0740966796875
+      ]
+    },
+    {
+      "positions": 65536,
+      "mismatches": 0,
+      "per_row": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "first_indices": [
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        []
+      ],
+      "teacher_forced_max_token_share": [
+        0.1383056640625,
+        0.1480712890625,
+        0.0660400390625,
+        0.0706787109375,
+        0.0723876953125,
+        0.10693359375,
+        0.0804443359375,
+        0.0740966796875
+      ]
+    }
+  ]
+}

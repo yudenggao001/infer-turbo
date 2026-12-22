@@ -1,0 +1,941 @@
+{
+  "setup": {
+    "phase": "setup",
+    "rows": [
+      2048,
+      4096,
+      5120,
+      8192,
+      10240
+    ],
+    "repeat": 1,
+    "input": "synthetic_BF16",
+    "projections": {
+      "down": [
+        "W8A8",
+        4352,
+        5120
+      ],
+      "gdn": [
+        "BF16",
+        1536,
+        5120
+      ],
+      "o": [
+        "W8A8",
+        1536,
+        5120
+      ]
+    },
+    "classes": 26,
+    "audit": true,
+    "mode": "strict"
+  },
+  "records": [
+    {
+      "kind": "down",
+      "rows": 2048,
+      "rank": 0,
+      "rep": 0,
+      "absolute": {
+        "B0213": 2621440
+      },
+      "owner_relative": {
+        "B0213": 2621440
+      },
+      "runs": 1,
+      "unknown_elements": 0,
+      "audit_bad": 0
+    },
+    {
+      "kind": "down",
+      "rows": 2048,
+      "rank": 1,
+      "rep": 0,
+      "absolute": {
+        "B0213": 2621440
+      },
+      "owner_relative": {
+        "B0213": 2621440
+      },
+      "runs": 1,
+      "unknown_elements": 0,
+      "audit_bad": 0
+    },
+    {
+      "kind": "down",
+      "rows": 2048,
+      "rank": 2,
+      "rep": 0,
+      "absolute": {
+        "B0213": 2621440
+      },
+      "owner_relative": {
+        "B0213": 2621440
+      },
+      "runs": 1,
+      "unknown_elements": 0,
+      "audit_bad": 0
+    },
+    {
+      "kind": "down",
+      "rows": 2048,
+      "rank": 3,
+      "rep": 0,
+      "absolute": {
+        "B0213": 2621440
+      },
+      "owner_relative": {
+        "B0213": 2621440
+      },
+      "runs": 1,
+      "unknown_elements": 0,
+      "audit_bad": 0
+    },
+    {
+      "kind": "down",
+      "rows": 4096,
+      "rank": 0,
+      "rep": 0,
+      "absolute": {
+        "B0213": 5242880
+      },
+      "owner_relative": {
+        "B0213": 5242880
+      },
+      "runs": 1,
+      "unknown_elements": 0,
+      "audit_bad": 0
+    },
+    {
+      "kind": "down",
+      "rows": 4096,
+      "rank": 1,
+      "rep": 0,
+      "absolute": {
+        "B0213": 5242880
+      },
+      "owner_relative": {
+        "B0213": 5242880
+      },
+      "runs": 1,
+      "unknown_elements": 0,
+      "audit_bad": 0
+    },
+    {
+      "kind": "down",
+      "rows": 4096,
+      "rank": 2,
+      "rep": 0,
+      "absolute": {
+        "B0213": 5242880
+      },
+      "owner_relative": {
+        "B0213": 5242880
+      },
+      "runs": 1,
+      "unknown_elements": 0,
+      "audit_bad": 0
+    },
+    {
+      "kind": "down",
+      "rows": 4096,
+      "rank": 3,
+      "rep": 0,
+      "absolute": {
+        "B0213": 5242880
+      },
+      "owner_relative": {
+        "B0213": 5242880
+      },
+      "runs": 1,
+      "unknown_elements": 0,
+      "audit_bad": 0
+    },
+    {
+      "kind": "down",
+      "rows": 5120,
+      "rank": 0,
+      "rep": 0,
+      "absolute": {
+        "B0213": 6553600
+      },
+      "owner_relative": {
+        "B0213": 6553600
+      },
+      "runs": 1,
+      "unknown_elements": 0,
+      "audit_bad": 0
+    },
+    {
+      "kind": "down",
+      "rows": 5120,
+      "rank": 1,
+      "rep": 0,
+      "absolute": {
+        "B0213": 6553600
+      },
+      "owner_relative": {
+        "B0213": 6553600
+      },
+      "runs": 1,
+      "unknown_elements": 0,
+      "audit_bad": 0
+    },
+    {
+      "kind": "down",
+      "rows": 5120,
+      "rank": 2,
+      "rep": 0,
+      "absolute": {
+        "B0213": 6553600
+      },
+      "owner_relative": {
+        "B0213": 6553600
+      },
+      "runs": 1,
+      "unknown_elements": 0,
+      "audit_bad": 0
+    },
+    {
+      "kind": "down",
+      "rows": 5120,
+      "rank": 3,
+      "rep": 0,
+      "absolute": {
+        "B0213": 6553600
+      },
+      "owner_relative": {
+        "B0213": 6553600
+      },
+      "runs": 1,
+      "unknown_elements": 0,
+      "audit_bad": 0
+    },
+    {
+      "kind": "down",
+      "rows": 8192,
+      "rank": 0,
+      "rep": 0,
+      "absolute": {
+        "B0213": 10485760
+      },
+      "owner_relative": {
+        "B0213": 10485760
+      },
+      "runs": 1,
+      "unknown_elements": 0,
+      "audit_bad": 0
+    },
+    {
+      "kind": "down",
+      "rows": 8192,
+      "rank": 1,
+      "rep": 0,
+      "absolute": {
+        "B0213": 10485760
+      },
+      "owner_relative": {
+        "B0213": 10485760
+      },
+      "runs": 1,
+      "unknown_elements": 0,
+      "audit_bad": 0
+    },
+    {
+      "kind": "down",
+      "rows": 8192,
+      "rank": 2,
+      "rep": 0,
+      "absolute": {
+        "B0213": 10485760
+      },
+      "owner_relative": {
+        "B0213": 10485760
+      },
+      "runs": 1,
+      "unknown_elements": 0,
+      "audit_bad": 0
+    },
+    {
+      "kind": "down",
+      "rows": 8192,
+      "rank": 3,
+      "rep": 0,
+      "absolute": {
+        "B0213": 10485760
+      },
+      "owner_relative": {
+        "B0213": 10485760
+      },
+      "runs": 1,
+      "unknown_elements": 0,
+      "audit_bad": 0
+    },
+    {
+      "kind": "down",
+      "rows": 10240,
+      "rank": 0,
+      "rep": 0,
+      "absolute": {
+        "B0213": 13107200
+      },
+      "owner_relative": {
+        "B0213": 13107200
+      },
+      "runs": 1,
+      "unknown_elements": 0,
+      "audit_bad": 0
+    },
+    {
+      "kind": "down",
+      "rows": 10240,
+      "rank": 1,
+      "rep": 0,
+      "absolute": {
+        "B0213": 13107200
+      },
+      "owner_relative": {
+        "B0213": 13107200
+      },
+      "runs": 1,
+      "unknown_elements": 0,
+      "audit_bad": 0
+    },
+    {
+      "kind": "down",
+      "rows": 10240,
+      "rank": 2,
+      "rep": 0,
+      "absolute": {
+        "B0213": 13107200
+      },
+      "owner_relative": {
+        "B0213": 13107200
+      },
+      "runs": 1,
+      "unknown_elements": 0,
+      "audit_bad": 0
+    },
+    {
+      "kind": "down",
+      "rows": 10240,
+      "rank": 3,
+      "rep": 0,
+      "absolute": {
+        "B0213": 13107200
+      },
+      "owner_relative": {
+        "B0213": 13107200
+      },
+      "runs": 1,
+      "unknown_elements": 0,
+      "audit_bad": 0
+    },
+    {
+      "kind": "gdn",
+      "rows": 2048,
+      "rank": 0,
+      "rep": 0,
+      "absolute": {
+        "B0213": 2621440
+      },
+      "owner_relative": {
+        "B0213": 2621440
+      },
+      "runs": 1,
+      "unknown_elements": 0,
+      "audit_bad": 0
+    },
+    {
+      "kind": "gdn",
+      "rows": 2048,
+      "rank": 1,
+      "rep": 0,
+      "absolute": {
+        "B0213": 2621440
+      },
+      "owner_relative": {
+        "B0213": 2621440
+      },
+      "runs": 1,
+      "unknown_elements": 0,
+      "audit_bad": 0
+    },
+    {
+      "kind": "gdn",
+      "rows": 2048,
+      "rank": 2,
+      "rep": 0,
+      "absolute": {
+        "B0213": 2621440
+      },
+      "owner_relative": {
+        "B0213": 2621440
+      },
+      "runs": 1,
+      "unknown_elements": 0,
+      "audit_bad": 0
+    },
+    {
+      "kind": "gdn",
+      "rows": 2048,
+      "rank": 3,
+      "rep": 0,
+      "absolute": {
+        "B0213": 2621440
+      },
+      "owner_relative": {
+        "B0213": 2621440
+      },
+      "runs": 1,
+      "unknown_elements": 0,
+      "audit_bad": 0
+    },
+    {
+      "kind": "gdn",
+      "rows": 4096,
+      "rank": 0,
+      "rep": 0,
+      "absolute": {
+        "B0213": 5242880
+      },
+      "owner_relative": {
+        "B0213": 5242880
+      },
+      "runs": 1,
+      "unknown_elements": 0,
+      "audit_bad": 0
+    },
+    {
+      "kind": "gdn",
+      "rows": 4096,
+      "rank": 1,
+      "rep": 0,
+      "absolute": {
+        "B0213": 5242880
+      },
+      "owner_relative": {
+        "B0213": 5242880
+      },
+      "runs": 1,
+      "unknown_elements": 0,
+      "audit_bad": 0
+    },
+    {
+      "kind": "gdn",
+      "rows": 4096,
+      "rank": 2,
+      "rep": 0,
+      "absolute": {
+        "B0213": 5242880
+      },
+      "owner_relative": {
+        "B0213": 5242880
+      },
+      "runs": 1,
+      "unknown_elements": 0,
+      "audit_bad": 0
+    },
+    {
+      "kind": "gdn",
+      "rows": 4096,
+      "rank": 3,
+      "rep": 0,
+      "absolute": {
+        "B0213": 5242880
+      },
+      "owner_relative": {
+        "B0213": 5242880
+      },
+      "runs": 1,
+      "unknown_elements": 0,
+      "audit_bad": 0
+    },
+    {
+      "kind": "gdn",
+      "rows": 5120,
+      "rank": 0,
+      "rep": 0,
+      "absolute": {
+        "B0213": 6553600
+      },
+      "owner_relative": {
+        "B0213": 6553600
+      },
+      "runs": 1,
+      "unknown_elements": 0,
+      "audit_bad": 0
+    },
+    {
+      "kind": "gdn",
+      "rows": 5120,
+      "rank": 1,
+      "rep": 0,
+      "absolute": {
+        "B0213": 6553600
+      },
+      "owner_relative": {
+        "B0213": 6553600
+      },
+      "runs": 1,
+      "unknown_elements": 0,
+      "audit_bad": 0
+    },
+    {
+      "kind": "gdn",
+      "rows": 5120,
+      "rank": 2,
+      "rep": 0,
+      "absolute": {
+        "B0213": 6553600
+      },
+      "owner_relative": {
+        "B0213": 6553600
+      },
+      "runs": 1,
+      "unknown_elements": 0,
+      "audit_bad": 0
+    },
+    {
+      "kind": "gdn",
+      "rows": 5120,
+      "rank": 3,
+      "rep": 0,
+      "absolute": {
+        "B0213": 6553600
+      },
+      "owner_relative": {
+        "B0213": 6553600
+      },
+      "runs": 1,
+      "unknown_elements": 0,
+      "audit_bad": 0
+    },
+    {
+      "kind": "gdn",
+      "rows": 8192,
+      "rank": 0,
+      "rep": 0,
+      "absolute": {
+        "B0213": 10485760
+      },
+      "owner_relative": {
+        "B0213": 10485760
+      },
+      "runs": 1,
+      "unknown_elements": 0,
+      "audit_bad": 0
+    },
+    {
+      "kind": "gdn",
+      "rows": 8192,
+      "rank": 1,
+      "rep": 0,
+      "absolute": {
+        "B0213": 10485760
+      },
+      "owner_relative": {
+        "B0213": 10485760
+      },
+      "runs": 1,
+      "unknown_elements": 0,
+      "audit_bad": 0
+    },
+    {
+      "kind": "gdn",
+      "rows": 8192,
+      "rank": 2,
+      "rep": 0,
+      "absolute": {
+        "B0213": 10485760
+      },
+      "owner_relative": {
+        "B0213": 10485760
+      },
+      "runs": 1,
+      "unknown_elements": 0,
+      "audit_bad": 0
+    },
+    {
+      "kind": "gdn",
+      "rows": 8192,
+      "rank": 3,
+      "rep": 0,
+      "absolute": {
+        "B0213": 10485760
+      },
+      "owner_relative": {
+        "B0213": 10485760
+      },
+      "runs": 1,
+      "unknown_elements": 0,
+      "audit_bad": 0
+    },
+    {
+      "kind": "gdn",
+      "rows": 10240,
+      "rank": 0,
+      "rep": 0,
+      "absolute": {
+        "B0213": 13107200
+      },
+      "owner_relative": {
+        "B0213": 13107200
+      },
+      "runs": 1,
+      "unknown_elements": 0,
+      "audit_bad": 0
+    },
+    {
+      "kind": "gdn",
+      "rows": 10240,
+      "rank": 1,
+      "rep": 0,
+      "absolute": {
+        "B0213": 13107200
+      },
+      "owner_relative": {
+        "B0213": 13107200
+      },
+      "runs": 1,
+      "unknown_elements": 0,
+      "audit_bad": 0
+    },
+    {
+      "kind": "gdn",
+      "rows": 10240,
+      "rank": 2,
+      "rep": 0,
+      "absolute": {
+        "B0213": 13107200
+      },
+      "owner_relative": {
+        "B0213": 13107200
+      },
+      "runs": 1,
+      "unknown_elements": 0,
+      "audit_bad": 0
+    },
+    {
+      "kind": "gdn",
+      "rows": 10240,
+      "rank": 3,
+      "rep": 0,
+      "absolute": {
+        "B0213": 13107200
+      },
+      "owner_relative": {
+        "B0213": 13107200
+      },
+      "runs": 1,
+      "unknown_elements": 0,
+      "audit_bad": 0
+    },
+    {
+      "kind": "o",
+      "rows": 2048,
+      "rank": 0,
+      "rep": 0,
+      "absolute": {
+        "B0213": 2621440
+      },
+      "owner_relative": {
+        "B0213": 2621440
+      },
+      "runs": 1,
+      "unknown_elements": 0,
+      "audit_bad": 0
+    },
+    {
+      "kind": "o",
+      "rows": 2048,
+      "rank": 1,
+      "rep": 0,
+      "absolute": {
+        "B0213": 2621440
+      },
+      "owner_relative": {
+        "B0213": 2621440
+      },
+      "runs": 1,
+      "unknown_elements": 0,
+      "audit_bad": 0
+    },
+    {
+      "kind": "o",
+      "rows": 2048,
+      "rank": 2,
+      "rep": 0,
+      "absolute": {
+        "B0213": 2621440
+      },
+      "owner_relative": {
+        "B0213": 2621440
+      },
+      "runs": 1,
+      "unknown_elements": 0,
+      "audit_bad": 0
+    },
+    {
+      "kind": "o",
+      "rows": 2048,
+      "rank": 3,
+      "rep": 0,
+      "absolute": {
+        "B0213": 2621440
+      },
+      "owner_relative": {
+        "B0213": 2621440
+      },
+      "runs": 1,
+      "unknown_elements": 0,
+      "audit_bad": 0
+    },
+    {
+      "kind": "o",
+      "rows": 4096,
+      "rank": 0,
+      "rep": 0,
+      "absolute": {
+        "B0213": 5242880
+      },
+      "owner_relative": {
+        "B0213": 5242880
+      },
+      "runs": 1,
+      "unknown_elements": 0,
+      "audit_bad": 0
+    },
+    {
+      "kind": "o",
+      "rows": 4096,
+      "rank": 1,
+      "rep": 0,
+      "absolute": {
+        "B0213": 5242880
+      },
+      "owner_relative": {
+        "B0213": 5242880
+      },
+      "runs": 1,
+      "unknown_elements": 0,
+      "audit_bad": 0
+    },
+    {
+      "kind": "o",
+      "rows": 4096,
+      "rank": 2,
+      "rep": 0,
+      "absolute": {
+        "B0213": 5242880
+      },
+      "owner_relative": {
+        "B0213": 5242880
+      },
+      "runs": 1,
+      "unknown_elements": 0,
+      "audit_bad": 0
+    },
+    {
+      "kind": "o",
+      "rows": 4096,
+      "rank": 3,
+      "rep": 0,
+      "absolute": {
+        "B0213": 5242880
+      },
+      "owner_relative": {
+        "B0213": 5242880
+      },
+      "runs": 1,
+      "unknown_elements": 0,
+      "audit_bad": 0
+    },
+    {
+      "kind": "o",
+      "rows": 5120,
+      "rank": 0,
+      "rep": 0,
+      "absolute": {
+        "B0213": 6553600
+      },
+      "owner_relative": {
+        "B0213": 6553600
+      },
+      "runs": 1,
+      "unknown_elements": 0,
+      "audit_bad": 0
+    },
+    {
+      "kind": "o",
+      "rows": 5120,
+      "rank": 1,
+      "rep": 0,
+      "absolute": {
+        "B0213": 6553600
+      },
+      "owner_relative": {
+        "B0213": 6553600
+      },
+      "runs": 1,
+      "unknown_elements": 0,
+      "audit_bad": 0
+    },
+    {
+      "kind": "o",
+      "rows": 5120,
+      "rank": 2,
+      "rep": 0,
+      "absolute": {
+        "B0213": 6553600
+      },
+      "owner_relative": {
+        "B0213": 6553600
+      },
+      "runs": 1,
+      "unknown_elements": 0,
+      "audit_bad": 0
+    },
+    {
+      "kind": "o",
+      "rows": 5120,
+      "rank": 3,
+      "rep": 0,
+      "absolute": {
+        "B0213": 6553600
+      },
+      "owner_relative": {
+        "B0213": 6553600
+      },
+      "runs": 1,
+      "unknown_elements": 0,
+      "audit_bad": 0
+    },
+    {
+      "kind": "o",
+      "rows": 8192,
+      "rank": 0,
+      "rep": 0,
+      "absolute": {
+        "B0213": 10485760
+      },
+      "owner_relative": {
+        "B0213": 10485760
+      },
+      "runs": 1,
+      "unknown_elements": 0,
+      "audit_bad": 0
+    },
+    {
+      "kind": "o",
+      "rows": 8192,
+      "rank": 1,
+      "rep": 0,
+      "absolute": {
+        "B0213": 10485760
+      },
+      "owner_relative": {
+        "B0213": 10485760
+      },
+      "runs": 1,
+      "unknown_elements": 0,
+      "audit_bad": 0
+    },
+    {
+      "kind": "o",
+      "rows": 8192,
+      "rank": 2,
+      "rep": 0,
+      "absolute": {
+        "B0213": 10485760
+      },
+      "owner_relative": {
+        "B0213": 10485760
+      },
+      "runs": 1,
+      "unknown_elements": 0,
+      "audit_bad": 0
+    },
+    {
+      "kind": "o",
+      "rows": 8192,
+      "rank": 3,
+      "rep": 0,
+      "absolute": {
+        "B0213": 10485760
+      },
+      "owner_relative": {
+        "B0213": 10485760
+      },
+      "runs": 1,
+      "unknown_elements": 0,
+      "audit_bad": 0
+    },
+    {
+      "kind": "o",
+      "rows": 10240,
+      "rank": 0,
+      "rep": 0,
+      "absolute": {
+        "B0213": 13107200
+      },
+      "owner_relative": {
+        "B0213": 13107200
+      },
+      "runs": 1,
+      "unknown_elements": 0,
+      "audit_bad": 0
+    },
+    {
+      "kind": "o",
+      "rows": 10240,
+      "rank": 1,
+      "rep": 0,
+      "absolute": {
+        "B0213": 13107200
+      },
+      "owner_relative": {
+        "B0213": 13107200
+      },
+      "runs": 1,
+      "unknown_elements": 0,
+      "audit_bad": 0
+    },
+    {
+      "kind": "o",
+      "rows": 10240,
+      "rank": 2,
+      "rep": 0,
+      "absolute": {
+        "B0213": 13107200
+      },
+      "owner_relative": {
+        "B0213": 13107200
+      },
+      "runs": 1,
+      "unknown_elements": 0,
+      "audit_bad": 0
+    },
+    {
+      "kind": "o",
+      "rows": 10240,
+      "rank": 3,
+      "rep": 0,
+      "absolute": {
+        "B0213": 13107200
+      },
+      "owner_relative": {
+        "B0213": 13107200
+      },
+      "runs": 1,
+      "unknown_elements": 0,
+      "audit_bad": 0
+    }
+  ],
+  "checks": {
+    "phase": "summary",
+    "failed_rank_cases": 0,
+    "rank_cases": 60
+  }
+}

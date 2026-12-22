@@ -1,0 +1,41 @@
+{
+  "compared_versions": [
+    "0.1.19",
+    "0.1.20"
+  ],
+  "matching_sequences": 17,
+  "requests": 24,
+  "tpot_ms_delta": 18.788611784264077,
+  "top_two_contribution_ms": 26.60852640387013,
+  "other_contribution_ms": -7.819914619606053,
+  "largest_increases": [
+    [
+      {
+        "output_tokens": 64,
+        "tpot_ms": 175.0039200756758,
+        "ttft_ms": 1231.3633230514824,
+        "last_ms": 12256.610287819058
+      },
+      {
+        "output_tokens": 12,
+        "tpot_ms": 504.61630899967116,
+        "ttft_ms": 1839.4612027332187,
+        "last_ms": 7390.240601729602
+      }
+    ],
+    [
+      {
+        "output_tokens": 2,
+        "tpot_ms": 37.79158601537347,
+        "ttft_ms": 1750.2027750015259,
+        "last_ms": 1787.9943610168993
+      },
+      {
+        "output_tokens": 2,
+        "tpot_ms": 346.7838307842612,
+        "ttft_ms": 1760.3169973008335,
+        "last_ms": 2107.1008280850947
+      }
+    ]
+  ]
+}

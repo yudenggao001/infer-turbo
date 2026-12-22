@@ -51,6 +51,8 @@ def test_reports(tmp_path):
     assert data[0]["throughput_speedup"] == 1.75
     text = report(data)
     assert "V2 执行器和 MTP 5 步" in text
+    assert "`off` 表示关闭额外加速插件，两轮都启用了 MTP5" in text
+    assert "8、4、8、8、1" in text
     assert text.count("| S2 | 8 | 100.00 | 8.00 | 8.00 | 8.00 | 8.00 |") == 1
     assert "100.00 → 175.00 | 1.750×" in text
     assert "-25.0%" in text and "50.0%" in text and "S1 |" not in text

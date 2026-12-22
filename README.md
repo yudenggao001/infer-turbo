@@ -1,10 +1,10 @@
 # QwenInfer
 
-面向 Ascend 910B4 的独立 Qwen 文本推理框架。在相同模型、精度、卡数和冻结输入下，目标为 S1～S5 各自输出吞吐达到原生 vLLM Ascend 的 2 倍。**0.1.19 的 S1～S5 吞吐依次为原生的 2.213×、1.763×、2.378×、1.785×、1.770×。S1、S3 超过 2 倍，S2、S4、S5 尚未达到目标。** 192 条请求没有重复告警，S3 答对 61/64，S4 得分 58.41。各场景 TTFT、TPOT 均值与 P95 均低于历史原生。原生只使用两轮存档，本版为单轮。见[迭代记录与启动配置](ITERATIONS.md)、[本版测量](results/0.1.19.json)、[首版实测](PERFORMANCE.md)及[压测说明](BENCHMARK.md)。
+面向 Ascend 910B4 的独立 Qwen 文本推理框架。在相同模型、精度、卡数和冻结输入下，目标为 S1～S5 各自输出吞吐达到原生 vLLM Ascend 的 2 倍。**0.1.20 的 S1～S5 吞吐依次为原生的 2.228×、1.880×、2.393×、1.698×、1.911×。S1、S3 超过 2 倍，S2、S4、S5 尚未达到目标。** 192 条请求没有重复告警，S3 答对 61/64，S4 得分 60.49。各场景 TTFT、TPOT 均值与 P95 均低于历史原生。原生只使用两轮存档，本版为单轮。见[迭代记录与启动配置](ITERATIONS.md)、[本版测量](results/0.1.20.json)、[首版实测](PERFORMANCE.md)及[压测说明](BENCHMARK.md)。
 
 [TTFT 和 TPOT 的均值、P95 与原生时延降幅](LATENCY.md) · [下载逐版本 CSV](results/latency.csv)
 
-0.1.19 加入可选的[解码残差分片](kernels/p2p19/README.md)。与普通单步解码同前缀对照，S1 的 [65,536 个位置](results/0.1.19-long.json)与 S2 的 [1,200 个位置](results/0.1.19-s2-teacher.json)均一致。可选的[长输入门控](kernels/gate16/README.md)、[双输出投影](kernels/qkv17/README.md)与[小批量门控](kernels/gate18/README.md)分别构建。
+0.1.20 增加[解码归约后量化](kernels/p2p20/README.md)、[2048 行投影](kernels/tail20/README.md)和单请求三段预填充。[S1 的 65,536 个位置](results/0.1.20-long.json)、[S2 并批抽查的 1,200 个位置和 S5 全部 2,400 个位置](results/0.1.20-teacher.json)均通过同前缀主模型单步对照。不同预填充分块仍可能改变完整输出。
 
 ## 适配范围
 

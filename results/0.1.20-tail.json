@@ -1,0 +1,434 @@
+[
+  {
+    "device": "Ascend910B4",
+    "options": {
+      "batch": 1,
+      "device": 0,
+      "graph": false,
+      "inputs": 2,
+      "iters": 5,
+      "kind": [
+        "gate16",
+        "qkv17"
+      ],
+      "layer": 0,
+      "model": "checkpoint",
+      "rank": 0,
+      "rotate": 4,
+      "rounds": 8,
+      "warmup": 2
+    },
+    "torch": "2.10.0+cpu",
+    "torch_npu": "2.10.0.post7"
+  },
+  {
+    "bf16_bad": 0,
+    "dequant_bad": 0,
+    "downstream_int8_bad": 0,
+    "downstream_step_bad": 0,
+    "input": 0,
+    "kind": "gate16",
+    "plan": 19,
+    "slot": 0
+  },
+  {
+    "bf16_bad": 0,
+    "dequant_bad": 0,
+    "downstream_int8_bad": 0,
+    "downstream_step_bad": 0,
+    "input": 0,
+    "kind": "gate16",
+    "plan": 20,
+    "slot": 0
+  },
+  {
+    "bf16_bad": 0,
+    "dequant_bad": 0,
+    "downstream_int8_bad": 0,
+    "downstream_step_bad": 0,
+    "input": 0,
+    "kind": "gate16",
+    "plan": 19,
+    "slot": 1
+  },
+  {
+    "bf16_bad": 0,
+    "dequant_bad": 0,
+    "downstream_int8_bad": 0,
+    "downstream_step_bad": 0,
+    "input": 0,
+    "kind": "gate16",
+    "plan": 20,
+    "slot": 1
+  },
+  {
+    "bf16_bad": 0,
+    "dequant_bad": 0,
+    "downstream_int8_bad": 0,
+    "downstream_step_bad": 0,
+    "input": 0,
+    "kind": "gate16",
+    "plan": 19,
+    "slot": 2
+  },
+  {
+    "bf16_bad": 0,
+    "dequant_bad": 0,
+    "downstream_int8_bad": 0,
+    "downstream_step_bad": 0,
+    "input": 0,
+    "kind": "gate16",
+    "plan": 20,
+    "slot": 2
+  },
+  {
+    "bf16_bad": 0,
+    "dequant_bad": 0,
+    "downstream_int8_bad": 0,
+    "downstream_step_bad": 0,
+    "input": 0,
+    "kind": "gate16",
+    "plan": 19,
+    "slot": 3
+  },
+  {
+    "bf16_bad": 0,
+    "dequant_bad": 0,
+    "downstream_int8_bad": 0,
+    "downstream_step_bad": 0,
+    "input": 0,
+    "kind": "gate16",
+    "plan": 20,
+    "slot": 3
+  },
+  {
+    "bf16_bad": 0,
+    "dequant_bad": 0,
+    "downstream_int8_bad": 0,
+    "downstream_step_bad": 0,
+    "input": 1,
+    "kind": "gate16",
+    "plan": 19,
+    "slot": 0
+  },
+  {
+    "bf16_bad": 0,
+    "dequant_bad": 0,
+    "downstream_int8_bad": 0,
+    "downstream_step_bad": 0,
+    "input": 1,
+    "kind": "gate16",
+    "plan": 20,
+    "slot": 0
+  },
+  {
+    "bf16_bad": 0,
+    "dequant_bad": 0,
+    "downstream_int8_bad": 0,
+    "downstream_step_bad": 0,
+    "input": 1,
+    "kind": "gate16",
+    "plan": 19,
+    "slot": 1
+  },
+  {
+    "bf16_bad": 0,
+    "dequant_bad": 0,
+    "downstream_int8_bad": 0,
+    "downstream_step_bad": 0,
+    "input": 1,
+    "kind": "gate16",
+    "plan": 20,
+    "slot": 1
+  },
+  {
+    "bf16_bad": 0,
+    "dequant_bad": 0,
+    "downstream_int8_bad": 0,
+    "downstream_step_bad": 0,
+    "input": 1,
+    "kind": "gate16",
+    "plan": 19,
+    "slot": 2
+  },
+  {
+    "bf16_bad": 0,
+    "dequant_bad": 0,
+    "downstream_int8_bad": 0,
+    "downstream_step_bad": 0,
+    "input": 1,
+    "kind": "gate16",
+    "plan": 20,
+    "slot": 2
+  },
+  {
+    "bf16_bad": 0,
+    "dequant_bad": 0,
+    "downstream_int8_bad": 0,
+    "downstream_step_bad": 0,
+    "input": 1,
+    "kind": "gate16",
+    "plan": 19,
+    "slot": 3
+  },
+  {
+    "bf16_bad": 0,
+    "dequant_bad": 0,
+    "downstream_int8_bad": 0,
+    "downstream_step_bad": 0,
+    "input": 1,
+    "kind": "gate16",
+    "plan": 20,
+    "slot": 3
+  },
+  {
+    "fastest_exact_plan": 19,
+    "kind": "gate16",
+    "matched": {
+      "19": true,
+      "20": true
+    },
+    "rows": 2048,
+    "samples_us": {
+      "fused19": [
+        382.2499990463257,
+        381.6159963607788,
+        383.2050085067749,
+        381.5690040588379,
+        382.65600204467773,
+        381.83600902557373,
+        380.20598888397217,
+        381.7689895629883
+      ],
+      "fused20": [
+        395.99599838256836,
+        397.0560073852539,
+        397.41899967193604,
+        399.87800121307373,
+        397.3639965057373,
+        397.17400074005127,
+        395.23799419403076,
+        399.29399490356445
+      ],
+      "matmul_only": [
+        385.5560064315796,
+        385.1289987564087,
+        384.8609924316406,
+        382.217001914978,
+        382.85601139068604,
+        386.02399826049805,
+        383.46500396728516,
+        386.5959882736206
+      ],
+      "original": [
+        443.7379837036133,
+        446.33898735046387,
+        447.24698066711426,
+        444.2530155181885,
+        446.17199897766113,
+        446.26598358154297,
+        444.47197914123535,
+        444.22597885131836
+      ]
+    },
+    "saved_us": {
+      "fused19": 63.519489765167236,
+      "fused20": 48.052990436553955
+    },
+    "us": {
+      "fused19": 381.802499294281,
+      "fused20": 397.2689986228943,
+      "matmul_only": 384.99499559402466,
+      "original": 445.32198905944824
+    }
+  },
+  {
+    "input": 0,
+    "kind": "qkv17",
+    "plan": 40,
+    "qkv_bad": 0,
+    "slot": 0,
+    "z_bad": 0
+  },
+  {
+    "input": 0,
+    "kind": "qkv17",
+    "plan": 41,
+    "qkv_bad": 0,
+    "slot": 0,
+    "z_bad": 0
+  },
+  {
+    "input": 0,
+    "kind": "qkv17",
+    "plan": 40,
+    "qkv_bad": 0,
+    "slot": 1,
+    "z_bad": 0
+  },
+  {
+    "input": 0,
+    "kind": "qkv17",
+    "plan": 41,
+    "qkv_bad": 0,
+    "slot": 1,
+    "z_bad": 0
+  },
+  {
+    "input": 0,
+    "kind": "qkv17",
+    "plan": 40,
+    "qkv_bad": 0,
+    "slot": 2,
+    "z_bad": 0
+  },
+  {
+    "input": 0,
+    "kind": "qkv17",
+    "plan": 41,
+    "qkv_bad": 0,
+    "slot": 2,
+    "z_bad": 0
+  },
+  {
+    "input": 0,
+    "kind": "qkv17",
+    "plan": 40,
+    "qkv_bad": 0,
+    "slot": 3,
+    "z_bad": 0
+  },
+  {
+    "input": 0,
+    "kind": "qkv17",
+    "plan": 41,
+    "qkv_bad": 0,
+    "slot": 3,
+    "z_bad": 0
+  },
+  {
+    "input": 1,
+    "kind": "qkv17",
+    "plan": 40,
+    "qkv_bad": 0,
+    "slot": 0,
+    "z_bad": 0
+  },
+  {
+    "input": 1,
+    "kind": "qkv17",
+    "plan": 41,
+    "qkv_bad": 0,
+    "slot": 0,
+    "z_bad": 0
+  },
+  {
+    "input": 1,
+    "kind": "qkv17",
+    "plan": 40,
+    "qkv_bad": 0,
+    "slot": 1,
+    "z_bad": 0
+  },
+  {
+    "input": 1,
+    "kind": "qkv17",
+    "plan": 41,
+    "qkv_bad": 0,
+    "slot": 1,
+    "z_bad": 0
+  },
+  {
+    "input": 1,
+    "kind": "qkv17",
+    "plan": 40,
+    "qkv_bad": 0,
+    "slot": 2,
+    "z_bad": 0
+  },
+  {
+    "input": 1,
+    "kind": "qkv17",
+    "plan": 41,
+    "qkv_bad": 0,
+    "slot": 2,
+    "z_bad": 0
+  },
+  {
+    "input": 1,
+    "kind": "qkv17",
+    "plan": 40,
+    "qkv_bad": 0,
+    "slot": 3,
+    "z_bad": 0
+  },
+  {
+    "input": 1,
+    "kind": "qkv17",
+    "plan": 41,
+    "qkv_bad": 0,
+    "slot": 3,
+    "z_bad": 0
+  },
+  {
+    "fastest_exact_plan": 40,
+    "kind": "qkv17",
+    "matched": {
+      "40": true,
+      "41": true
+    },
+    "rows": 2048,
+    "samples_us": {
+      "fused40": [
+        186.38700246810913,
+        185.71100234985352,
+        187.04500198364258,
+        186.14100217819214,
+        185.90199947357178,
+        185.74600219726562,
+        186.60600185394287,
+        185.73299646377563
+      ],
+      "fused41": [
+        185.0540041923523,
+        183.8520050048828,
+        195.75400352478027,
+        189.52800035476685,
+        184.35300588607788,
+        184.8180055618286,
+        195.33699750900269,
+        189.76800441741943
+      ],
+      "matmul_only": [
+        191.66100025177002,
+        193.8770055770874,
+        191.28299951553345,
+        191.7580008506775,
+        192.90599822998047,
+        193.95999908447266,
+        191.53800010681152,
+        190.9980058670044
+      ],
+      "original": [
+        256.48601055145264,
+        264.9399995803833,
+        265.6009912490845,
+        258.0090045928955,
+        261.2600088119507,
+        264.4289970397949,
+        260.36200523376465,
+        254.761004447937
+      ]
+    },
+    "saved_us": {
+      "fused40": 74.78950619697571,
+      "fused41": 73.5200047492981
+    },
+    "us": {
+      "fused40": 186.02150082588196,
+      "fused41": 187.29100227355957,
+      "matmul_only": 191.70950055122375,
+      "original": 260.81100702285767
+    }
+  }
+]
