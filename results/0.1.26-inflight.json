@@ -1,0 +1,167 @@
+{
+  "S1": {
+    "concurrency": 8,
+    "baseline": {
+      "rounds": 2,
+      "requests": 128,
+      "output_tokens": 1048576,
+      "mean_tokens_per_request": 8192.0,
+      "wall_s_per_round": 675.647355352994,
+      "mean_ttft_s": 1.713280004922126,
+      "mean_after_first_s": 81.70069289460662,
+      "mean_to_last_s": 83.41397289952874,
+      "avg_inflight_to_last": 7.901302688857158,
+      "token_weighted_tpot_ms": 9.97444669693647,
+      "throughput": 775.9787644341243
+    },
+    "candidate": {
+      "rounds": 1,
+      "requests": 64,
+      "output_tokens": 524288,
+      "mean_tokens_per_request": 8192.0,
+      "wall_s_per_round": 298.8920394568704,
+      "mean_ttft_s": 0.9010419345650007,
+      "mean_after_first_s": 34.44783266704326,
+      "mean_to_last_s": 35.34887460160826,
+      "avg_inflight_to_last": 7.569047267414355,
+      "token_weighted_tpot_ms": 4.205571073988922,
+      "throughput": 1754.10493017046
+    },
+    "mean_to_last_speedup": 2.359734895088674,
+    "inflight_ratio": 0.9579492857663373,
+    "output_length_ratio": 1.0,
+    "throughput_speedup": 2.260506357348098
+  },
+  "S2": {
+    "concurrency": 4,
+    "baseline": {
+      "rounds": 2,
+      "requests": 64,
+      "output_tokens": 19200,
+      "mean_tokens_per_request": 300.0,
+      "wall_s_per_round": 108.73977027088404,
+      "mean_ttft_s": 3.39259496179875,
+      "mean_after_first_s": 10.134145437186817,
+      "mean_to_last_s": 13.526740398985567,
+      "avg_inflight_to_last": 3.9806566786856528,
+      "token_weighted_tpot_ms": 33.893463000624806,
+      "throughput": 88.28416664928783
+    },
+    "candidate": {
+      "rounds": 1,
+      "requests": 32,
+      "output_tokens": 9600,
+      "mean_tokens_per_request": 300.0,
+      "wall_s_per_round": 56.63213125290349,
+      "mean_ttft_s": 1.5610787988698576,
+      "mean_after_first_s": 5.506268038181588,
+      "mean_to_last_s": 7.067346837051446,
+      "avg_inflight_to_last": 3.9934061067859146,
+      "token_weighted_tpot_ms": 18.415612167831398,
+      "throughput": 169.51507541061886
+    },
+    "mean_to_last_speedup": 1.9139771559066474,
+    "inflight_ratio": 1.0032028454421926,
+    "output_length_ratio": 1.0,
+    "throughput_speedup": 1.9201073289169037
+  },
+  "S3": {
+    "concurrency": 8,
+    "baseline": {
+      "rounds": 2,
+      "requests": 128,
+      "output_tokens": 51284,
+      "mean_tokens_per_request": 400.65625,
+      "wall_s_per_round": 60.59467670042068,
+      "mean_ttft_s": 0.546414243086474,
+      "mean_after_first_s": 5.700204179323919,
+      "mean_to_last_s": 6.246618422410393,
+      "avg_inflight_to_last": 6.5976683234203914,
+      "token_weighted_tpot_ms": 14.262767514142263,
+      "throughput": 423.1724863682948
+    },
+    "candidate": {
+      "rounds": 1,
+      "requests": 64,
+      "output_tokens": 22646,
+      "mean_tokens_per_request": 353.84375,
+      "wall_s_per_round": 21.3728444930166,
+      "mean_ttft_s": 0.15194920376234222,
+      "mean_after_first_s": 2.4015272698452463,
+      "mean_to_last_s": 2.5534764736075886,
+      "avg_inflight_to_last": 7.646267878114334,
+      "token_weighted_tpot_ms": 6.806206061026294,
+      "throughput": 1059.5688378025393
+    },
+    "mean_to_last_speedup": 2.44631916016249,
+    "inflight_ratio": 1.1589348696071347,
+    "output_length_ratio": 0.8831604399032836,
+    "throughput_speedup": 2.503869868515924
+  },
+  "S4": {
+    "concurrency": 8,
+    "baseline": {
+      "rounds": 2,
+      "requests": 48,
+      "output_tokens": 5194,
+      "mean_tokens_per_request": 108.20833333333333,
+      "wall_s_per_round": 37.15149745158851,
+      "mean_ttft_s": 5.337479209372153,
+      "mean_after_first_s": 5.890095244899082,
+      "mean_to_last_s": 11.227574454271235,
+      "avg_inflight_to_last": 7.253053184562499,
+      "token_weighted_tpot_ms": 54.940647445619106,
+      "throughput": 69.90296968201906
+    },
+    "candidate": {
+      "rounds": 1,
+      "requests": 24,
+      "output_tokens": 2599,
+      "mean_tokens_per_request": 108.29166666666667,
+      "wall_s_per_round": 18.876014854758978,
+      "mean_ttft_s": 2.371937867331629,
+      "mean_after_first_s": 3.1989538081882833,
+      "mean_to_last_s": 5.5708916755199125,
+      "avg_inflight_to_last": 7.083137052033491,
+      "token_weighted_tpot_ms": 29.815491804473318,
+      "throughput": 137.68796115058927
+    },
+    "mean_to_last_speedup": 2.015399887168584,
+    "inflight_ratio": 0.9765731577853779,
+    "output_length_ratio": 1.0007701193685021,
+    "throughput_speedup": 1.9697011697345148
+  },
+  "S5": {
+    "concurrency": 1,
+    "baseline": {
+      "rounds": 2,
+      "requests": 16,
+      "output_tokens": 4800,
+      "mean_tokens_per_request": 300.0,
+      "wall_s_per_round": 40.571009919047356,
+      "mean_ttft_s": 2.410174882505089,
+      "mean_after_first_s": 2.660008221049793,
+      "mean_to_last_s": 5.070183103554882,
+      "avg_inflight_to_last": 0.999764731254476,
+      "token_weighted_tpot_ms": 8.896348565383922,
+      "throughput": 59.15553999737244
+    },
+    "candidate": {
+      "rounds": 1,
+      "requests": 8,
+      "output_tokens": 2400,
+      "mean_tokens_per_request": 300.0,
+      "wall_s_per_round": 19.838091534096748,
+      "mean_ttft_s": 1.184255097527057,
+      "mean_after_first_s": 1.2951396715943702,
+      "mean_to_last_s": 2.479394769121427,
+      "avg_inflight_to_last": 0.9998521339051043,
+      "token_weighted_tpot_ms": 4.331570808007927,
+      "throughput": 120.97937928530054
+    },
+    "mean_to_last_speedup": 2.0449277245799387,
+    "inflight_ratio": 1.0000874232185792,
+    "output_length_ratio": 1.0,
+    "throughput_speedup": 2.0451064987433836
+  }
+}

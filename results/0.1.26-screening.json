@@ -1,0 +1,1131 @@
+{
+  "purpose": "Synchronous diagnostic controls on Qwen3.6-27B-W8A8, 910B4 TP4. Not release throughput, no new vLLM measurements. Output comparisons refer to the first control of the same series.",
+  "series": {
+    "draft28s2": {
+      "conditions": "MTP Q/K fusion only, draft projection overlap off. Re-capture per mode.",
+      "runs": [
+        {
+          "mode": "base",
+          "requests": 16,
+          "same_output": true,
+          "total_ms": 28143.44321610406,
+          "prefill_ms": 18759.637845214456,
+          "decode_ms": 9325.967169366777,
+          "decodes": 275,
+          "output_tokens": 4800,
+          "output_tok_s": 170.5548238409355,
+          "mean_ttft_ms": 1896.7304861871526,
+          "mean_tpot_ms": 16.379670671870258
+        },
+        {
+          "mode": "qk",
+          "requests": 16,
+          "same_output": true,
+          "total_ms": 27912.734428886324,
+          "prefill_ms": 18794.267375953496,
+          "decode_ms": 9061.19054602459,
+          "decodes": 273,
+          "output_tokens": 4800,
+          "output_tok_s": 171.9645207899294,
+          "mean_ttft_ms": 1613.289812230505,
+          "mean_tpot_ms": 17.174669172218454
+        },
+        {
+          "mode": "base",
+          "requests": 16,
+          "same_output": true,
+          "total_ms": 28423.41057397425,
+          "prefill_ms": 19267.833050340414,
+          "decode_ms": 9096.724593546242,
+          "decodes": 275,
+          "output_tokens": 4800,
+          "output_tok_s": 168.8748782454381,
+          "mean_ttft_ms": 1883.1430375867058,
+          "mean_tpot_ms": 16.67639827497855
+        }
+      ]
+    },
+    "combo29s2": {
+      "conditions": "Re-capture per mode. early = overlap. prompt = overlap and prefill Q/K. combined adds MTP Q/K. Target prefill Q/K always on in S2.",
+      "runs": [
+        {
+          "mode": "base",
+          "requests": 32,
+          "same_output": true,
+          "total_ms": 54559.815753716975,
+          "prefill_ms": 37119.900652673095,
+          "decode_ms": 17339.85762204975,
+          "decodes": 520,
+          "output_tokens": 9600,
+          "output_tok_s": 175.95367336529145,
+          "mean_ttft_ms": 1522.1796564001124,
+          "mean_tpot_ms": 17.670822768956096
+        },
+        {
+          "mode": "combined",
+          "requests": 32,
+          "same_output": true,
+          "total_ms": 60824.0492939949,
+          "prefill_ms": 43713.745346758515,
+          "decode_ms": 17006.989444140345,
+          "decodes": 517,
+          "output_tokens": 9600,
+          "output_tok_s": 157.8323066522274,
+          "mean_ttft_ms": 1598.773669305956,
+          "mean_tpot_ms": 20.052159617399564
+        },
+        {
+          "mode": "base",
+          "requests": 32,
+          "same_output": true,
+          "total_ms": 54049.83811220154,
+          "prefill_ms": 36807.92107852176,
+          "decode_ms": 17143.899203743786,
+          "decodes": 520,
+          "output_tokens": 9600,
+          "output_tok_s": 177.61385297901268,
+          "mean_ttft_ms": 1479.9911675945623,
+          "mean_tpot_ms": 17.599474143400013
+        }
+      ]
+    },
+    "draft28s4": {
+      "conditions": "MTP Q/K fusion only, draft projection overlap off. Re-capture per mode.",
+      "runs": [
+        {
+          "mode": "base",
+          "requests": 24,
+          "same_output": true,
+          "total_ms": 19635.92554209754,
+          "prefill_ms": 14169.566947966814,
+          "decode_ms": 5419.301088899374,
+          "decodes": 168,
+          "output_tokens": 2607,
+          "output_tok_s": 132.76685096461802,
+          "mean_ttft_ms": 2508.2408589078113,
+          "mean_tpot_ms": 42.85903018170638
+        },
+        {
+          "mode": "qk",
+          "requests": 24,
+          "same_output": true,
+          "total_ms": 19079.031710978597,
+          "prefill_ms": 13747.188397217542,
+          "decode_ms": 5289.030858781189,
+          "decodes": 166,
+          "output_tokens": 2607,
+          "output_tok_s": 136.64215456489129,
+          "mean_ttft_ms": 2425.759347019872,
+          "mean_tpot_ms": 41.374083367384095
+        },
+        {
+          "mode": "base",
+          "requests": 24,
+          "same_output": true,
+          "total_ms": 19208.94830627367,
+          "prefill_ms": 13847.723410930485,
+          "decode_ms": 5322.275398299098,
+          "decodes": 168,
+          "output_tokens": 2607,
+          "output_tok_s": 135.71799759326493,
+          "mean_ttft_ms": 2427.593335742131,
+          "mean_tpot_ms": 42.09136717193986
+        }
+      ]
+    },
+    "combo29s4": {
+      "conditions": "Re-capture per mode. early = overlap. prompt = overlap and prefill Q/K. combined adds MTP Q/K. Target prefill Q/K always on in S2.",
+      "runs": [
+        {
+          "mode": "base",
+          "requests": 24,
+          "same_output": true,
+          "total_ms": 19307.26270703599,
+          "prefill_ms": 14005.715854465961,
+          "decode_ms": 5265.486514661461,
+          "decodes": 168,
+          "output_tokens": 2607,
+          "output_tok_s": 135.0269087626778,
+          "mean_ttft_ms": 2477.3962267596894,
+          "mean_tpot_ms": 42.1086931881559
+        },
+        {
+          "mode": "early",
+          "requests": 24,
+          "same_output": true,
+          "total_ms": 20713.83291017264,
+          "prefill_ms": 15436.384221538901,
+          "decode_ms": 5243.776766117662,
+          "decodes": 168,
+          "output_tokens": 2607,
+          "output_tok_s": 125.85792360619519,
+          "mean_ttft_ms": 2739.6050447326465,
+          "mean_tpot_ms": 44.87600146462209
+        },
+        {
+          "mode": "prompt",
+          "requests": 24,
+          "same_output": true,
+          "total_ms": 20076.3045437634,
+          "prefill_ms": 14842.959114350379,
+          "decode_ms": 5184.144597500563,
+          "decodes": 168,
+          "output_tokens": 2607,
+          "output_tok_s": 129.85457529383072,
+          "mean_ttft_ms": 2665.02431636521,
+          "mean_tpot_ms": 42.71506353322126
+        },
+        {
+          "mode": "combined",
+          "requests": 24,
+          "same_output": true,
+          "total_ms": 20508.7340134196,
+          "prefill_ms": 15118.185487575829,
+          "decode_ms": 5355.1081218756735,
+          "decodes": 166,
+          "output_tokens": 2607,
+          "output_tok_s": 127.11657376287326,
+          "mean_ttft_ms": 2765.665740609014,
+          "mean_tpot_ms": 43.13945746875303
+        },
+        {
+          "mode": "base",
+          "requests": 24,
+          "same_output": true,
+          "total_ms": 19518.25408777222,
+          "prefill_ms": 14167.651739437133,
+          "decode_ms": 5318.247414194047,
+          "decodes": 168,
+          "output_tokens": 2607,
+          "output_tok_s": 133.56727442303517,
+          "mean_ttft_ms": 2535.4572403011844,
+          "mean_tpot_ms": 41.638298106207976
+        }
+      ]
+    },
+    "bank29s2": {
+      "conditions": "Control vs shortened GDN state views for prefill and decode, overlap off. Re-capture per mode.",
+      "runs": [
+        {
+          "mode": "0",
+          "requests": 8,
+          "all_ranks_bitwise": true,
+          "verification_positions": 4128,
+          "routes": {
+            "1x8": 6,
+            "eligible": 89,
+            "compact": 0,
+            "2x8": 1,
+            "3x8": 4,
+            "4x8": 93,
+            "4x32": 7,
+            "3x32": 1
+          },
+          "halo_calls": 0,
+          "total_ms": 13352.658410090953,
+          "prefill_ms": 9498.075018171221,
+          "decode_ms": 3823.485976550728,
+          "decodes": 112,
+          "output_tokens": 2400,
+          "output_tok_s": 179.73948904333966,
+          "mean_ttft_ms": 2090.1666307472624,
+          "mean_tpot_ms": 15.166201237448956
+        },
+        {
+          "mode": "both",
+          "requests": 8,
+          "all_ranks_bitwise": true,
+          "verification_positions": 4128,
+          "routes": {
+            "1x8": 6,
+            "eligible": 89,
+            "compact": 89,
+            "2x8": 1,
+            "3x8": 4,
+            "4x8": 93,
+            "4x32": 7,
+            "3x32": 1
+          },
+          "halo_calls": 768,
+          "total_ms": 13357.408857904375,
+          "prefill_ms": 9519.447742495686,
+          "decode_ms": 3811.726664658636,
+          "decodes": 112,
+          "output_tokens": 2400,
+          "output_tok_s": 179.67556623676882,
+          "mean_ttft_ms": 2077.4165778420866,
+          "mean_tpot_ms": 15.218071516503558
+        },
+        {
+          "mode": "0",
+          "requests": 8,
+          "all_ranks_bitwise": true,
+          "verification_positions": 4128,
+          "routes": {
+            "1x8": 6,
+            "eligible": 89,
+            "compact": 0,
+            "2x8": 1,
+            "3x8": 4,
+            "4x8": 93,
+            "4x32": 7,
+            "3x32": 1
+          },
+          "halo_calls": 0,
+          "total_ms": 13107.95764066279,
+          "prefill_ms": 9236.80616170168,
+          "decode_ms": 3839.2416913993657,
+          "decodes": 112,
+          "output_tokens": 2400,
+          "output_tok_s": 183.09488524397204,
+          "mean_ttft_ms": 2034.6249319263734,
+          "mean_tpot_ms": 14.942913008799284
+        }
+      ]
+    },
+    "prec28s4": {
+      "conditions": "Independent synchronous S4 harness. Compare alternative MTP projection and communication. Different grouping and score from HTTP.",
+      "runs": [
+        {
+          "mode": "base",
+          "exact_all_requests": true,
+          "quality_pct": 59.16499130540035,
+          "decode_ms": 5444.0353461541235,
+          "wall_ms": 20085.133482702076,
+          "requests": 24,
+          "emitted": 2607,
+          "ttft_ms": 2656.1757336991527,
+          "tpot_ms": 43.03284713810243
+        },
+        {
+          "mode": "bf16",
+          "exact_all_requests": true,
+          "quality_pct": 59.16499130540035,
+          "decode_ms": 5462.3969392850995,
+          "wall_ms": 19259.765758179128,
+          "requests": 24,
+          "emitted": 2607,
+          "ttft_ms": 2428.9851458549188,
+          "tpot_ms": 41.72702109704191
+        },
+        {
+          "mode": "hccl",
+          "exact_all_requests": true,
+          "quality_pct": 59.16499130540035,
+          "decode_ms": 5497.298886999488,
+          "wall_ms": 19371.693748049438,
+          "requests": 24,
+          "emitted": 2607,
+          "ttft_ms": 2439.8803049116395,
+          "tpot_ms": 41.8524124722232
+        },
+        {
+          "mode": "base",
+          "exact_all_requests": true,
+          "quality_pct": 59.16499130540035,
+          "decode_ms": 5236.521718092263,
+          "wall_ms": 19087.85077603534,
+          "requests": 24,
+          "emitted": 2607,
+          "ttft_ms": 2421.202382305637,
+          "tpot_ms": 41.787181362312374
+        }
+      ]
+    },
+    "narrow26": {
+      "conditions": "S2 final-layer query reduction relative to the existing last-layer optimization. Full retained state comparison, then interleaved per-request timing.",
+      "runs": [
+        {
+          "case": "S2",
+          "data_sha256": "a71be3b71fbf86ee356d2fc8d4d6aadb6f1e4118371630472d252410b59c0f49",
+          "audited_prompts": 2,
+          "verify_steps": 2,
+          "all_ranks_bitwise": true,
+          "query_only_comparison": true,
+          "reuse_plan": true,
+          "retained": 4224
+        },
+        {
+          "case": "S2",
+          "reuse_plan": true,
+          "prefill_ms": {
+            "base": [
+              1148.2637939453125,
+              1146.122314453125,
+              1145.402099609375,
+              1147.8433837890625,
+              1145.3546142578125,
+              1144.950927734375,
+              1215.8104248046875,
+              1145.588134765625,
+              1146.33740234375
+            ],
+            "last": [
+              1143.0804443359375,
+              1146.1124267578125,
+              1144.9788818359375,
+              1215.9896240234375,
+              1142.0657958984375,
+              1144.2528076171875,
+              1144.612548828125,
+              1276.5889892578125,
+              1143.2479248046875
+            ]
+          },
+          "median_ms": {
+            "base": 1146.122314453125,
+            "last": 1144.612548828125
+          },
+          "saved_paired_median_ms": 0.6981201171875,
+          "median_speedup": 1.001319018934875
+        }
+      ]
+    },
+    "diag27gate2": {
+      "conditions": "Single-device MLP pipeline microbench only. Estimates assume three slices and 64 layers; no allowance for overlap.",
+      "runs": [
+        {
+          "bitwise": true,
+          "phase": "audit",
+          "rows": 6912,
+          "weights": 1
+        },
+        {
+          "median_us": {
+            "ahead": 721.0900187492371,
+            "base": 730.8700084686279
+          },
+          "phase": "timing",
+          "rows": 6912,
+          "samples_us": {
+            "ahead": [
+              723.9500284194946,
+              721.0900187492371,
+              715.4800295829773
+            ],
+            "base": [
+              706.820011138916,
+              730.8700084686279,
+              739.329993724823
+            ]
+          },
+          "saved_us": 9.77998971939087
+        },
+        {
+          "bitwise": true,
+          "phase": "audit",
+          "rows": 6656,
+          "weights": 1
+        },
+        {
+          "median_us": {
+            "ahead": 700.5800008773804,
+            "base": 707.0900201797485
+          },
+          "phase": "timing",
+          "rows": 6656,
+          "samples_us": {
+            "ahead": [
+              670.2200174331665,
+              709.8100185394287,
+              700.5800008773804
+            ],
+            "base": [
+              707.0900201797485,
+              726.9499897956848,
+              705.079972743988
+            ]
+          },
+          "saved_us": 6.510019302368164
+        },
+        {
+          "isolated_ms_per_20k": 1.6684799194335938,
+          "phase": "estimate"
+        },
+        {
+          "bitwise": true,
+          "phase": "audit",
+          "rows": 6912,
+          "weights": 4
+        },
+        {
+          "median_us": {
+            "ahead": 700.6887793540955,
+            "base": 703.8562297821045
+          },
+          "phase": "timing",
+          "rows": 6912,
+          "samples_us": {
+            "ahead": [
+              701.9450068473816,
+              703.3712267875671,
+              699.0799903869629,
+              701.7837762832642,
+              700.1199722290039,
+              700.1824975013733,
+              700.6887793540955
+            ],
+            "base": [
+              701.4949917793274,
+              704.9124836921692,
+              702.6100158691406,
+              703.8562297821045,
+              703.4712433815002,
+              704.031229019165,
+              704.9624919891357
+            ]
+          },
+          "saved_us": 3.167450428009033
+        },
+        {
+          "bitwise": true,
+          "phase": "audit",
+          "rows": 6656,
+          "weights": 4
+        },
+        {
+          "median_us": {
+            "ahead": 678.659975528717,
+            "base": 681.5337538719177
+          },
+          "phase": "timing",
+          "rows": 6656,
+          "samples_us": {
+            "ahead": [
+              681.0075044631958,
+              679.8812747001648,
+              678.659975528717,
+              678.5950064659119,
+              677.964985370636,
+              677.1374940872192,
+              686.4087581634521
+            ],
+            "base": [
+              679.2987585067749,
+              683.1537485122681,
+              680.9987425804138,
+              682.0212602615356,
+              681.5337538719177,
+              683.6425065994263,
+              681.1637282371521
+            ]
+          },
+          "saved_us": 2.8737783432006836
+        },
+        {
+          "isolated_ms_per_20k": 0.58935546875,
+          "phase": "estimate"
+        }
+      ]
+    },
+    "diag27tiles": {
+      "conditions": "S4 fixed arrival and replacement lag 1. Target prefill QK fusion and alternative splits. Score against frozen tasks.",
+      "runs": [
+        {
+          "mode": "control",
+          "requests": 24,
+          "matching_requests": 24,
+          "quality_pct": 55.02050991684651,
+          "output_tokens": 2607,
+          "prefill_calls": 15,
+          "decode_calls": 164,
+          "wall_s": 19.208946356084198,
+          "tok_s": 135.71801137204304,
+          "ttft_ms": 2503.3154703560285,
+          "p95_ttft_ms": 6169.46414206177,
+          "tpot_ms": 41.30182481681573,
+          "p95_tpot_ms": 93.56251356768466
+        },
+        {
+          "mode": "qk",
+          "requests": 24,
+          "matching_requests": 24,
+          "quality_pct": 55.02050991684651,
+          "output_tokens": 2607,
+          "prefill_calls": 15,
+          "decode_calls": 164,
+          "wall_s": 18.737869523931295,
+          "tok_s": 139.1300113745823,
+          "ttft_ms": 2443.472081387881,
+          "p95_ttft_ms": 6055.023625027388,
+          "tpot_ms": 39.826468458935715,
+          "p95_tpot_ms": 91.14638558544573
+        },
+        {
+          "mode": "joint",
+          "requests": 24,
+          "matching_requests": 24,
+          "quality_pct": 55.02050991684651,
+          "output_tokens": 2607,
+          "prefill_calls": 15,
+          "decode_calls": 164,
+          "wall_s": 18.793701267801225,
+          "tok_s": 138.7166882590875,
+          "ttft_ms": 2447.208391618915,
+          "p95_ttft_ms": 6054.8283429816365,
+          "tpot_ms": 39.97064277127176,
+          "p95_tpot_ms": 91.25131120284398
+        },
+        {
+          "mode": "ring",
+          "requests": 24,
+          "matching_requests": 24,
+          "quality_pct": 55.02050991684651,
+          "output_tokens": 2607,
+          "prefill_calls": 15,
+          "decode_calls": 164,
+          "wall_s": 18.80037062196061,
+          "tok_s": 138.66747908441644,
+          "ttft_ms": 2446.1518389677317,
+          "p95_ttft_ms": 6041.498053818941,
+          "tpot_ms": 39.98639842528989,
+          "p95_tpot_ms": 91.57074082435832
+        },
+        {
+          "mode": "late",
+          "requests": 24,
+          "matching_requests": 19,
+          "quality_pct": 55.21211032084336,
+          "output_tokens": 2601,
+          "prefill_calls": 15,
+          "decode_calls": 170,
+          "wall_s": 18.95951014291495,
+          "tok_s": 137.18708871663424,
+          "ttft_ms": 2429.2132333503105,
+          "p95_ttft_ms": 6021.442488301545,
+          "tpot_ms": 43.524904320493505,
+          "p95_tpot_ms": 91.45377423348171
+        },
+        {
+          "mode": "large",
+          "requests": 24,
+          "matching_requests": 13,
+          "quality_pct": 55.283506592541656,
+          "output_tokens": 2558,
+          "prefill_calls": 15,
+          "decode_calls": 172,
+          "wall_s": 20.15109880035743,
+          "tok_s": 126.94096859644335,
+          "ttft_ms": 2852.4608232546598,
+          "p95_ttft_ms": 6603.767741005868,
+          "tpot_ms": 51.77583244681304,
+          "p95_tpot_ms": 197.52915933107337
+        },
+        {
+          "mode": "control",
+          "requests": 24,
+          "matching_requests": 24,
+          "quality_pct": 55.02050991684651,
+          "output_tokens": 2607,
+          "prefill_calls": 15,
+          "decode_calls": 164,
+          "wall_s": 19.37596182897687,
+          "tok_s": 134.54815936420846,
+          "ttft_ms": 2609.997831886479,
+          "p95_ttft_ms": 6669.561826158315,
+          "tpot_ms": 41.40576392925633,
+          "p95_tpot_ms": 91.2844266018106
+        }
+      ]
+    },
+    "queue30s4": {
+      "conditions": "Fixed lag=1 with all three overlap, MTP QK and prefill QK enabled. Control is shortest + pair. Other modes disable pair and limit two extra decode passes to prefill groups with any limit <=32. Bound sorts initial requests by length times limit. Work also prioritizes refills by that product. Tier groups at 8192 then sorts on limit. Out orders initial requests by limit and refills by prompt.",
+      "runs": [
+        {
+          "mode": "control",
+          "requests": 24,
+          "matching_requests": 24,
+          "quality_pct": 55.09059845158069,
+          "output_tokens": 2607,
+          "prefill_calls": 16,
+          "decode_calls": 168,
+          "wall_s": 20.22505022911355,
+          "tok_s": 128.8995562664797,
+          "ttft_ms": 2832.662916431824,
+          "p95_ttft_ms": 6794.171284418553,
+          "tpot_ms": 40.88647862346576,
+          "p95_tpot_ms": 95.21660385357718
+        },
+        {
+          "mode": "bound",
+          "requests": 24,
+          "matching_requests": 19,
+          "quality_pct": 59.235905257000766,
+          "output_tokens": 2607,
+          "prefill_calls": 15,
+          "decode_calls": 156,
+          "wall_s": 19.35173809994012,
+          "tok_s": 134.7165813497686,
+          "ttft_ms": 2663.378444248034,
+          "p95_ttft_ms": 6641.901863273233,
+          "tpot_ms": 37.762665885391,
+          "p95_tpot_ms": 87.74087563275344
+        },
+        {
+          "mode": "work",
+          "requests": 24,
+          "matching_requests": 15,
+          "quality_pct": 62.97004954639437,
+          "output_tokens": 2599,
+          "prefill_calls": 16,
+          "decode_calls": 174,
+          "wall_s": 19.157091272063553,
+          "tok_s": 135.66777769598434,
+          "ttft_ms": 2310.3652462402047,
+          "p95_ttft_ms": 5604.257602244616,
+          "tpot_ms": 44.626278367963934,
+          "p95_tpot_ms": 132.6626578007232
+        },
+        {
+          "mode": "tier",
+          "requests": 24,
+          "matching_requests": 16,
+          "quality_pct": 59.013485165030374,
+          "output_tokens": 2599,
+          "prefill_calls": 15,
+          "decode_calls": 164,
+          "wall_s": 19.484565558843315,
+          "tok_s": 133.3876288979105,
+          "ttft_ms": 2250.7216821735105,
+          "p95_ttft_ms": 6832.273078151047,
+          "tpot_ms": 48.032952276269306,
+          "p95_tpot_ms": 154.31303057650274
+        },
+        {
+          "mode": "out",
+          "requests": 24,
+          "matching_requests": 15,
+          "quality_pct": 56.309788771283365,
+          "output_tokens": 2599,
+          "prefill_calls": 15,
+          "decode_calls": 168,
+          "wall_s": 19.451363417319953,
+          "tok_s": 133.61531241999154,
+          "ttft_ms": 2273.3437073572227,
+          "p95_ttft_ms": 7021.711613982916,
+          "tpot_ms": 44.95693672573694,
+          "p95_tpot_ms": 137.5839154151353
+        },
+        {
+          "mode": "control",
+          "requests": 24,
+          "matching_requests": 24,
+          "quality_pct": 55.09059845158069,
+          "output_tokens": 2607,
+          "prefill_calls": 16,
+          "decode_calls": 168,
+          "wall_s": 19.80808019032702,
+          "tok_s": 131.61295667982452,
+          "ttft_ms": 2755.281596269924,
+          "p95_ttft_ms": 6573.7574100494385,
+          "tpot_ms": 40.817024930472044,
+          "p95_tpot_ms": 93.69148010949768
+        }
+      ]
+    },
+    "guard31s4": {
+      "conditions": "S4 fixed lag=1 with an age guard. Modes in tests/s4pack_ab.py --ordered. No early projection, no MTP QK, no GDN packing.",
+      "runs": [
+        {
+          "mode": "control",
+          "requests": 24,
+          "matching_requests": 24,
+          "quality_pct": 55.02050991684651,
+          "output_tokens": 2607,
+          "prefill_calls": 15,
+          "decode_calls": 164,
+          "wall_s": 19.1416826127097,
+          "tok_s": 136.19492354705554,
+          "ttft_ms": 2501.6470759680183,
+          "p95_ttft_ms": 6169.166678097099,
+          "tpot_ms": 41.35011966564948,
+          "p95_tpot_ms": 92.66112721155561
+        },
+        {
+          "mode": "prefill",
+          "requests": 24,
+          "matching_requests": 24,
+          "quality_pct": 55.02050991684651,
+          "output_tokens": 2607,
+          "prefill_calls": 15,
+          "decode_calls": 164,
+          "wall_s": 18.978737546131015,
+          "tok_s": 137.3642474196847,
+          "ttft_ms": 2474.3718882867447,
+          "p95_ttft_ms": 6119.026952888817,
+          "tpot_ms": 40.86223062030974,
+          "p95_tpot_ms": 93.27810596940773
+        },
+        {
+          "mode": "hold",
+          "requests": 24,
+          "matching_requests": 22,
+          "quality_pct": 55.112783729693504,
+          "output_tokens": 2607,
+          "prefill_calls": 15,
+          "decode_calls": 168,
+          "wall_s": 18.908896412700415,
+          "tok_s": 137.87161043671344,
+          "ttft_ms": 2457.9270412408127,
+          "p95_ttft_ms": 6052.51563899219,
+          "tpot_ms": 40.93246374543234,
+          "p95_tpot_ms": 93.72610773979908
+        },
+        {
+          "mode": "fair",
+          "requests": 24,
+          "matching_requests": 16,
+          "quality_pct": 63.18262733089463,
+          "output_tokens": 2599,
+          "prefill_calls": 16,
+          "decode_calls": 159,
+          "wall_s": 18.60378534393385,
+          "tok_s": 139.7027514536152,
+          "ttft_ms": 2266.0154900707616,
+          "p95_ttft_ms": 5597.453376278281,
+          "tpot_ms": 40.184560489967105,
+          "p95_tpot_ms": 106.4991279888679
+        },
+        {
+          "mode": "tier",
+          "requests": 24,
+          "matching_requests": 15,
+          "quality_pct": 63.18262733089463,
+          "output_tokens": 2599,
+          "prefill_calls": 16,
+          "decode_calls": 159,
+          "wall_s": 18.555818156339228,
+          "tok_s": 140.0638860600228,
+          "ttft_ms": 2237.87243233528,
+          "p95_ttft_ms": 6095.195777248591,
+          "tpot_ms": 43.0541259575702,
+          "p95_tpot_ms": 140.38602377880704
+        },
+        {
+          "mode": "fairbase",
+          "requests": 24,
+          "matching_requests": 16,
+          "quality_pct": 63.18262733089463,
+          "output_tokens": 2599,
+          "prefill_calls": 16,
+          "decode_calls": 159,
+          "wall_s": 18.55049855913967,
+          "tok_s": 140.10405120456966,
+          "ttft_ms": 2263.8163309117467,
+          "p95_ttft_ms": 5576.07548404485,
+          "tpot_ms": 39.511204047318635,
+          "p95_tpot_ms": 105.4755585432491
+        },
+        {
+          "mode": "tierbase",
+          "requests": 24,
+          "matching_requests": 15,
+          "quality_pct": 63.18262733089463,
+          "output_tokens": 2599,
+          "prefill_calls": 16,
+          "decode_calls": 159,
+          "wall_s": 18.517592260148376,
+          "tok_s": 140.35302017062423,
+          "ttft_ms": 2243.744046679543,
+          "p95_ttft_ms": 6110.017130151391,
+          "tpot_ms": 42.462161722047156,
+          "p95_tpot_ms": 140.75606135143474
+        },
+        {
+          "mode": "control",
+          "requests": 24,
+          "matching_requests": 24,
+          "quality_pct": 55.02050991684651,
+          "output_tokens": 2607,
+          "prefill_calls": 15,
+          "decode_calls": 164,
+          "wall_s": 18.689226214773953,
+          "tok_s": 139.49213145802418,
+          "ttft_ms": 2432.66094448821,
+          "p95_ttft_ms": 6021.5268498286605,
+          "tpot_ms": 39.87448773242759,
+          "p95_tpot_ms": 91.22181255813865
+        }
+      ]
+    },
+    "local32s2": {
+      "conditions": "Main TP thread only. Same graphs. Free vs local topology. S2 first eight with early draft projection. S4 full with prefill QK, no early projection. Neither uses GDN packing.",
+      "runs": [
+        {
+          "mode": "free",
+          "requests": 8,
+          "same_output": true,
+          "total_ms": 14227.01802989468,
+          "prefill_ms": 10274.646256584674,
+          "decode_ms": 3911.2903368659317,
+          "decodes": 112,
+          "output_tokens": 2400,
+          "output_tok_s": 168.6931157995986,
+          "mean_ttft_ms": 2408.0306955147535,
+          "mean_tpot_ms": 15.556098216012382
+        },
+        {
+          "mode": "local",
+          "requests": 8,
+          "same_output": true,
+          "total_ms": 13046.250295825303,
+          "prefill_ms": 9215.846958104521,
+          "decode_ms": 3790.2984456159174,
+          "decodes": 112,
+          "output_tokens": 2400,
+          "output_tok_s": 183.96090413564892,
+          "mean_ttft_ms": 2035.1671944954433,
+          "mean_tpot_ms": 14.839967967783503
+        },
+        {
+          "mode": "local",
+          "requests": 8,
+          "same_output": true,
+          "total_ms": 12998.537425883114,
+          "prefill_ms": 9198.194038588554,
+          "decode_ms": 3774.713174905628,
+          "decodes": 112,
+          "output_tokens": 2400,
+          "output_tok_s": 184.63615723573955,
+          "mean_ttft_ms": 2024.0753339021467,
+          "mean_tpot_ms": 14.799099740841704
+        },
+        {
+          "mode": "free",
+          "requests": 8,
+          "same_output": true,
+          "total_ms": 13486.213512253016,
+          "prefill_ms": 9622.644799761474,
+          "decode_ms": 3820.484864525497,
+          "decodes": 112,
+          "output_tokens": 2400,
+          "output_tok_s": 177.95951382643165,
+          "mean_ttft_ms": 2117.4974032328464,
+          "mean_tpot_ms": 15.300831968512972
+        }
+      ]
+    },
+    "local32s4": {
+      "conditions": "Main TP thread only. Same graphs. Free vs local topology. S2 first eight with early draft projection. S4 full with prefill QK, no early projection. Neither uses GDN packing.",
+      "runs": [
+        {
+          "mode": "free",
+          "requests": 24,
+          "same_output": true,
+          "total_ms": 20020.008496008813,
+          "prefill_ms": 14427.204783074558,
+          "decode_ms": 5395.801806822419,
+          "decodes": 168,
+          "output_tokens": 2607,
+          "output_tok_s": 130.2197249576458,
+          "mean_ttft_ms": 2688.899880818402,
+          "mean_tpot_ms": 42.30093505446955
+        },
+        {
+          "mode": "local",
+          "requests": 24,
+          "same_output": true,
+          "total_ms": 18905.521965119988,
+          "prefill_ms": 13663.338823709637,
+          "decode_ms": 5201.422955840826,
+          "decodes": 168,
+          "output_tokens": 2607,
+          "output_tok_s": 137.8962191474968,
+          "mean_ttft_ms": 2399.1057708044536,
+          "mean_tpot_ms": 41.29640187402701
+        },
+        {
+          "mode": "local",
+          "requests": 24,
+          "same_output": true,
+          "total_ms": 18881.851027719676,
+          "prefill_ms": 13643.127131275833,
+          "decode_ms": 5197.974438779056,
+          "decodes": 168,
+          "output_tokens": 2607,
+          "output_tok_s": 138.0690905871871,
+          "mean_ttft_ms": 2399.83692165697,
+          "mean_tpot_ms": 41.25358521713805
+        },
+        {
+          "mode": "free",
+          "requests": 24,
+          "same_output": true,
+          "total_ms": 19040.640749037266,
+          "prefill_ms": 13730.12540442869,
+          "decode_ms": 5269.679286982864,
+          "decodes": 168,
+          "output_tokens": 2607,
+          "output_tok_s": 136.91766124686825,
+          "mean_ttft_ms": 2414.5795038590827,
+          "mean_tpot_ms": 41.58929456975808
+        }
+      ]
+    },
+    "teach32s4": {
+      "conditions": "S4, fixed lag=1, all modes use PACK30, with a separate greedy teacher check of the last mode only. No CPU pinning.",
+      "runs": [
+        {
+          "mode": "control",
+          "requests": 24,
+          "matching_requests": 24,
+          "quality_pct": 55.02050991684651,
+          "output_tokens": 2607,
+          "prefill_calls": 15,
+          "decode_calls": 164,
+          "wall_s": 18.919657367281616,
+          "tok_s": 137.79319304737362,
+          "ttft_ms": 2475.581582111772,
+          "p95_ttft_ms": 6069.622284732759,
+          "tpot_ms": 40.78056615660337,
+          "p95_tpot_ms": 92.39821674834404
+        },
+        {
+          "mode": "fairbase",
+          "requests": 24,
+          "matching_requests": 16,
+          "quality_pct": 63.18262733089463,
+          "output_tokens": 2599,
+          "prefill_calls": 16,
+          "decode_calls": 159,
+          "wall_s": 18.654498809948564,
+          "tok_s": 139.32296045466182,
+          "ttft_ms": 2273.4445721725933,
+          "p95_ttft_ms": 5603.25638204813,
+          "tpot_ms": 40.26136401781031,
+          "p95_tpot_ms": 106.6784062422812
+        },
+        {
+          "mode": "fair",
+          "requests": 24,
+          "matching_requests": 16,
+          "quality_pct": 63.18262733089463,
+          "output_tokens": 2599,
+          "prefill_calls": 16,
+          "decode_calls": 158,
+          "wall_s": 18.429711248725653,
+          "tok_s": 141.0222854240167,
+          "ttft_ms": 2247.8426214656793,
+          "p95_ttft_ms": 5540.981985162944,
+          "tpot_ms": 39.19989269148558,
+          "p95_tpot_ms": 104.38965063761262
+        },
+        {
+          "mode": "tier",
+          "requests": 24,
+          "matching_requests": 15,
+          "quality_pct": 63.18262733089463,
+          "output_tokens": 2599,
+          "prefill_calls": 16,
+          "decode_calls": 159,
+          "wall_s": 18.49113637302071,
+          "tok_s": 140.55382792979898,
+          "ttft_ms": 2233.7293452389226,
+          "p95_ttft_ms": 6099.863165058196,
+          "tpot_ms": 42.825023985185524,
+          "p95_tpot_ms": 140.36188556558707
+        },
+        {
+          "mode": "tierbase",
+          "requests": 24,
+          "matching_requests": 15,
+          "quality_pct": 63.18262733089463,
+          "output_tokens": 2599,
+          "prefill_calls": 16,
+          "decode_calls": 159,
+          "wall_s": 18.446528967935592,
+          "tok_s": 140.89371526305428,
+          "ttft_ms": 2235.2046799690775,
+          "p95_ttft_ms": 6094.276066403836,
+          "tpot_ms": 42.31779710188422,
+          "p95_tpot_ms": 140.4964536597783
+        },
+        {
+          "mode": "fair",
+          "requests": 24,
+          "matching_requests": 16,
+          "quality_pct": 63.18262733089463,
+          "output_tokens": 2599,
+          "prefill_calls": 16,
+          "decode_calls": 159,
+          "wall_s": 18.40968382358551,
+          "tok_s": 141.17569996885547,
+          "ttft_ms": 2252.14354096291,
+          "p95_ttft_ms": 5549.159701913595,
+          "tpot_ms": 39.25236159494878,
+          "p95_tpot_ms": 104.70371693372726
+        },
+        {
+          "mode": "fairbase",
+          "requests": 24,
+          "matching_requests": 16,
+          "quality_pct": 63.18262733089463,
+          "output_tokens": 2599,
+          "prefill_calls": 16,
+          "decode_calls": 159,
+          "wall_s": 18.437421589158475,
+          "tok_s": 140.96331135196567,
+          "ttft_ms": 2254.5811192636997,
+          "p95_ttft_ms": 5557.911266107112,
+          "tpot_ms": 39.196621628997924,
+          "p95_tpot_ms": 104.67008819036624
+        }
+      ],
+      "last_audit": {
+        "requests": 24,
+        "waves": 4,
+        "prefill_calls": 16,
+        "single_steps": 1596,
+        "positions": 2599,
+        "matching_requests": 24,
+        "first_token_mismatches": 0,
+        "mismatches": 0
+      }
+    },
+    "teach32fair": {
+      "conditions": "S4, fixed lag=1, all modes use PACK30, with a separate greedy teacher check of the last mode only. No CPU pinning.",
+      "runs": [
+        {
+          "mode": "control",
+          "requests": 24,
+          "matching_requests": 24,
+          "quality_pct": 55.02050991684651,
+          "output_tokens": 2607,
+          "prefill_calls": 15,
+          "decode_calls": 164,
+          "wall_s": 19.11017769994214,
+          "tok_s": 136.41945359869118,
+          "ttft_ms": 2499.136143984894,
+          "p95_ttft_ms": 6151.030533947051,
+          "tpot_ms": 41.232978861564995,
+          "p95_tpot_ms": 93.07398796377201
+        },
+        {
+          "mode": "fair",
+          "requests": 24,
+          "matching_requests": 16,
+          "quality_pct": 63.18262733089463,
+          "output_tokens": 2599,
+          "prefill_calls": 16,
+          "decode_calls": 159,
+          "wall_s": 18.761532003991306,
+          "tok_s": 138.5281329609486,
+          "ttft_ms": 2280.320711201057,
+          "p95_ttft_ms": 5617.890410125256,
+          "tpot_ms": 40.22155807659386,
+          "p95_tpot_ms": 106.63501915576704
+        }
+      ],
+      "last_audit": {
+        "requests": 24,
+        "waves": 4,
+        "prefill_calls": 16,
+        "single_steps": 1596,
+        "positions": 2599,
+        "matching_requests": 24,
+        "first_token_mismatches": 0,
+        "mismatches": 0
+      }
+    }
+  }
+}

@@ -1,0 +1,47 @@
+{
+  "measured_code": "fac6d6c",
+  "scope": "Fixed S4 arrival replay, QWEN_PACK30=1, ordered fair with target prefill QK. Independent from HTTP timing.",
+  "last_mode": "fair",
+  "teacher": {
+    "requests": 24,
+    "waves": 4,
+    "prefill_calls": 16,
+    "single_steps": 1596,
+    "positions": 2599,
+    "matching_requests": 24,
+    "first_token_mismatches": 0,
+    "mismatches": 0
+  },
+  "runs": [
+    {
+      "mode": "control",
+      "requests": 24,
+      "matching_requests": 24,
+      "quality_pct": 55.02050991684651,
+      "output_tokens": 2607,
+      "prefill_calls": 15,
+      "decode_calls": 164,
+      "wall_s": 19.11017769994214,
+      "tok_s": 136.41945359869118,
+      "ttft_ms": 2499.136143984894,
+      "p95_ttft_ms": 6151.030533947051,
+      "tpot_ms": 41.232978861564995,
+      "p95_tpot_ms": 93.07398796377201
+    },
+    {
+      "mode": "fair",
+      "requests": 24,
+      "matching_requests": 16,
+      "quality_pct": 63.18262733089463,
+      "output_tokens": 2599,
+      "prefill_calls": 16,
+      "decode_calls": 159,
+      "wall_s": 18.761532003991306,
+      "tok_s": 138.5281329609486,
+      "ttft_ms": 2280.320711201057,
+      "p95_ttft_ms": 5617.890410125256,
+      "tpot_ms": 40.22155807659386,
+      "p95_tpot_ms": 106.63501915576704
+    }
+  ]
+}
