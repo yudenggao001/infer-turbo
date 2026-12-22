@@ -51,6 +51,39 @@
       },
       "speedup_vs_history": 2.212853704554396
     },
+    "S2": {
+      "baseline": {
+        "output_tokens": 19200,
+        "requests": 64,
+        "wall_s": 217.47954054176807,
+        "tok_s": 88.28416664928783,
+        "requests_s": 0.29428055549762605,
+        "ttft_ms": 3392.59496179875,
+        "p95_ttft_ms": 8846.122857183218,
+        "tpot_ms": 33.893463000624806,
+        "p95_tpot_ms": 55.42818957746627,
+        "repetitive": 0,
+        "capped": 64,
+        "quality_pct": null
+      },
+      "target_2x_tok_s": 176.56833329857565,
+      "data_sha256": "a71be3b71fbf86ee356d2fc8d4d6aadb6f1e4118371630472d252410b59c0f49",
+      "candidate": {
+        "output_tokens": 9600,
+        "requests": 32,
+        "wall_s": 61.66539087379351,
+        "tok_s": 155.67889644367432,
+        "requests_s": 0.5189296548122477,
+        "ttft_ms": 1751.2173803552287,
+        "p95_ttft_ms": 5250.936490017921,
+        "tpot_ms": 19.485450028632627,
+        "p95_tpot_ms": 31.917230618563185,
+        "repetitive": 0,
+        "capped": 32,
+        "quality_pct": null
+      },
+      "speedup_vs_history": 1.7633841078447803
+    },
     "S3": {
       "baseline": {
         "output_tokens": 51284,
@@ -116,6 +149,39 @@
         "quality_pct": 58.410804697393836
       },
       "speedup_vs_history": 1.7851754659080374
+    },
+    "S5": {
+      "baseline": {
+        "output_tokens": 4800,
+        "requests": 16,
+        "wall_s": 81.14201983809471,
+        "tok_s": 59.15553999737244,
+        "requests_s": 0.19718513332457482,
+        "ttft_ms": 2410.174882505089,
+        "p95_ttft_ms": 2420.5205366015434,
+        "tpot_ms": 8.896348565383922,
+        "p95_tpot_ms": 11.158007844958616,
+        "repetitive": 0,
+        "capped": 16,
+        "quality_pct": null
+      },
+      "target_2x_tok_s": 118.31107999474489,
+      "data_sha256": "a71be3b71fbf86ee356d2fc8d4d6aadb6f1e4118371630472d252410b59c0f49",
+      "candidate": {
+        "output_tokens": 2400,
+        "requests": 8,
+        "wall_s": 22.917132277972996,
+        "tok_s": 104.72514496531406,
+        "requests_s": 0.34908381655104687,
+        "ttft_ms": 1334.9406612105668,
+        "p95_ttft_ms": 1438.2530790753663,
+        "tpot_ms": 5.115164500695457,
+        "p95_tpot_ms": 7.440267113601185,
+        "repetitive": 0,
+        "capped": 8,
+        "quality_pct": null
+      },
+      "speedup_vs_history": 1.7703353729839286
     }
   }
 }
