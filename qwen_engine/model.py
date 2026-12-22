@@ -461,6 +461,15 @@ class Model:
         winner = tokens.gather(0, ranks).long() + ranks * (vocab // self.tp)
         return winner.reshape(ids.shape)
 
+    def _shifted_input(self, h, b):
+        return self.fc(torch.cat((self.e_norm(F.embedding(b.ids, self.embed)), self.h_norm(h)), -1))
+
+    def _refresh_tail(self, h, b):
+        x = self._shifted_input(h, b)
+        kv = self.mtp_kv(self.predictor.pre(x))
+        self.predictor.attn.write_kv(*kv.chunk(2, -1), b)
+        return x
+
     def predict_step(
         self,
         h,
@@ -472,6 +481,7 @@ class Model:
         draft_table=None,
         kv_batches=None,
         draft_step=0,
+        refreshed=False,
     ):
         # The target tower still evaluates every query. Only the one-layer
         # MTP cache may skip keys and values that cannot be read in the future.
@@ -488,13 +498,18 @@ class Model:
                         h[:, begin:end], segment, last - begin if final else None, kv_prefill=True
                     )
                 return result
-        x = self.fc(torch.cat((self.e_norm(F.embedding(b.ids, self.embed)), self.h_norm(h)), -1))
+        if refreshed and (tail_counts is None or kv_prefill):
+            raise ValueError("A refreshed input is valid only inside the bound tail graph")
+        if refreshed:
+            x = h
+        elif tail_counts is not None:
+            x = self._refresh_tail(h, b)
+        else:
+            x = self._shifted_input(h, b)
         if tail_counts is not None:
             # Only the last accepted query launches the full MTP layer. Earlier
             # shifted inputs are visible exclusively through their keys/values.
             # Speculative writes beyond the end are masked and overwritten.
-            kv = self.mtp_kv(self.predictor.pre(x))
-            self.predictor.attn.write_kv(*kv.chunk(2, -1), b)
             b = copy(b)
             batch, width = b.ids.shape
             b.starts = [s + n - 1 for s, n in zip(b.starts, tail_counts, strict=True)]
@@ -962,7 +977,11 @@ class Runner:
         else:
             hidden, predicted = graph.replay(b)
         if m.draft:
-            output, counts = verify(ids, predicted, getattr(graph, "verification", None))
+            early = m.graphs.get(("early", len(rows), width))
+            if early is not None and (graph is not early.target or b is not graph.b):
+                early = None
+            packet = early.begin() if early is not None else getattr(graph, "verification", None)
+            output, counts = verify(ids, predicted, packet)
             if self.lookup:
                 # A padding zero may match a real target zero. Accept no more
                 # than the true proposed prefix plus one target correction.
@@ -981,18 +1000,22 @@ class Runner:
                     self.last_skipped = direct is not None
                     for row in rows:
                         self.direct_pending[row] = self.last_skipped
-            drafts = (
-                m.propose(hidden, predicted, rows, starts, counts, verified_batch=b)
-                if direct is None and m.mtp_steps
-                else None
-            )
+            drafts = None
+            if direct is None and m.mtp_steps:
+                if early is not None:
+                    drafts = early.draft.replay(b, counts=counts)
+                else:
+                    drafts = m.propose(hidden, predicted, rows, starts, counts, verified_batch=b)
             if direct is not None:
-                m.refresh(hidden, predicted, b, graph)
+                if early is None:
+                    m.refresh(hidden, predicted, b, graph)
                 pending = self.pending.new_tensor(direct)
             elif self.lookup and not m.expand:
                 pending = self._lookup_packet(rows, output, counts, drafts)
             else:
-                draft_graph = m.graphs.get(("draft", *ids.shape))
+                draft_graph = (
+                    early.draft if early is not None else m.graphs.get(("draft", *ids.shape))
+                )
                 pending = getattr(draft_graph, "next_packet", None)
                 if pending is None:
                     end = (

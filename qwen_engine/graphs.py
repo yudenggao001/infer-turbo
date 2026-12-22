@@ -78,7 +78,7 @@ class DecodeInputs:
 
 
 class DecodeGraph:
-    def __init__(self, model, kind, batch, width, stream, update):
+    def __init__(self, model, kind, batch, width, stream, update, *, prefix=None):
         self.qk_positions = kind == "target" and os.getenv("QWEN_QK_ROPE", "0") != "0"
         self.tasks = []
         self.update = update
@@ -106,6 +106,7 @@ class DecodeGraph:
             else None
         )
         self.b = Batch(model.layout, ids, rows, [1] * batch, accepted)
+        self.bound_target = None
         if target:
 
             def run():
@@ -126,6 +127,14 @@ class DecodeGraph:
             self.positions = torch.ones(batch, device=model.device, dtype=torch.long)
             if self.inputs is not None:
                 self.positions, self.last = self.inputs.meta[1], self.inputs.meta[2]
+            if prefix is not None:
+                # The target graph owns stable RoPE, page mappings, shifted
+                # predictions and starts. Only the accepted end is unknown.
+                self.bound_target = prefix.target
+                self.inputs = None
+                self.b, self.hidden = prefix.batch, prefix.projected
+                self.positions = prefix.target.inputs.meta[1]
+                self.last = torch.zeros(batch, device=model.device, dtype=torch.long)
 
             def run():
                 if self.inputs is not None:
@@ -142,6 +151,7 @@ class DecodeGraph:
                     self.last,
                     tail_counts=[1] * batch if self.tail else None,
                     draft_table=read[0] if read is not None else None,
+                    refreshed=prefix is not None,
                 )
                 drafts = [token]
                 table = None
@@ -221,7 +231,13 @@ class DecodeGraph:
     def replay(self, b, h=None, last=None, counts=None):
         import torch_npu
 
-        if self.inputs is not None:
+        if getattr(self, "bound_target", None) is not None:
+            if b is not self.bound_target.b or h is not None or counts is None:
+                raise ValueError("A bound tail requires the current target and accepted lengths")
+            ends = torch.tensor([n - 1 for n in counts], dtype=torch.long, pin_memory=True)
+            self.last.copy_(ends, non_blocking=True)
+            self.update.wait_stream(torch.npu.current_stream())
+        elif self.inputs is not None:
             if h is not None:
                 self.inputs.stage(b.ids, b.rows, b.starts, counts)
             elif b is not self.b:
@@ -278,6 +294,59 @@ class DecodeGraph:
                 torch.npu.graph_task_update_end(self.update)
                 event.record(self.update)
         return self.result
+
+
+class EarlyDraft:
+    """Run the mandatory shifted FC and KV write during CPU verification."""
+
+    def __init__(self, model, target, n, width, stream, update):
+        self.target = target
+        hidden, shifted = target.replay(target.b)
+        self.batch = copy(target.b)
+        self.batch.ids, self.batch.accepted = shifted, None
+        self.packet = torch.empty_like(target.verification, device="cpu", pin_memory=True)
+        self.ready = torch.npu.Event()
+        model._refresh_tail(hidden, self.batch)
+        torch.npu.synchronize()
+        self.graph = torch.npu.NPUGraph()
+        with torch.npu.graph(self.graph, stream=stream):
+            self.projected = model._refresh_tail(hidden, self.batch)
+        # Force the captured outputs to be initialized before warming the
+        # dependent graph. No live request exists during capture.
+        self.graph.replay()
+        self.draft = DecodeGraph(model, "draft", n, width, stream, update, prefix=self)
+
+    def begin(self):
+        # Single stream. Wait only for the D2H copy, never for an FIA whose
+        # length depends on verification. The pinned buffer is exclusive to
+        # this graph, and each waiter consumes it before the next replay.
+        self.packet.copy_(self.target.verification, non_blocking=True)
+        self.ready.record()
+        self.graph.replay()
+        self.ready.synchronize()
+        return self.packet
+
+
+def capture_early(model, batches, stream, update):
+    mode = os.getenv("QWEN_DRAFT_OVERLAP", "0")
+    if mode == "0":
+        return
+    if (
+        mode != "1"
+        or os.getenv("QWEN_GRAPH_INPUTS") != "1"
+        or os.getenv("QWEN_GRAPH_CHAIN") != "1"
+        or not model.mtp_tail
+        or model.mtp_kv is None
+        or model.mtp_steps != 7
+        or (model.lookup and not model.expand)
+    ):
+        raise ValueError("QWEN_DRAFT_OVERLAP=1 requires chained tail MTP7 with KV-only prefill")
+    # Keep ordinary draft graphs available for eager callers, prefill and
+    # wider verification, and only attach to the exact narrow target graph.
+    for n in sorted(set(batches), reverse=True):
+        target = model.graphs.get(("target", n, 8))
+        if target is not None:
+            model.graphs["early", n, 8] = EarlyDraft(model, target, n, 8, stream, update)
 
 
 class RefreshGraph:
@@ -367,6 +436,7 @@ def capture(model, batches):
                     model.graphs["refresh", n, width] = RefreshGraph(model, target, stream)
             if not model.rank:
                 print(f"Captured decode batch {n}", flush=True)
+        capture_early(model, batches, stream, update)
         capture_prefill_suffix(model, batches, stream, update)
         capture_short(model, stream)
         capture_prime(model, stream)

@@ -1,0 +1,401 @@
+{
+  "scope": "0.1.25 S2/S4 configuration, 910B4 TP4, W8A8 BF16, strict, controlled synchronous replay only. S4 timed without events uses AB_NZ=1, instrumented diagnostic uses AB_NZ=0.",
+  "cases": {
+    "S2": {
+      "instrumented": {
+        "requests": 8,
+        "output_tokens": 2400,
+        "four_row_cache_audit": true,
+        "runs": [
+          {
+            "overlap": false,
+            "decode_calls": 112,
+            "decode_ms": 3989.9052549153566,
+            "width_8_calls": 104,
+            "same_output": true,
+            "rank0_4x8": {
+              "calls": 93,
+              "target": {
+                "mean_ms": 25.517877024988973,
+                "median_ms": 25.32588005065918
+              },
+              "before_first": {
+                "mean_ms": 0.7096838681928573,
+                "median_ms": 0.6895999908447266
+              },
+              "after_prefix": {
+                "mean_ms": 0.0,
+                "median_ms": 0.0
+              },
+              "uncovered": {
+                "mean_ms": 0.7096838681928573,
+                "median_ms": 0.6895999908447266
+              },
+              "first_graph": {
+                "mean_ms": 6.759064069358251,
+                "median_ms": 6.480299949645996
+              },
+              "post_target": {
+                "mean_ms": 7.468747949087492,
+                "median_ms": 7.168179988861084
+              },
+              "total": {
+                "mean_ms": 32.98662495356734,
+                "median_ms": 32.679019927978516
+              }
+            }
+          },
+          {
+            "overlap": true,
+            "decode_calls": 112,
+            "decode_ms": 3859.8759341984987,
+            "width_8_calls": 104,
+            "same_output": true,
+            "rank0_4x8": {
+              "calls": 93,
+              "target": {
+                "mean_ms": 25.465113075830605,
+                "median_ms": 25.373279571533203
+              },
+              "before_first": {
+                "mean_ms": 0.0030382795895259546,
+                "median_ms": 0.003100000089034438
+              },
+              "after_prefix": {
+                "mean_ms": 0.19872279505255402,
+                "median_ms": 0.18466000258922577
+              },
+              "uncovered": {
+                "mean_ms": 0.20176107464207998,
+                "median_ms": 0.18764000269584358
+              },
+              "first_graph": {
+                "mean_ms": 0.29378043067070747,
+                "median_ms": 0.2937000095844269
+              },
+              "post_target": {
+                "mean_ms": 6.469713123895788,
+                "median_ms": 6.445040225982666
+              },
+              "total": {
+                "mean_ms": 31.934826286890175,
+                "median_ms": 31.879419326782227
+              }
+            }
+          },
+          {
+            "overlap": true,
+            "decode_calls": 112,
+            "decode_ms": 3825.728270225227,
+            "width_8_calls": 104,
+            "same_output": true,
+            "rank0_4x8": {
+              "calls": 93,
+              "target": {
+                "mean_ms": 25.36925180496708,
+                "median_ms": 25.332000732421875
+              },
+              "before_first": {
+                "mean_ms": 0.003048817219052424,
+                "median_ms": 0.003100000089034438
+              },
+              "after_prefix": {
+                "mean_ms": 0.2227073117930402,
+                "median_ms": 0.20338000357151031
+              },
+              "uncovered": {
+                "mean_ms": 0.22575612901209263,
+                "median_ms": 0.20640000351704657
+              },
+              "first_graph": {
+                "mean_ms": 0.293801075027835,
+                "median_ms": 0.2933799922466278
+              },
+              "post_target": {
+                "mean_ms": 6.262587537047684,
+                "median_ms": 6.266540050506592
+              },
+              "total": {
+                "mean_ms": 31.631839321505637,
+                "median_ms": 31.64590072631836
+              }
+            }
+          },
+          {
+            "overlap": false,
+            "decode_calls": 112,
+            "decode_ms": 3853.9259312674403,
+            "width_8_calls": 104,
+            "same_output": true,
+            "rank0_4x8": {
+              "calls": 93,
+              "target": {
+                "mean_ms": 25.39790633416945,
+                "median_ms": 25.336820602416992
+              },
+              "before_first": {
+                "mean_ms": 0.6836408607421383,
+                "median_ms": 0.6683800220489502
+              },
+              "after_prefix": {
+                "mean_ms": 0.0,
+                "median_ms": 0.0
+              },
+              "uncovered": {
+                "mean_ms": 0.6836408607421383,
+                "median_ms": 0.6683800220489502
+              },
+              "first_graph": {
+                "mean_ms": 5.8731638590494795,
+                "median_ms": 5.8805999755859375
+              },
+              "post_target": {
+                "mean_ms": 6.556804733891641,
+                "median_ms": 6.558740139007568
+              },
+              "total": {
+                "mean_ms": 31.954711216752248,
+                "median_ms": 31.95524024963379
+              }
+            }
+          }
+        ],
+        "saving_vs_last_off_ms": 11.123829055577517
+      },
+      "no_events": {
+        "requests": 32,
+        "output_tokens": 9600,
+        "four_row_cache_audit": true,
+        "runs": [
+          {
+            "overlap": false,
+            "decode_calls": 520,
+            "decode_ms": 17346.532091032714,
+            "width_8_calls": 499,
+            "same_output": true
+          },
+          {
+            "overlap": true,
+            "decode_calls": 520,
+            "decode_ms": 16945.61693118885,
+            "width_8_calls": 499,
+            "same_output": true
+          },
+          {
+            "overlap": true,
+            "decode_calls": 520,
+            "decode_ms": 16905.02699324861,
+            "width_8_calls": 499,
+            "same_output": true
+          },
+          {
+            "overlap": false,
+            "decode_calls": 520,
+            "decode_ms": 17109.998954460025,
+            "width_8_calls": 499,
+            "same_output": true
+          }
+        ],
+        "saving_vs_last_off_ms": 184.6769922412932
+      }
+    },
+    "S4": {
+      "instrumented": {
+        "requests": 24,
+        "output_tokens": 2607,
+        "four_row_cache_audit": true,
+        "runs": [
+          {
+            "overlap": false,
+            "decode_calls": 168,
+            "decode_ms": 5523.177708499134,
+            "width_8_calls": 168,
+            "same_output": true,
+            "rank0_4x8": {
+              "calls": 82,
+              "target": {
+                "mean_ms": 23.64391924695271,
+                "median_ms": 23.591739654541016
+              },
+              "before_first": {
+                "mean_ms": 0.7259119523734581,
+                "median_ms": 0.7234099805355072
+              },
+              "after_prefix": {
+                "mean_ms": 0.0,
+                "median_ms": 0.0
+              },
+              "uncovered": {
+                "mean_ms": 0.7259119523734581,
+                "median_ms": 0.7234099805355072
+              },
+              "first_graph": {
+                "mean_ms": 6.914450244205754,
+                "median_ms": 6.837599992752075
+              },
+              "post_target": {
+                "mean_ms": 7.6403622045749575,
+                "median_ms": 7.553989887237549
+              },
+              "total": {
+                "mean_ms": 31.284281451527665,
+                "median_ms": 31.15637969970703
+              }
+            }
+          },
+          {
+            "overlap": true,
+            "decode_calls": 168,
+            "decode_ms": 5278.985884506255,
+            "width_8_calls": 168,
+            "same_output": true,
+            "rank0_4x8": {
+              "calls": 82,
+              "target": {
+                "mean_ms": 23.78801704034573,
+                "median_ms": 23.74703025817871
+              },
+              "before_first": {
+                "mean_ms": 0.0030160975761757028,
+                "median_ms": 0.003009999985806644
+              },
+              "after_prefix": {
+                "mean_ms": 0.10788878080684965,
+                "median_ms": 0.09276999905705452
+              },
+              "uncovered": {
+                "mean_ms": 0.11090487838302535,
+                "median_ms": 0.09570999909192324
+              },
+              "first_graph": {
+                "mean_ms": 0.2931660977078647,
+                "median_ms": 0.29321999847888947
+              },
+              "post_target": {
+                "mean_ms": 6.663079029176293,
+                "median_ms": 6.6318700313568115
+              },
+              "total": {
+                "mean_ms": 30.45109613930307,
+                "median_ms": 30.388139724731445
+              }
+            }
+          },
+          {
+            "overlap": true,
+            "decode_calls": 168,
+            "decode_ms": 5304.799407720566,
+            "width_8_calls": 168,
+            "same_output": true,
+            "rank0_4x8": {
+              "calls": 82,
+              "target": {
+                "mean_ms": 23.832615573231767,
+                "median_ms": 23.738229751586914
+              },
+              "before_first": {
+                "mean_ms": 0.003114878046667067,
+                "median_ms": 0.0030400000978261232
+              },
+              "after_prefix": {
+                "mean_ms": 0.13734487780347104,
+                "median_ms": 0.12230000272393227
+              },
+              "uncovered": {
+                "mean_ms": 0.1404597558501381,
+                "median_ms": 0.12512000277638435
+              },
+              "first_graph": {
+                "mean_ms": 0.2930831705651632,
+                "median_ms": 0.2933200001716614
+              },
+              "post_target": {
+                "mean_ms": 6.701568027821983,
+                "median_ms": 6.625240087509155
+              },
+              "total": {
+                "mean_ms": 30.534183502197266,
+                "median_ms": 30.371280670166016
+              }
+            }
+          },
+          {
+            "overlap": false,
+            "decode_calls": 168,
+            "decode_ms": 5365.156552754343,
+            "width_8_calls": 168,
+            "same_output": true,
+            "rank0_4x8": {
+              "calls": 82,
+              "target": {
+                "mean_ms": 23.733725315187037,
+                "median_ms": 23.70180034637451
+              },
+              "before_first": {
+                "mean_ms": 0.6758621967420345,
+                "median_ms": 0.6633399724960327
+              },
+              "after_prefix": {
+                "mean_ms": 0.0,
+                "median_ms": 0.0
+              },
+              "uncovered": {
+                "mean_ms": 0.6758621967420345,
+                "median_ms": 0.6633399724960327
+              },
+              "first_graph": {
+                "mean_ms": 6.418140463712739,
+                "median_ms": 6.382669925689697
+              },
+              "post_target": {
+                "mean_ms": 7.094002659727887,
+                "median_ms": 7.054509878158569
+              },
+              "total": {
+                "mean_ms": 30.827728015620533,
+                "median_ms": 30.77858066558838
+              }
+            }
+          }
+        ],
+        "saving_vs_last_off_ms": 73.26390664093196
+      },
+      "no_events": {
+        "requests": 24,
+        "output_tokens": 2607,
+        "four_row_cache_audit": true,
+        "runs": [
+          {
+            "overlap": false,
+            "decode_calls": 168,
+            "decode_ms": 5388.391290791333,
+            "width_8_calls": 168,
+            "same_output": true
+          },
+          {
+            "overlap": true,
+            "decode_calls": 168,
+            "decode_ms": 5302.179149817675,
+            "width_8_calls": 168,
+            "same_output": true
+          },
+          {
+            "overlap": true,
+            "decode_calls": 168,
+            "decode_ms": 5244.17740246281,
+            "width_8_calls": 168,
+            "same_output": true
+          },
+          {
+            "overlap": false,
+            "decode_calls": 168,
+            "decode_ms": 5283.603378105909,
+            "width_8_calls": 168,
+            "same_output": true
+          }
+        ],
+        "saving_vs_last_off_ms": 10.425101965665817
+      }
+    }
+  }
+}
