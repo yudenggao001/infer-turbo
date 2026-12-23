@@ -1,5 +1,7 @@
 # QwenInfer
 
+[在现有 vLLM Ascend 镜像中隔离安装 wheel](WHEEL.md) · [0.1.33 DSpark 分场景剖析](DSPARK33.md)
+
 ### 三方精度与性能对照
 
 **[综合报告 HTML](docs/evaluation/QwenInfer-0.1.32-Report.html)**　[Word 版](docs/evaluation/QwenInfer-0.1.32-Report.docx)　[在线表格与复现说明](docs/evaluation/README.md)
