@@ -1,6 +1,7 @@
 """Qwen3 DSpark greedy block proposals, sharing the target's page allocation only."""
 
 import json
+import os
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -10,7 +11,9 @@ import torch.nn.functional as F
 from safetensors import safe_open
 
 from .attention import Batch
-from .graphs import DecodeGraph
+from .draft_window import DraftWindow
+from .graphs import DecodeGraph, DecodeInputs
+from .linear import swiglu
 
 
 def _rms(x, weight, eps):
@@ -50,8 +53,10 @@ class DSpark:
         spec = c["dflash_config"]
         self.layout = layout = target.layout
         self.embed = target.embed
-        self.width = target.draft
+        self.width = getattr(target, "proposal_steps", target.draft)
         self.taps = tuple(spec["target_layer_ids"])
+        tokens = int(os.getenv("QWEN_DSPARK_WINDOW", "0"))
+        self.window = DraftWindow(layout, tokens) if tokens else None
         self.mask = spec["mask_token_id"]
         self.tp = target.tp
         self.d = c["head_dim"]
@@ -169,21 +174,78 @@ class DSpark:
             target.layers[i + 1].pre for i in self.taps if i + 1 < len(target.layers)
         }
 
+        self.ops = None
+        if os.getenv("QWEN_DSPARK_FUSED") == "1":
+            if (
+                device.type != "npu"
+                or dtype != torch.bfloat16
+                or target.p2p is None
+                or (self.tp, h, n, self.d, self.qh, self.kh, v, r)
+                != (4, 5120, 5, 128, 8, 2, 64000, 256)
+                or layout.slots > 32
+                or layout.slots * self.width > 160
+            ):
+                raise ValueError("Fused DSpark requires the TP4 BF16 27B draft and a P2P ring")
+            import infer_ops
+            import torch_npu
+
+            self.ops = infer_ops
+            self.ring = target.p2p
+            self.offset = rank * (v // self.tp)
+            self.delta = delta.to(device)
+            # Separate flags for Markov's seven dependent winner reductions.
+            self.ipc = infer_ops.alloc_shmem_uint8((self.tp - 1) * 4096, device.index)
+            self.gen = torch.zeros(8, dtype=torch.long, device=device)
+            infer_ops.shmem_barrier_all()
+            self.w2 = self.w2.narrow(0, self.offset, v // self.tp).clone()
+            self.rope = torch.cat((self.cos[:, :64], self.sin[:, :64]), -1)
+            self.keys = torch.stack([layer.knorm for layer in self.layers])
+            # Pack only the proposal model. Its logits never select output IDs.
+            for obj, names in [(self, ("fc", "context", "head"))] + [
+                (layer, ("qkv", "out", "gate_up", "down")) for layer in self.layers
+            ]:
+                for name in names:
+                    setattr(obj, name, torch_npu.npu_format_cast(getattr(obj, name), 29))
+
     def _angles(self, positions):
         return tuple(
             t.index_select(0, positions.flatten())[:, None, :] for t in (self.cos, self.sin)
         )
 
+    def project(self, states):
+        if len(states) != len(self.taps):
+            raise RuntimeError("DSpark target hidden-state capture is incomplete")
+        return F.linear(torch.cat(states, -1), self.fc)
+
     def write_context(self, states, b):
         # Even rejected columns may be computed here. They lie past the
         # committed end and the next query overwrites its entire visible tail.
-        if len(states) != len(self.taps):
-            raise RuntimeError("DSpark target hidden-state capture is incomplete")
+        projected = getattr(b, "ds_context", None)
         hidden = [x.flatten(0, 1) for x in states]
-        for start in range(0, b.ids.numel(), 2048):
-            span = slice(start, start + 2048)
-            x = F.linear(torch.cat([h[span] for h in hidden], -1), self.fc)
+        segments = [(0, b.ids.numel())]
+        if self.window is not None and b.prefill and b.sizes is None and len(b.rows) == 1:
+            segments = self.window.history_segments(b.starts, b.ids.numel())
+        for left, right in segments:
+            self._write_span(b, hidden, projected, left, right)
+
+    def _write_span(self, b, hidden, projected, left, right):
+        for start in range(left, right, 2048):
+            span = slice(start, min(start + 2048, right))
+            x = self.project([h[span] for h in hidden]) if projected is None else projected[span]
             kv = F.linear(_rms(x, self.ctx_norm, self.eps), self.context)
+            if self.ops is not None:
+                keys, values = self.ops.dspark_context_kv_norm_rope(
+                    kv,
+                    self.keys,
+                    self.rope,
+                    b.positions.flatten()[span],
+                    self.eps,
+                    len(self.layers),
+                    self.kh,
+                )
+                for i, layer in enumerate(self.layers):
+                    _store(layer.cache, keys[i], values[i], b.offsets[span])
+                continue
             angles = self._angles(b.positions.flatten()[span])
             parts = kv.view(len(x), len(self.layers), 2, self.kh, self.d)
             for i, layer in enumerate(self.layers):
@@ -227,6 +289,18 @@ class DSpark:
 
     def _sample(self, x, anchor):
         local = F.linear(x, self.head)
+        if self.ops is not None:
+            return self.ops.dspark_markov_decode(
+                local.view(len(anchor), self.width, -1),
+                anchor.flatten().contiguous(),
+                self.w1,
+                self.w2,
+                d2t=self.delta,
+                local_ipc=self.ipc,
+                local_gen=self.gen,
+                vocab_offset=self.offset,
+                use_p2p=True,
+            )
         if self.tp > 1:
             gathered = local.new_empty(self.tp * local.size(0), local.size(1))
             dist.all_gather_into_tensor(gathered, local)
@@ -240,32 +314,59 @@ class DSpark:
             tokens.append(prev)
         return torch.stack(tokens, 1)
 
+    def _reduce(self, delta, x, weight):
+        if self.ops is not None:
+            # DSpark norms store gamma directly, with no Qwen target offset.
+            norm = SimpleNamespace(weight=weight, eps=self.eps)
+            h, residual = self.ring.reduce(delta.unsqueeze(0), x.unsqueeze(0), norm)
+            return h[0], residual[0]
+        if self.tp > 1:
+            dist.all_reduce(delta)
+        x = x + delta
+        return _rms(x, weight, self.eps), x
+
     def _query(self, b, capture=None):
+        if self.window is not None:
+            b = self.window.bind_block(b, b.positions[:, -1])
         x = F.embedding(b.ids.flatten(), self.embed)
-        angles = self._angles(b.positions)
-        for layer in self.layers:
-            qkv = F.linear(_rms(x, layer.pre, self.eps), layer.qkv)
-            q, k, v = qkv.view(len(x), -1, self.d).split((self.qh, self.kh, self.kh), 1)
-            q = _rope(_rms(q, layer.qnorm, self.eps), *angles)
-            k = _rope(_rms(k, layer.knorm, self.eps), *angles)
+        angles = self._angles(b.positions) if self.ops is None else None
+        h = _rms(x, self.layers[0].pre, self.eps)
+        for i, layer in enumerate(self.layers):
+            qkv = F.linear(h, layer.qkv)
+            if self.ops is not None:
+                q, k, v = self.ops.dspark_split_qkv_rmsnorm_rope(
+                    qkv,
+                    layer.qnorm,
+                    layer.knorm,
+                    self.rope,
+                    b.positions.flatten(),
+                    self.eps,
+                    self.qh,
+                    self.kh,
+                )
+                # Some infer_ops builds return flattened head dimensions.
+                q = q.view(len(x), self.qh, self.d)
+                k = k.view(len(x), self.kh, self.d)
+                v = v.view(len(x), self.kh, self.d)
+            else:
+                q, k, v = qkv.view(len(x), -1, self.d).split((self.qh, self.kh, self.kh), 1)
+                q = _rope(_rms(q, layer.qnorm, self.eps), *angles)
+                k = _rope(_rms(k, layer.knorm, self.eps), *angles)
             _store(layer.cache, k, v, b.offsets)
             y = F.linear(self._attention(q, layer.cache, b, capture).flatten(1), layer.out)
-            if self.tp > 1:
-                dist.all_reduce(y)
-            x = x + y
-            a, g = F.linear(_rms(x, layer.post, self.eps), layer.gate_up).chunk(2, -1)
-            y = F.linear(F.silu(a) * g, layer.down)
-            if self.tp > 1:
-                dist.all_reduce(y)
-            x = x + y
-        return self._sample(_rms(x, self.norm, self.eps), b.ids[:, 0])
+            h, x = self._reduce(y, x, layer.post)
+            y = F.linear(swiglu(F.linear(h, layer.gate_up)), layer.down)
+            following = self.layers[i + 1].pre if i + 1 < len(self.layers) else self.norm
+            h, x = self._reduce(y, x, following)
+        return self._sample(h, b.ids[:, 0])
 
     def propose(self, rows, ends, anchor):
         ids = anchor.new_full((len(rows), self.width), self.mask)
         ids[:, :1].copy_(anchor)
-        b = Batch(self.layout, ids, rows, ends)
         graph = self.graphs.get(len(rows))
-        return self._query(b) if graph is None else graph.run(b)
+        if graph is not None:
+            return graph.run(ids, rows, ends)
+        return self._query(Batch(self.layout, ids, rows, ends))
 
 
 class ProposalGraph(DecodeGraph):
@@ -275,18 +376,17 @@ class ProposalGraph(DecodeGraph):
         ids = torch.full((n, draft.width), draft.mask, device=draft.embed.device, dtype=torch.long)
         self.b = Batch(draft.layout, ids, list(range(n)), [1] * n)
         self.tasks, self.workspace, self.update = [], {}, update
-        self.inputs = None
-        self.window = None
+        self.inputs = DecodeInputs(draft.layout, n, draft.width, target=False)
+        self.inputs.tokens.fill_(draft.mask)
+        self.window = draft.window
         draft._query(self.b)
         torch.npu.synchronize()
         self.graph = torch.npu.NPUGraph()
         with torch.npu.graph(self.graph, stream=stream):
+            self.b = self.inputs.build(draft.layout)
             self.result = draft._query(self.b, self)
 
-    def run(self, b):
-        for field in ("ids", "offsets", "positions", "block_table"):
-            getattr(self.b, field).copy_(getattr(b, field))
-        self.b.lengths = b.lengths
-        # All dynamic inputs have been staged; only host FIA lengths change.
-        self.inputs = True
+    def run(self, ids, rows, ends):
+        # Noncausal proposal positions start at the committed length.
+        self.inputs.stage(ids, rows, ends, [1] * len(rows))
         return super().replay(self.b)

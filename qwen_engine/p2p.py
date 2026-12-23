@@ -240,7 +240,9 @@ class DecodeRings:
         n = x.size(0) * x.size(1)
         packed = n in getattr(model, "packed_residual_rows", ())
         delta = None
-        for layer in model.layers:
+        spark = getattr(model, "dspark", None)
+        taps = []
+        for i, layer in enumerate(model.layers):
             attn = layer.attn
             if packed and delta is not None and not isinstance(attn, Delta):
                 q, step, residual = model.packed_residual_ring.call(
@@ -254,6 +256,8 @@ class DecodeRings:
                 else:
                     h, residual = reduce(delta, layer.pre, residual)
                 delta = attn(h, batch)
+            if spark is not None and i - 1 in spark.taps:
+                taps.append(residual)
 
             if packed:
                 q, step, residual = model.packed_residual_ring.call(
@@ -268,7 +272,16 @@ class DecodeRings:
             else:
                 h, residual = reduce(delta, layer.post, residual)
                 delta = layer.mlp(h)
-        return reduce(delta, model.norm, residual)[0]
+        result, residual = reduce(delta, model.norm, residual)
+        if spark is not None:
+            if len(model.layers) - 1 in spark.taps:
+                taps.append(residual)
+            # Each rank owns contiguous, complete hidden rows. Project the
+            # concatenated taps locally and gather only one hidden per row.
+            local = spark.project(taps)
+            batch.ds_context = local.new_empty(n, local.size(-1))
+            dist.all_gather_into_tensor(batch.ds_context, local)
+        return result
 
     def forward(self, model, x, batch):
         if (
@@ -333,7 +346,7 @@ def prepare(model):
         or model.embed.dtype != torch.bfloat16
         or (
             model.layout.slots * (model.draft + 1) > _MAX_TOKENS
-            and (model.draft != 31 or model.layout.slots * (model.mtp_steps + 1) > _MAX_TOKENS)
+            and (model.draft != 31 or model.layout.slots * (model.proposal_steps + 1) > _MAX_TOKENS)
         )
     ):
         raise ValueError(

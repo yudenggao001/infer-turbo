@@ -237,7 +237,11 @@ class _Half:
         delta = torch.empty_like(self.local)
         dist.reduce_scatter_tensor(delta, self.partial, async_op=True).wait()
         if norm is model.norm:
-            last = norm(self.local + delta)
+            residual = self.local + delta
+            spark = getattr(model, "dspark", None)
+            if spark is not None and len(model.layers) - 1 in spark.taps:
+                self._capture(spark, residual)
+            last = norm(residual)
             if self.group is None:
                 return (_gather(last, model.tp),)
             dst = torch.empty_like(self.initial)
@@ -276,12 +280,21 @@ class _Half:
         finally:
             for _, _, work in jobs:
                 work.wait()
-        if getattr(model, "dspark", None) is not None and norm in model.dspark.boundaries:
-            gather(self.local)
-            dst, _, work = jobs.pop()
-            work.wait()
-            self.taps.append(dst[: self.batch.ids.numel()].view_as(self.x))
+        spark = getattr(model, "dspark", None)
+        if spark is not None and norm in spark.boundaries:
+            self._capture(spark, self.local)
         return tuple(dst for dst, _, _ in jobs)
+
+    def _capture(self, spark, rows):
+        # Retain our complete hidden rows across tap layers. Project once at
+        # the last tap, on the same stream that produced the residuals.
+        self.taps.append(rows)
+        if len(self.taps) == len(spark.taps):
+            local = spark.project(self.taps)
+            dst = torch.empty_like(self.initial)
+            dist.all_gather_into_tensor(dst, local, group=self.group, async_op=True).wait()
+            self.context = dst[: self.batch.ids.numel()].view_as(self.x)
+            self.taps.clear()
 
     def submit(self, data, norm, following=None):
         # Keep the main-stream partial alive through the consumer wait.
@@ -548,9 +561,9 @@ def _parts(model, x, batch, main, side, alternate):
     return dim, halves
 
 
-def _join(dim, halves, tap=None):
+def _join(dim, halves, context=False):
     def get(h):
-        return h.take()[0].view_as(h.x) if tap is None else h.taps[tap]
+        return h.context if context else h.take()[0].view_as(h.x)
 
     if dim == 1:
         # For a single sequence, all boundaries are chronological.
@@ -610,7 +623,7 @@ def forward(model, x, batch):
             return last.finish(x, halves, model.layers[-1])
         result = _join(dim, halves)
         if getattr(model, "dspark", None) is not None:
-            batch.taps.extend(_join(dim, halves, i) for i in range(len(model.dspark.taps)))
+            batch.ds_context = _join(dim, halves, context=True).flatten(0, 1)
         return result
     finally:
         if side is not None:

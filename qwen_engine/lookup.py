@@ -109,11 +109,24 @@ class Lookup:
         return packets
 
     def propose(self, rows, outputs, counts, lead=None):
-        packets = []
         self.commit(rows, outputs, counts)
+        return self.propose_committed(rows, outputs, counts, lead)
+
+    def propose_committed(self, rows, outputs, counts, lead, *, prefer_history=0):
+        packets = []
         if lead is None:
             lead = [[]] * len(rows)
         for row, tokens, count, mtp in zip(rows, outputs, counts, lead, strict=True):
+            # DSpark can miss a recurrent first token, including tokens
+            # outside its reduced vocabulary. A strong committed match on
+            # just one row need not wait for every other row to repeat.
+            if prefer_history:
+                history = self.row_proposal(row, prefer_history, self.width)
+                if history:
+                    self.leads[row] = 0
+                    self.lengths[row] = self.width
+                    packets.append([tokens[count - 1], *history])
+                    continue
             # The remaining target predictions include rejected positions.
             # Tentative MTP IDs influence this search only. Their values may
             # enter prefix on the next iteration strictly via accepted tokens.

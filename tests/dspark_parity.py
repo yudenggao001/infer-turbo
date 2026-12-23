@@ -23,7 +23,7 @@ def exercise(m, case, n, limit, folder, offset):
     rows = list(range(n))
     start = 0
     for row, l in enumerate(size):
-        pages = (l + limit + 14 + 127) // 128
+        pages = (l + limit + 2 * m.draft + m.layout.block - 1) // m.layout.block
         m.layout.blocks[row, :pages] = torch.arange(
             start, start + pages, device=m.device, dtype=torch.int32
         )
@@ -54,6 +54,8 @@ def exercise(m, case, n, limit, folder, offset):
         _, pred = g.replay(b)
         for y, t in zip(ref, pred.flatten().tolist(), strict=True):
             y.append(t)
+    if getattr(m.dspark, "ops", None) is not None and m.dspark.gen[1].item():
+        raise RuntimeError("DSpark Markov communication error")
     bad = [(i, j) for i in rows for j in range(limit) if ref[i][j] != fixed[i][j]]
     if not m.rank:
         print(

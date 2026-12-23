@@ -147,8 +147,8 @@ def main():
                 print(
                     f"Loaded {len(model.layers)} layers, TP={model.tp}, "
                     f"draft_width={model.draft}, MTP={model.mtp_steps}, "
-                    f"lookup_width={model.draft - model.mtp_steps if model.lookup else 0}, "
-                    f"DSpark={model.draft if model.dspark else 0}, device={device}",
+                    f"lookup_width={model.draft - model.proposal_steps if model.lookup else 0}, "
+                    f"DSpark={model.proposal_steps if model.dspark else 0}, device={device}",
                     flush=True,
                 )
             if args.command == "generate":

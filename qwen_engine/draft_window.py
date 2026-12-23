@@ -76,6 +76,12 @@ class DraftWindow:
         # rotary positions must remain valid for following speculative steps.
         if batch.ids.size(1) != 1 or batch.sizes is not None:
             raise ValueError("Draft attention window requires a single query per row")
+        return self.bind_block(batch, positions, table_view=table_view)
+
+    def bind_block(self, batch, positions, *, table_view=None):
+        """Noncausal proposals read through the last query, even across a page boundary."""
+        if batch.sizes is not None or batch.ids.size(1) > self.block:
+            raise ValueError("Draft window requires unpacked queries up to one page wide")
         b = copy(batch)
         b.lengths = self.lengths(batch.lengths)
         if table_view is not None:
@@ -83,7 +89,11 @@ class DraftWindow:
             return b
         table = batch.block_table
         if positions is None:
-            positions = torch.tensor(batch.starts, device=table.device, dtype=torch.long)
+            positions = (
+                batch.positions[:, -1]
+                if batch.ids.size(1) > 1
+                else torch.tensor(batch.starts, device=table.device, dtype=torch.long)
+            )
         skip = ((positions + 1 - self.tokens) // self.block).clamp_min(0)
         cols = (self.cols + skip[:, None]).clamp_max(table.size(1) - 1)
         b.block_table = torch.cat((table[:, :1], table.gather(1, cols)), 1)

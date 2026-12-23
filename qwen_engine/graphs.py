@@ -431,7 +431,7 @@ def capture(model, batches):
                 for kind in kinds:
                     key = (kind, n, width)
                     model.graphs[key] = DecodeGraph(model, *key, stream, update)
-                if model.direct:
+                if model.direct and model.mtp_steps:
                     target = model.graphs["target", n, width]
                     model.graphs["refresh", n, width] = RefreshGraph(model, target, stream)
             if getattr(model, "dspark", None) is not None:
