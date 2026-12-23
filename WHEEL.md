@@ -8,6 +8,18 @@ QwenInfer 可以用 wheel 部署，在独立进程里加载相同的目标模型
 
 发布包对应提交 `1a97db3`，上一版为 `251886b`。在下文所列 vLLM Ascend 镜像中隔离安装 0.1.34 后，分别从包内用 S5 配置启动 MTP 和 DSpark，两个进程都通过了健康检查、模型列表和 32 token 生成测试。MTP 的性能对照取自 0.1.31，启动测试不计入性能数据。
 
+## 离线交付包
+
+测试人员可以使用 `QwenInfer-0.1.34-910B4-TP4.zip`，SHA-256 为 `cb5b55a0c473f99d27e6feaa287cd81d2758ba2e6ddd76e87adecf9818bec815`。二进制交付物保存在构建机的 dist 目录。将包解压到测试容器，在解压目录按 README.md 操作。脚本执行安装校验和隔离启动，压测在同容器的另一个终端执行。测试环境需要提供下文所列的依赖和模型。
+
+```bash
+sha256sum -c SHA256SUMS
+bash qi.sh serve --profile S5 --model /model --dspark /draft --check
+bash qi.sh serve --profile S5 --model /model --dspark /draft --port 8031
+```
+
+[独立交付验证](results/0.1.34-kit-S5.json)使用包内封存的原始压测客户端，S5 八条输入、输出共 2,400 个生成 token，输出摘要逐条一致。吞吐 110.75 token/s，平均 TTFT 1,198.23 ms，TPOT 5.051 ms/token。该轮仅验证可复现性，未并入正式成绩。直接用 wheel 里的 bench.py 会得到另一个客户端文件摘要，因为 wheel 使用 LF 换行，存档为 CRLF。两者统一换行后内容完全一致。离线包的 `bash qi.sh bench run` 直接调用存档文件。分支上随后合入的缓存重置请求体读取修复未包含在实测包内。
+
 ## 0.1.33 归档
 
 使用 `qwen_infer-0.1.33-cp312-cp312-linux_aarch64.whl` 完成[精度与性能验证](docs/evaluation/QwenInfer-0.1.33-Report.html)。SHA-256 为 `db99968429403cba235158db5601862ad726e5275512682a9b31d1fd35cbe5b5`。

@@ -1,0 +1,68 @@
+{
+  "purpose": "S5 distribution check only; excluded from performance aggregation",
+  "kit": "QwenInfer-0.1.34-910B4-TP4.zip",
+  "kit_sha256": "cb5b55a0c473f99d27e6feaa287cd81d2758ba2e6ddd76e87adecf9818bec815",
+  "wheel": "qwen_infer-0.1.34-cp312-cp312-linux_aarch64.whl",
+  "wheel_sha256": "c670e752707920419244521407d7136821847b96d7a1ac0efa5ddf0f49934c5c",
+  "source": "1a97db3",
+  "config": {
+    "checkpoint": "Qwen3.6-27B-W8A8",
+    "hardware": "910B4",
+    "tp": 4,
+    "rounds": 1,
+    "model": "qwen36",
+    "tokenizer_sha256": "5f9e4d4901a92b997e463c1f46055088b6cca5ca61a6522d1b9f64c4bb81cb42",
+    "client_sha256": "7af9c590066a4fb60715ebd66464f8f4b5e3d63a23a488f9a9b4b6b0f3f6efb2"
+  },
+  "input_sha256": "a71be3b71fbf86ee356d2fc8d4d6aadb6f1e4118371630472d252410b59c0f49",
+  "measured_file_sha256": "b8cb7c6e5240810d3c9f27930a8b76f97af7b42af9fbbd171428b264821d4ebb",
+  "kit_run_file_sha256": "497ff0d1af64fcaf54bd97c319e07027a1c255ba023c06db39be351379a3ba9a",
+  "measured_output_sha256": [
+    "af27e643049a4337a5f92f2347bde13ac4b1a92fbbb9f2067e042609679a5e1a",
+    "31c0e2b292ee1cf39fa813c703148f4179da6c06e14158d8c0aaaa757daf4e91",
+    "74aa654eb3256abcd386041aca76bf3e10b73ff943947f847afd8d11c1049687",
+    "614e246c1e09d2a3f5ca5bc3ce4098512db826ab4c664de9e57f012881b64d1e",
+    "066108129a63cb54f85d3c851525fc8181b2059a4943e5d6539f474dac79e11a",
+    "06c11ec46bdc5501d76d4ae51ebafd2a0ca2ee5bef9462b1627a9cc46053b141",
+    "6408dcc693e3381a06da0a2cd18ae6cae582c5b280711eef73a984480dd7154a",
+    "2c9f72b94f8003529d0d289552a7cd2cc6d93e5b21aa743d53e76bde3a2b9fc8"
+  ],
+  "kit_output_sha256": [
+    "af27e643049a4337a5f92f2347bde13ac4b1a92fbbb9f2067e042609679a5e1a",
+    "31c0e2b292ee1cf39fa813c703148f4179da6c06e14158d8c0aaaa757daf4e91",
+    "74aa654eb3256abcd386041aca76bf3e10b73ff943947f847afd8d11c1049687",
+    "614e246c1e09d2a3f5ca5bc3ce4098512db826ab4c664de9e57f012881b64d1e",
+    "066108129a63cb54f85d3c851525fc8181b2059a4943e5d6539f474dac79e11a",
+    "06c11ec46bdc5501d76d4ae51ebafd2a0ca2ee5bef9462b1627a9cc46053b141",
+    "6408dcc693e3381a06da0a2cd18ae6cae582c5b280711eef73a984480dd7154a",
+    "2c9f72b94f8003529d0d289552a7cd2cc6d93e5b21aa743d53e76bde3a2b9fc8"
+  ],
+  "measured_summary": {
+    "output_tokens": 2400,
+    "requests": 8,
+    "wall_s": 21.67872049473226,
+    "tok_s": 110.70764072922012,
+    "requests_s": 0.36902546909740036,
+    "ttft_ms": 1193.9724411349744,
+    "p95_ttft_ms": 1196.9088399782777,
+    "tpot_ms": 5.068562977424009,
+    "p95_tpot_ms": 7.452833491150153,
+    "repetitive": 0,
+    "capped": 8,
+    "quality_pct": null
+  },
+  "kit_summary": {
+    "output_tokens": 2400,
+    "requests": 8,
+    "wall_s": 21.67033897107467,
+    "tok_s": 110.75045956611447,
+    "requests_s": 0.3691681985537149,
+    "ttft_ms": 1198.2302220421843,
+    "p95_ttft_ms": 1204.5765058137476,
+    "tpot_ms": 5.050860428684282,
+    "p95_tpot_ms": 7.235939357504498,
+    "repetitive": 0,
+    "capped": 8,
+    "quality_pct": null
+  }
+}

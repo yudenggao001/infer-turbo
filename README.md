@@ -1,6 +1,6 @@
 # QwenInfer
 
-[在现有 vLLM Ascend 镜像中隔离安装 wheel](WHEEL.md) · [0.1.33 DSpark 分场景剖析](DSPARK33.md)
+[在现有 vLLM Ascend 镜像中隔离安装 wheel](WHEEL.md) · [DSpark 五场剖析和首候选拒绝诊断](DSPARK33.md)
 
 ### [0.1.34 · 五场实测和完整时延](docs/evaluation/QwenInfer-0.1.34-Report.html)
 
