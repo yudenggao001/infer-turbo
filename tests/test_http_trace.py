@@ -2,6 +2,7 @@
 
 import hashlib
 import json
+from io import BytesIO
 from queue import Full
 from types import SimpleNamespace
 from unittest.mock import Mock
@@ -17,9 +18,33 @@ from tests.tiny import tiny
 
 
 def reset(s):
-    req = SimpleNamespace(path="/reset_prefix_cache", reply=Mock())
+    req = SimpleNamespace(
+        path="/reset_prefix_cache",
+        headers={"Content-Length": "2"},
+        rfile=BytesIO(b"{}"),
+        reply=Mock(),
+    )
     server.handler(s, None, None).do_POST(req)
+    assert req.rfile.tell() == 2
     req.reply.assert_called_once_with(200, {"success": True, "prefix_cache": False})
+
+
+@pytest.mark.parametrize("size", [None, "0", "-1", "bad", "3", str(16 * 1024 * 1024 + 1)])
+def test_reset_request_length(size):
+    scheduler = Mock()
+    req = SimpleNamespace(
+        path="/reset_prefix_cache",
+        headers={} if size is None else {"Content-Length": size},
+        rfile=BytesIO(),
+        reply=Mock(),
+    )
+    server.handler(scheduler, None, None).do_POST(req)
+    if size in (None, "0"):
+        req.reply.assert_called_once_with(200, {"success": True, "prefix_cache": False})
+        scheduler.reset_trace.assert_called_once_with()
+    else:
+        assert req.reply.call_args.args[0] == 400
+        scheduler.reset_trace.assert_not_called()
 
 
 def drain(s):

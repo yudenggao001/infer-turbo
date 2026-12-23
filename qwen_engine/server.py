@@ -79,20 +79,26 @@ def handler(scheduler, tokenizer, name):
                 self.reply(404, {"error": "Unknown endpoint"})
 
         def do_POST(self):
-            if self.path == "/reset_prefix_cache":
-                # State is private to each live request. No cross-request cache to flush.
-                if hasattr(scheduler, "reset_trace"):
-                    scheduler.reset_trace()
-                self.reply(200, {"success": True, "prefix_cache": False})
-                return
-            if self.path != "/v1/completions":
+            reset = self.path == "/reset_prefix_cache"
+            if not reset and self.path != "/v1/completions":
                 self.reply(404, {"error": "Unknown endpoint"})
                 return
             try:
                 size = int(self.headers.get("Content-Length", 0))
-                if not 0 < size <= 16 * 1024 * 1024:
+                if not 0 <= size <= 16 * 1024 * 1024 or (not size and not reset):
                     raise ValueError("Invalid content length")
-                payload = json.loads(self.rfile.read(size))
+                # Even a reset can carry a body. Closing with unread bytes can reset TCP.
+                body = self.rfile.read(size)
+                if len(body) != size:
+                    raise ValueError("Incomplete request body")
+                if reset:
+                    # There is no cross-request prefix cache. Only tracing needs resetting.
+                    if hasattr(scheduler, "reset_trace"):
+                        scheduler.reset_trace()
+                    self.reply(200, {"success": True, "prefix_cache": False})
+                    return
+                payload = json.loads(body)
+                del body
                 job = parse(payload, tokenizer, scheduler.dispatch.model, name)
                 scheduler.incoming.put_nowait(job)
             except (ValueError, TypeError) as exc:
