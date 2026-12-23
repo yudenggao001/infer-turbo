@@ -53,6 +53,17 @@ def gsm(pred):
     }
 
 
+def final_answer(text):
+    """Strip one leading reasoning block. Never score an unfinished trace as an answer."""
+    stripped = text.lstrip()
+    if not stripped.startswith("<think>"):
+        return text, "plain"
+    _, closed, tail = stripped.partition("</think>")
+    if not closed:
+        return "", "unfinished"
+    return tail.lstrip(), "closed"
+
+
 def longbench(pred):
     # Use reviewed copies of the official LongBench v1 evaluation files.
     for filename, expected in {
@@ -78,9 +89,23 @@ def longbench(pred):
                 refs.append(ref["answers"])
                 classes = ref["all_classes"]
                 rec.append(x)
-            value = scorer(task, [x["text"] for x in rec], refs, classes)
+            raw = [x["text"] for x in rec]
+            answers, states = zip(*(final_answer(text) for text in raw), strict=True)
+            raw_score = scorer(task, raw, refs, classes)
+            value = (
+                raw_score
+                if states.count("plain") == len(raw)
+                else scorer(task, answers, refs, classes)
+            )
             tasks[task] = dict(
-                score=value, metric=dataset2metric[task].__name__, cap=limit, **summary(rec)
+                score=value,
+                raw_score=raw_score,
+                closed=states.count("closed"),
+                unfinished=states.count("unfinished"),
+                empty_after_extraction=sum(not text.strip() for text in answers),
+                metric=dataset2metric[task].__name__,
+                cap=limit,
+                **summary(rec),
             )
             print(task, len(rec), value, flush=True)
     require(
@@ -88,6 +113,8 @@ def longbench(pred):
     )
     return {
         "macro": round(mean(t["score"] for t in tasks.values()), 4),
+        "raw_macro": round(mean(t["raw_score"] for t in tasks.values()), 4),
+        "extraction": "leading-think-v1",
         "tasks": tasks,
         "sha256": {
             f: digest(f)
