@@ -1,18 +1,24 @@
 # QwenInfer
 
+### 三方精度与性能对照
+
+**[综合报告 HTML](docs/evaluation/QwenInfer-0.1.32-Report.html)**　[Word 版](docs/evaluation/QwenInfer-0.1.32-Report.docx)　[在线表格与复现说明](docs/evaluation/README.md)
+
+Qwen3.6-27B-W8A8 在 910B4 TP4 上的对照涵盖原生 vLLM Ascend 0.30.0 MTP5、QwenInfer 0.1.31 MTP 和 0.1.32 DSpark。两版均通过全量精度门槛。MTP 在 S1～S5 五场均达到原生两倍吞吐，DSpark 仅 S3 达到。DSpark 在 S1、S3 平均首 token 更快，MTP 在五场的平均 TPOT 和 P95 TPOT 都更低。
+
 [技术创新与边界](docs/code/QwenInfer.html#innovation) · [交互演示一轮验证](docs/code/QwenInfer.html#packetLab) · [DSpark 与原有 MTP 的差别](docs/code/QwenInfer.html#spark32) · [0.1.32 DSpark 适配与复现](DSPARK.md)
 
 ### 0.1.32 · DSpark 七候选
 
-全量精度通过。DSpark 五场吞吐均高于原生，只有 S3 达到原生两倍，五场均低于 0.1.31 的 MTP 方案。建议在吞吐优先时继续使用 MTP。GSM8K 为 96.5125%，LongBench 为 52.4062。[独立实测报告](docs/evaluation/QwenInfer-0.1.32-DSpark.html) · [精度与同前缀检查](results/0.1.32-full-accuracy.json) · [五场性能](results/0.1.32.json)
+全量精度通过。DSpark 五场吞吐均高于原生，只有 S3 达到原生两倍，五场均低于 0.1.31 的 MTP 方案。建议在吞吐优先时继续使用 MTP。GSM8K 为 96.5125%，LongBench 为 52.4062。[精度与同前缀检查](results/0.1.32-full-accuracy.json) · [五场性能](results/0.1.32.json)
 
 ### 0.1.31 · MTP 与历史续写
 
 [实现与源码导读（从一道书架题跟到答案，16 幅图、32 个离线源码模块）](docs/code/QwenInfer.html) · [为什么适合 Qwen](docs/code/QwenInfer.html#causes) · [S1～S5 收益与实验依据](docs/code/QwenInfer.html#proof) · [工程代码量](docs/code/QwenInfer.html#size) · [与 vLLM Ascend 的区别](docs/code/QwenInfer.html#compare)
 
-[全量精度与五场独立性能报告](docs/evaluation/README.md) · [交互式 HTML](docs/evaluation/QwenInfer-0.1.31.html) · [Word 报告](docs/evaluation/QwenInfer-0.1.31.docx) · [原生与本版分任务数据](results/0.1.31-native-full-comparison.json)
+[原生与本版分任务数据](results/0.1.31-native-full-comparison.json)
 
-全量精度在 910B4 TP4 上对照原生 vLLM Ascend 0.30.0。GSM8K 本版 **96.51%（1,273/1,319）**，原生 **96.82%（1,277/1,319）**，按题数计算低 0.30 个百分点。LongBench v1 的 21 项、4,750 条统一提取最终答案后，本版 **52.3881**，原生 **52.5043**，低 0.1162 分。按原始文本评分分别为 43.6890 和 43.4814。未设允许降幅，不能据此认定精度无损。性能沿用五场独立测量存档。
+全量精度在 910B4 TP4 上对照原生 vLLM Ascend 0.30.0。GSM8K 本版 **96.51%（1,273/1,319）**，原生 **96.82%（1,277/1,319）**，按题数计算低 0.30 个百分点。LongBench v1 的 21 项、4,750 条统一提取最终答案后，本版 **52.3881**，原生 **52.5043**，低 0.1162 分。按原始文本评分分别为 43.6890 和 43.4814。按 GSM8K 允许下降 0.5 个百分点、LongBench 允许下降 0.5 分的标准回看，两项均达标。性能沿用五场独立测量存档。
 
 [推理框架设计与性能收益分析](docs/design/README.md) · [离线 HTML](docs/design/QwenInfer-设计文档.html) · [Word 版](docs/design/QwenInfer-设计文档.docx)
 

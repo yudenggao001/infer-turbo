@@ -4,7 +4,7 @@
 
 ## 实测结论
 
-**全量精度通过。DSpark 五场吞吐均高于原生，只有 S3 达到原生两倍，五场均低于 0.1.31 的 MTP 方案。建议在吞吐优先时继续使用 MTP。** [独立实测报告](docs/evaluation/QwenInfer-0.1.32-DSpark.html) · [精度与同前缀检查](results/0.1.32-full-accuracy.json) · [五场性能](results/0.1.32.json)
+**全量精度通过。DSpark 五场吞吐均高于原生，只有 S3 达到原生两倍，五场均低于 0.1.31 的 MTP 方案。建议在吞吐优先时继续使用 MTP。** [三方综合报告](docs/evaluation/QwenInfer-0.1.32-Report.html) · [精度与同前缀检查](results/0.1.32-full-accuracy.json) · [五场性能](results/0.1.32.json)
 
 原生为 vLLM 与 vLLM Ascend 0.30.0、V2、MTP5。MTP 为 QwenInfer 0.1.31 各场景配置，S1 包含两步预测与历史续写。DSpark 为 0.1.32，各场景固定七个候选。两套旧方案沿用存档，均未重测。先验精度，再单独测试每一场。
 
@@ -51,7 +51,7 @@
 | S4 | 158.24 | 37.07 | 52.26 | +66.98% | -40.95% |
 | S5 | 8.90 | 4.31 | 6.58 | +26.08% | -52.50% |
 
-降幅按 1 − DSpark 时延 ÷ 对照时延计算，负值代表变慢。[交互报告](docs/evaluation/QwenInfer-0.1.32-DSpark.html#latency)可切换均值与 P95。原生和本轮主机、客户端版本不同。两套 QwenInfer 采用相同 HTTP 客户端，服务参数和算子路径有差异。这组单轮数据不足以单独量出草稿算法的净收益。
+降幅按 1 − DSpark 时延 ÷ 对照时延计算，负值代表变慢。[交互报告](docs/evaluation/QwenInfer-0.1.32-Report.html#latency)分别列出均值与 P95。原生和本轮主机、客户端版本不同。两套 QwenInfer 采用相同 HTTP 客户端，服务参数和算子路径有差异。这组单轮数据不足以单独量出草稿算法的净收益。
 
 ### 差距发生在哪里
 
