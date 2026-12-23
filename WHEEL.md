@@ -4,6 +4,12 @@ QwenInfer 可以用 wheel 部署，在独立进程里加载相同的目标模型
 
 ## 最新验证包
 
+使用 `qwen_infer-0.1.34-cp312-cp312-linux_aarch64.whl` 进行[五场实测](docs/evaluation/QwenInfer-0.1.34-Report.html)。SHA-256 为 `c670e752707920419244521407d7136821847b96d7a1ac0efa5ddf0f49934c5c`。仅调整 S1、S2、S5。两版 370 个引擎与运行库文件逐字节一致，S3、S4 配置相同，沿用 0.1.33 的全量 GSM8K 96.5125% 和 LongBench 52.2562。0.1.34 重新抽检五场 7,132 个同前缀位置，差异为零，随后分别重新测量 HTTP 吞吐和时延。可用 `python tools/evaluation/compare_wheels.py 旧包.whl 新包.whl` 核对两个包内的文件和评测配置。外部权重、数据集和评分脚本需要单独核对。
+
+发布包对应提交 `1a97db3`，上一版为 `251886b`。在下文所列 vLLM Ascend 镜像中隔离安装 0.1.34 后，分别从包内用 S5 配置启动 MTP 和 DSpark，两个进程都通过了健康检查、模型列表和 32 token 生成测试。MTP 的性能对照取自 0.1.31，启动测试不计入性能数据。
+
+## 0.1.33 归档
+
 使用 `qwen_infer-0.1.33-cp312-cp312-linux_aarch64.whl` 完成[精度与性能验证](docs/evaluation/QwenInfer-0.1.33-Report.html)。SHA-256 为 `db99968429403cba235158db5601862ad726e5275512682a9b31d1fd35cbe5b5`。
 
 ## 已验证的环境
@@ -17,7 +23,7 @@ QwenInfer 可以用 wheel 部署，在独立进程里加载相同的目标模型
 以下命令在已配置好的测试容器中执行。容器只映射分配给本次测试的 4 张空闲卡，设备在容器内编号为 0～3。原服务占用同一组卡时，请另选空闲卡或错峰运行。端口隔离不能解决显存争用。
 
 ```bash
-WHEEL=/packages/qwen_infer-0.1.33-cp312-cp312-linux_aarch64.whl
+WHEEL=/packages/qwen_infer-0.1.34-cp312-cp312-linux_aarch64.whl
 MODEL=/models/Qwen3.6-27B-W8A8
 DRAFT=/models/dspark-step3660-with-head
 QI=$(mktemp -d)

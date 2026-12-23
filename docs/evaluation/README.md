@@ -1,5 +1,9 @@
 # QwenInfer 精度与性能综合报告
 
+[0.1.34 · 五场 HTTP 吞吐、时延与精度核对](QwenInfer-0.1.34-Report.html)
+
+吞吐超过 MTP 的场景为 S1、S3，达到原生两倍的场景为 S1、S3。仅调整 S1、S2、S5。两版 370 个引擎与运行库文件逐字节一致，S3、S4 配置相同，沿用 0.1.33 的全量 GSM8K 96.5125% 和 LongBench 52.2562。0.1.34 重新抽检五场 7,132 个同前缀位置，差异为零，随后分别重新测量 HTTP 吞吐和时延。
+
 [0.1.33 · 原生、MTP 和两版 DSpark 的四方报告](QwenInfer-0.1.33-Report.html)
 
 全量精度通过。GSM8K 答对 1,273/1,319，准确率 96.5125%，比原生低 0.3033 个百分点。LongBench v1 评完 4,750 条，宏平均 52.2562，比原生低 0.2481 分。五组同前缀抽检 7,132 个位置，差异为零。吞吐超过 MTP 的场景为 S3，达到原生两倍吞吐的场景为 S1、S3。
@@ -76,7 +80,7 @@ S1、S2、S5 忽略 EOS。S5 单独以并发 1 执行。S4 从六项任务各取
 
 S3 两个 QwenInfer 版本都答对 61 题。S4 的输出总量相同，20 条得分相同。DSpark 比 MTP 低 7.98 分，其中一道段落计数题和一道代码补全题合计贡献约 7.92 分。S4 采用子集评分，不能代替全量 LongBench。
 
-[压测定义](../../BENCHMARK.md)　[HTTP 计时逻辑](../../qwen_engine/bench.py#L227-L237)　[场景配置](../../profiles/910b4-tp4.json)　[DSpark 配置](../../profiles/910b4-tp4-dspark.json)
+[压测定义](../../BENCHMARK.md)　[HTTP 计时逻辑](../../qwen_engine/bench.py#L227-L237)　[场景配置](../../profiles/910b4-tp4.json)　[DSpark 配置](profiles/910b4-tp4-dspark-0.1.32.json)
 
 ## 平均时延随负载怎样变化
 
@@ -372,7 +376,7 @@ python "$REPO/tools/evaluation/score.py" lb
 
 ### QwenInfer DSpark 服务与精度检查
 
-在[DSpark 实现版本](https://github.com/yudenggao001/infer-turbo/tree/f6fd58111fb56a73a6bf4b6ec21d8f9fdc2ec813)上使用[七候选配置](../../profiles/910b4-tp4-dspark.json)。按[草稿权重与服务说明](../../DSPARK.md)准备与目标模型匹配的缩减词表头，使用新的工作目录，沿用上方相同的预测和评分命令。依次核对同前缀检查与全量精度。GSM、LB 分别指向两份评分文件所在目录。
+在[DSpark 实现版本](https://github.com/yudenggao001/infer-turbo/tree/f6fd58111fb56a73a6bf4b6ec21d8f9fdc2ec813)上使用[七候选配置](profiles/910b4-tp4-dspark-0.1.32.json)。按[草稿权重与服务说明](../../DSPARK.md)准备与目标模型匹配的缩减词表头，使用新的工作目录，沿用上方相同的预测和评分命令。依次核对同前缀检查与全量精度。GSM、LB 分别指向两份评分文件所在目录。
 
 ~~~bash
 python "$REPO/tools/evaluation/dspark_gate.py" "$GSM/gsm.summary.json" "$LB/lb.summary.json" || exit 1

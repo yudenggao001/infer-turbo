@@ -14,8 +14,9 @@ def read(name):
     return json.loads((RESULTS / (name + ".json")).read_bytes())
 
 
-def test_accuracy_precedes_timing():
-    evidence = read("0.1.33-full-accuracy")
+@pytest.mark.parametrize("version", ["0.1.33", "0.1.34"])
+def test_accuracy_precedes_timing(version):
+    evidence = read(version + "-full-accuracy")
     history = read("0.1.31-native-full-comparison")
     measurements = evidence["dspark"]
     gate = evaluate(measurements["gsm8k"], measurements["longbench_v1"], history["native"])
@@ -28,8 +29,21 @@ def test_accuracy_precedes_timing():
     assert all(v["mismatches"] == 0 for v in prefix.values())
 
 
-def test_latency_and_independent_scenarios():
-    data = read("0.1.33")
+def test_unchanged_full_evaluation_inputs():
+    original = read("0.1.33-full-accuracy")
+    update = read("0.1.34-full-accuracy")
+    reuse = update["accuracy_reuse"]
+    assert reuse["source"] == original["version"]
+    assert reuse["changed_profiles"] == ["S1", "S2", "S5"]
+    assert set(reuse["unchanged_accuracy_profiles"]) == {"S3", "S4"}
+    assert update["checkpoints"] == original["checkpoints"]
+    assert update["dspark"] == original["dspark"]
+    assert update["wheel_sha256"] != original["wheel_sha256"]
+
+
+@pytest.mark.parametrize("version", ["0.1.33", "0.1.34"])
+def test_latency_and_independent_scenarios(version):
+    data = read(version)
     mtp = read("0.1.31")
     prev = read("0.1.32")
     assert data["baseline_rounds"] == 2 and data["candidate_config"]["rounds"] == 1
@@ -49,11 +63,15 @@ def test_latency_and_independent_scenarios():
         assert c["data_sha256"] == old["data_sha256"] == prev["cases"][k]["data_sha256"]
         new = c["candidate"]
         assert new["tok_s"] == pytest.approx(new["output_tokens"] / new["wall_s"])
-        for tag, key in [
+        comparisons = [
             ("history", "baseline"),
             ("mtp", "mtp_0_1_31"),
             ("dspark32", "dspark_0_1_32"),
-        ]:
+        ]
+        if version == "0.1.34":
+            assert c["dspark_0_1_33"] == read("0.1.33")["cases"][k]["candidate"]
+            comparisons.append(("dspark33", "dspark_0_1_33"))
+        for tag, key in comparisons:
             assert c["speedup_vs_" + tag] == pytest.approx(new["tok_s"] / c[key]["tok_s"])
             for metric in ["ttft_ms", "tpot_ms", "p95_ttft_ms", "p95_tpot_ms"]:
                 expected = 100 * (1 - new[metric] / c[key][metric])
