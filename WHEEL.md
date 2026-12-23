@@ -2,6 +2,10 @@
 
 QwenInfer 可以用 wheel 部署，在独立进程里加载相同的目标模型。原有的 `vllm serve` 和插件配置保持不变。测试客户端切换到 QwenInfer 的端口，服务端只支持单路贪心 `/v1/completions`，支持流式输出和返回 token ID。聊天接口、任意采样和 vLLM Python API 不在这次验证范围内。
 
+## 最新验证包
+
+使用 `qwen_infer-0.1.33-cp312-cp312-linux_aarch64.whl` 完成[精度与性能验证](docs/evaluation/QwenInfer-0.1.33-Report.html)。SHA-256 为 `db99968429403cba235158db5601862ad726e5275512682a9b31d1fd35cbe5b5`。
+
 ## 已验证的环境
 
 - 单机 Ascend 910B4，4 张空闲卡，TP4。机器使用 Linux aarch64、CPython 3.12、torch 2.10.0+cpu、torch-npu 2.10.0.post7，镜像为 `quay.io/ascend/vllm-ascend:v0.30.0`。同名 vLLM 版本不能保证驱动、CANN、PyTorch ABI 和算子兼容。
@@ -13,7 +17,7 @@ QwenInfer 可以用 wheel 部署，在独立进程里加载相同的目标模型
 以下命令在已配置好的测试容器中执行。容器只映射分配给本次测试的 4 张空闲卡，设备在容器内编号为 0～3。原服务占用同一组卡时，请另选空闲卡或错峰运行。端口隔离不能解决显存争用。
 
 ```bash
-WHEEL=/packages/qwen_infer-0.1.32-cp312-cp312-linux_aarch64.whl
+WHEEL=/packages/qwen_infer-0.1.33-cp312-cp312-linux_aarch64.whl
 MODEL=/models/Qwen3.6-27B-W8A8
 DRAFT=/models/dspark-step3660-with-head
 QI=$(mktemp -d)

@@ -1,5 +1,7 @@
 # QwenInfer 0.1.32 · Qwen3.6-27B-W8A8 的 DSpark 适配
 
+本页记录 0.1.32。复现这一版请使用提交 [c4aacf3](https://github.com/yudenggao001/infer-turbo/tree/c4aacf3) 的引擎与配置。当前版本的[测量结果与调优过程](DSPARK33.md)和[测试包说明](WHEEL.md)已单独整理。
+
 这一版增加可选的外部草稿模型。默认命令仍使用原有路径。验证范围为单机 Ascend 910B4、TP4、动态 W8A8 目标模型、BF16 草稿和贪心解码。实测草稿为 dspark-step3660 的 7 位置版本，权重不随仓库发布。暂未实现树形搜索、按置信度提前结束、概率采样和 DSpark 与 MTP 混用。
 
 ## 实测结论

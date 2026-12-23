@@ -2,7 +2,13 @@
 
 [在现有 vLLM Ascend 镜像中隔离安装 wheel](WHEEL.md) · [0.1.33 DSpark 分场景剖析](DSPARK33.md)
 
-### 三方精度与性能对照
+### [0.1.33 · 四方精度、性能与时延报告](docs/evaluation/QwenInfer-0.1.33-Report.html)
+
+全量精度通过。GSM8K 答对 1,273/1,319，准确率 96.5125%，比原生低 0.3033 个百分点。LongBench v1 评完 4,750 条，宏平均 52.2562，比原生低 0.2481 分。五组同前缀抽检 7,132 个位置，差异为零。吞吐超过 MTP 的场景为 S3，达到原生两倍吞吐的场景为 S1、S3。
+
+[逐版本吞吐和延迟](ITERATIONS.md#0133--dspark-分片投影融合草稿与请求内历史续写) · [完整评测记录](results/0.1.33.json)
+
+### 0.1.32 · 三方精度与性能对照
 
 **[综合报告 HTML](docs/evaluation/QwenInfer-0.1.32-Report.html)**　[Word 版](docs/evaluation/QwenInfer-0.1.32-Report.docx)　[在线表格与复现说明](docs/evaluation/README.md)
 
