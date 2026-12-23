@@ -35,6 +35,10 @@ def arguments():
         help="Total draft width. QWEN_MTP_STEPS selects the MTP lead length. "
         "Use QWEN_LOOKUP=1 for lookup only. Remaining positions use request-local suffixes.",
     )
+    p.add_argument("--dspark", type=Path, help="Qwen3 DSpark directory with reduced LM head")
+    p.add_argument(
+        "--dspark-tokens", type=int, default=None, help="Parallel proposal count (default 5)"
+    )
     p.add_argument("--gdn", choices=["auto", "infer_ops", "torch"], default="auto")
     p.add_argument("--ssm", choices=["fp32", "bf16"], default="fp32")
     p.add_argument("--nd", action="store_true", help="Disable NZ prepacking of INT8 weights")
@@ -52,6 +56,12 @@ def arguments():
     p.add_argument("--port", type=int, default=8000)
     p.add_argument("--name", default="qwen36")
     args = p.parse_args()
+    if args.dspark is not None:
+        if args.mtp or args.dspark_tokens is not None and args.dspark_tokens < 1:
+            p.error("--dspark requires positive --dspark-tokens and --mtp 0")
+        args.mtp = args.dspark_tokens or 5
+    elif args.dspark_tokens is not None:
+        p.error("--dspark-tokens requires --dspark")
     if args.kv_tokens is not None and args.command != "serve":
         p.error("--kv-tokens is for the continuous batching server")
     if args.chunk < 1 or args.max_tokens < 1 or not 0 < args.port <= 65535:
@@ -121,6 +131,7 @@ def main():
                 slots=args.slots,
                 max_length=args.max_length,
                 draft=args.mtp,
+                dspark=args.dspark,
                 dtype=torch.bfloat16 if args.device == "npu" else torch.float32,
                 ssm_dtype=torch.bfloat16 if args.ssm == "bf16" else torch.float32,
                 gdn_backend=args.gdn,
@@ -136,7 +147,8 @@ def main():
                 print(
                     f"Loaded {len(model.layers)} layers, TP={model.tp}, "
                     f"draft_width={model.draft}, MTP={model.mtp_steps}, "
-                    f"lookup_width={model.draft - model.mtp_steps}, device={device}",
+                    f"lookup_width={model.draft - model.mtp_steps if model.lookup else 0}, "
+                    f"DSpark={model.draft if model.dspark else 0}, device={device}",
                     flush=True,
                 )
             if args.command == "generate":

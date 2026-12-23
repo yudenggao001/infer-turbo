@@ -297,6 +297,10 @@ class DecodeRings:
             else:
                 h, x = self.reduce(delta, x, layer.pre)
                 delta = attn(h, batch)
+            # The pre-attention reduction above formed the previous layer's residual.
+            spark = getattr(model, "dspark", None)
+            if spark is not None and i - 1 in spark.taps:
+                batch.taps.append(x)
             if quant:
                 q, step, x = self.reduce_quant(delta, x, layer.post)
                 gate_up = layer.mlp.gate_up.from_quant(q, step, x.dtype)
@@ -304,7 +308,10 @@ class DecodeRings:
             else:
                 h, x = self.reduce(delta, x, layer.post)
                 delta = layer.mlp(h)
-        return self.reduce(delta, x, model.norm)[0]
+        result, residual = self.reduce(delta, x, model.norm)
+        if spark is not None and len(layers) - 1 in spark.taps:
+            batch.taps.append(residual)
+        return result
 
 
 @cache

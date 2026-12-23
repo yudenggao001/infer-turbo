@@ -434,6 +434,10 @@ def capture(model, batches):
                 if model.direct:
                     target = model.graphs["target", n, width]
                     model.graphs["refresh", n, width] = RefreshGraph(model, target, stream)
+            if getattr(model, "dspark", None) is not None:
+                from .dspark import ProposalGraph
+
+                model.dspark.graphs[n] = ProposalGraph(model.dspark, n, stream, update)
             if not model.rank:
                 print(f"Captured decode batch {n}", flush=True)
         capture_early(model, batches, stream, update)

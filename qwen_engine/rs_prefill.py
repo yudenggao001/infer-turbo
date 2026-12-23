@@ -223,6 +223,7 @@ class _Half:
         self.local = self.initial.chunk(model.tp)[model.rank]
         self.pending = self.partial = None
         self.gate_buffers = None
+        self.taps = []
 
     def _padded(self, data):
         flat = data.reshape(-1, data.size(-1)).contiguous()
@@ -275,6 +276,11 @@ class _Half:
         finally:
             for _, _, work in jobs:
                 work.wait()
+        if getattr(model, "dspark", None) is not None and norm in model.dspark.boundaries:
+            gather(self.local)
+            dst, _, work = jobs.pop()
+            work.wait()
+            self.taps.append(dst[: self.batch.ids.numel()].view_as(self.x))
         return tuple(dst for dst, _, _ in jobs)
 
     def submit(self, data, norm, following=None):
@@ -542,19 +548,19 @@ def _parts(model, x, batch, main, side, alternate):
     return dim, halves
 
 
-def _join(dim, halves):
+def _join(dim, halves, tap=None):
+    def get(h):
+        return h.take()[0].view_as(h.x) if tap is None else h.taps[tap]
+
     if dim == 1:
         # For a single sequence, all boundaries are chronological.
-        return torch.cat([h.take()[0].view_as(h.x) for h in halves], dim=1)
+        return torch.cat([get(h) for h in halves], dim=1)
     if len(halves) == 2:
-        return torch.cat([h.take()[0].view_as(h.x) for h in halves], dim=0)
+        return torch.cat([get(h) for h in halves], dim=0)
     # Consecutive pairs cover the same rows in each time window. Cat by
     # sequence and then by time to restore the original [batch, time] order.
     return torch.cat(
-        [
-            torch.cat([h.take()[0].view_as(h.x) for h in halves[i : i + 2]], dim=0)
-            for i in range(0, len(halves), 2)
-        ],
+        [torch.cat([get(h) for h in halves[i : i + 2]], dim=0) for i in range(0, len(halves), 2)],
         dim=1,
     )
 
@@ -602,7 +608,10 @@ def forward(model, x, batch):
                 )
         if last is not None:
             return last.finish(x, halves, model.layers[-1])
-        return _join(dim, halves)
+        result = _join(dim, halves)
+        if getattr(model, "dspark", None) is not None:
+            batch.taps.extend(_join(dim, halves, i) for i in range(len(model.dspark.taps)))
+        return result
     finally:
         if side is not None:
             # Join both directions before releasing final buffers, including
