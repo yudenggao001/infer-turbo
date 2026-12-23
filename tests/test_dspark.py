@@ -184,8 +184,29 @@ def test_full_accuracy_boundary():
     assert report["minimum_correct"] == 1271 and report["minimum_macro"] == 52.0043
     assert evaluate(dict(gsm, correct=1271), lb, baseline)["passed"]
     assert not evaluate(dict(gsm, correct=1270), lb, baseline)["passed"]
+    # A 10.5-point drop on one of 21 equally weighted tasks is exactly 0.5.
+    edge = json.loads(json.dumps(baseline["longbench_v1"]))
+    edge["tasks"]["qasper"]["score"] -= 10.5
+    edge["macro"] = report["minimum_macro"]
+    assert evaluate(gsm, edge, baseline)["passed"]
     lb["tasks"]["qasper"]["score"] -= 10.5
     lb["macro"] -= 0.5
     assert not evaluate(gsm, lb, baseline)["passed"]
     with pytest.raises(ValueError):
         evaluate(gsm, dict(lb, extraction="raw"), baseline)
+
+
+def test_recorded_dspark_accuracy_gate():
+    from tools.evaluation.dspark_gate import evaluate
+
+    results = Path(__file__).resolve().parents[1] / "results"
+    report = json.loads((results / "0.1.32-full-accuracy.json").read_bytes())
+    archive = json.loads((results / report["reference"]).read_bytes())
+    assert report["reconstructed_inputs"] == archive["checks"]["inputs"]
+    assert report["scoring_sha256"] == archive["checks"]["scoring_sha256"]
+    audit = report["same_prefix"]
+    assert set(audit) == {"S1", "S2", "S3", "S4", "S5"}
+    assert all(x["positions"] > 0 and not x["mismatches"] for x in audit.values())
+    candidate = report["dspark"]
+    result = evaluate(candidate["gsm8k"], candidate["longbench_v1"], archive["native"])
+    assert result == report["gate"] and result["passed"]

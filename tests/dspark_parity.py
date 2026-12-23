@@ -86,7 +86,12 @@ def main():
     p.add_argument("--inputs", type=Path, required=True)
     p.add_argument("--case", choices=["smoke", "S1", "S2", "S3", "S4", "S5"], required=True)
     p.add_argument("--groups", type=int, default=1)
+    p.add_argument(
+        "--candidate", type=Path, help="S1 HTTP results for full 8192-token replay per group"
+    )
     args = p.parse_args()
+    if args.candidate and (args.case != "S1" or args.groups > 8):
+        p.error("Full replay requires S1 and at most eight groups")
     if args.groups < 1 or os.getenv("QWEN_GRAPH_INPUTS") != "1":
         p.error("Use positive --groups and the matching graph-input profile")
     scenarios = json.loads(
@@ -120,6 +125,16 @@ def main():
             gdn_backend="infer_ops",
         )
         capture(m, list(range(1, number("--slots") + 1)))
+        if args.candidate:
+            from tests.long_parity import compare_group, slices
+
+            args.batch, args.tokens, args.offset, args.prefill_budget = 8, 8192, 0, 0
+            with patch.object(m, "dspark", None):
+                graph = single(m, args.batch)
+            for group in slices(args):
+                if compare_group(args, device, m, graph, group):
+                    raise AssertionError("S1 diverged from same-prefix single-column target")
+            return
         for name, n, limit in samples:
             for i in range(args.groups):
                 exercise(m, name, n, limit, args.inputs, i * n)

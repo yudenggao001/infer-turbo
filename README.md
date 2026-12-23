@@ -2,6 +2,12 @@
 
 [技术创新与边界](docs/code/QwenInfer.html#innovation) · [交互演示一轮验证](docs/code/QwenInfer.html#packetLab) · [DSpark 与原有 MTP 的差别](docs/code/QwenInfer.html#spark32) · [0.1.32 DSpark 适配与复现](DSPARK.md)
 
+### 0.1.32 · DSpark 七候选
+
+全量精度通过。DSpark 五场吞吐均高于原生，只有 S3 达到原生两倍，五场均低于 0.1.31 的 MTP 方案。建议在吞吐优先时继续使用 MTP。GSM8K 为 96.5125%，LongBench 为 52.4062。[独立实测报告](docs/evaluation/QwenInfer-0.1.32-DSpark.html) · [精度与同前缀检查](results/0.1.32-full-accuracy.json) · [五场性能](results/0.1.32.json)
+
+### 0.1.31 · MTP 与历史续写
+
 [实现与源码导读（从一道书架题跟到答案，16 幅图、32 个离线源码模块）](docs/code/QwenInfer.html) · [为什么适合 Qwen](docs/code/QwenInfer.html#causes) · [S1～S5 收益与实验依据](docs/code/QwenInfer.html#proof) · [工程代码量](docs/code/QwenInfer.html#size) · [与 vLLM Ascend 的区别](docs/code/QwenInfer.html#compare)
 
 [全量精度与五场独立性能报告](docs/evaluation/README.md) · [交互式 HTML](docs/evaluation/QwenInfer-0.1.31.html) · [Word 报告](docs/evaluation/QwenInfer-0.1.31.docx) · [原生与本版分任务数据](results/0.1.31-native-full-comparison.json)
