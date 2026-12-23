@@ -1,0 +1,610 @@
+{
+  "model": "Qwen3.6-27B-W8A8",
+  "release": "0.1.31",
+  "runtime": "54d1ce1e48b38e6ca14bba2f8fc2089e3697a7e8",
+  "hardware": "Ascend 910B4 TP4",
+  "profiles": {
+    "gsm8k": "S3",
+    "longbench_v1": "S4"
+  },
+  "concurrency": 8,
+  "seed": 42,
+  "temperature": 0,
+  "repetition_penalty": 1.0,
+  "closed_think_prefix_for_chat_only": true,
+  "format_diagnostic": {
+    "macro": 52.4062,
+    "tasks": {
+      "narrativeqa": {
+        "marked": 0,
+        "closed": 0,
+        "unclosed": 0,
+        "diagnostic": 34.52,
+        "raw": 34.52
+      },
+      "qasper": {
+        "marked": 0,
+        "closed": 0,
+        "unclosed": 0,
+        "diagnostic": 51.62,
+        "raw": 51.62
+      },
+      "multifieldqa_en": {
+        "marked": 0,
+        "closed": 0,
+        "unclosed": 0,
+        "diagnostic": 58.6,
+        "raw": 58.6
+      },
+      "multifieldqa_zh": {
+        "marked": 0,
+        "closed": 0,
+        "unclosed": 0,
+        "diagnostic": 65.85,
+        "raw": 65.85
+      },
+      "hotpotqa": {
+        "marked": 0,
+        "closed": 0,
+        "unclosed": 0,
+        "diagnostic": 70.61,
+        "raw": 70.61
+      },
+      "2wikimqa": {
+        "marked": 0,
+        "closed": 0,
+        "unclosed": 0,
+        "diagnostic": 66.7,
+        "raw": 66.7
+      },
+      "musique": {
+        "marked": 0,
+        "closed": 0,
+        "unclosed": 0,
+        "diagnostic": 56.95,
+        "raw": 56.95
+      },
+      "dureader": {
+        "marked": 0,
+        "closed": 0,
+        "unclosed": 0,
+        "diagnostic": 25.69,
+        "raw": 25.69
+      },
+      "gov_report": {
+        "marked": 0,
+        "closed": 0,
+        "unclosed": 0,
+        "diagnostic": 31.46,
+        "raw": 31.46
+      },
+      "qmsum": {
+        "marked": 0,
+        "closed": 0,
+        "unclosed": 0,
+        "diagnostic": 22.89,
+        "raw": 22.89
+      },
+      "multi_news": {
+        "marked": 0,
+        "closed": 0,
+        "unclosed": 0,
+        "diagnostic": 23.89,
+        "raw": 23.89
+      },
+      "vcsum": {
+        "marked": 0,
+        "closed": 0,
+        "unclosed": 0,
+        "diagnostic": 13.59,
+        "raw": 13.59
+      },
+      "trec": {
+        "marked": 23,
+        "closed": 21,
+        "unclosed": 2,
+        "diagnostic": 47.0,
+        "raw": 37.0
+      },
+      "triviaqa": {
+        "marked": 165,
+        "closed": 156,
+        "unclosed": 9,
+        "diagnostic": 84.56,
+        "raw": 15.48
+      },
+      "samsum": {
+        "marked": 188,
+        "closed": 181,
+        "unclosed": 7,
+        "diagnostic": 41.95,
+        "raw": 1.75
+      },
+      "lsht": {
+        "marked": 139,
+        "closed": 124,
+        "unclosed": 15,
+        "diagnostic": 49.5,
+        "raw": 18.0
+      },
+      "passage_count": {
+        "marked": 0,
+        "closed": 0,
+        "unclosed": 0,
+        "diagnostic": 20.0,
+        "raw": 20.0
+      },
+      "passage_retrieval_en": {
+        "marked": 0,
+        "closed": 0,
+        "unclosed": 0,
+        "diagnostic": 100.0,
+        "raw": 100.0
+      },
+      "passage_retrieval_zh": {
+        "marked": 0,
+        "closed": 0,
+        "unclosed": 0,
+        "diagnostic": 100.0,
+        "raw": 100.0
+      },
+      "lcc": {
+        "marked": 142,
+        "closed": 138,
+        "unclosed": 4,
+        "diagnostic": 70.74,
+        "raw": 55.09
+      },
+      "repobench-p": {
+        "marked": 178,
+        "closed": 158,
+        "unclosed": 20,
+        "diagnostic": 64.41,
+        "raw": 47.78
+      }
+    },
+    "rule": "re.sub(r'^\\s*<think>.*?</think>\\s*', '', text, count=1, flags=re.S)"
+  },
+  "gsm8k": {
+    "pred_sha256": "396f0ee049adf684df32646efa1adf164a1ed7877026d4574087692b90d68b83",
+    "count": 1319,
+    "input_tokens": 129555,
+    "max_input": 225,
+    "max_raw": 225,
+    "truncated": 0,
+    "output_tokens": 497013,
+    "capped": 8,
+    "empty": 0,
+    "correct": 1273,
+    "invalid": 9,
+    "capped_correct": 0,
+    "accuracy_pct": 96.5125,
+    "data_sha256": "3730d312f6e3440559ace48831e51066acaca737f6eabec99bccb9e4b3c39d14"
+  },
+  "longbench_v1": {
+    "pred_sha256": "a402184b26d56ec79fc515d99df8bcbdfe38f83dc14a3caaff8809d9f86bd502",
+    "count": 4750,
+    "input_tokens": 48337321,
+    "max_input": 67736,
+    "max_raw": 67736,
+    "truncated": 0,
+    "output_tokens": 447975,
+    "capped": 1846,
+    "empty": 6,
+    "macro": 43.689,
+    "tasks": {
+      "narrativeqa": {
+        "score": 34.52,
+        "metric": "qa_f1_score",
+        "cap": 128,
+        "count": 200,
+        "input_tokens": 6140770,
+        "max_input": 67736,
+        "max_raw": 67736,
+        "truncated": 0,
+        "output_tokens": 1313,
+        "capped": 0,
+        "empty": 0
+      },
+      "qasper": {
+        "score": 51.62,
+        "metric": "qa_f1_score",
+        "cap": 128,
+        "count": 200,
+        "input_tokens": 1040992,
+        "max_input": 21843,
+        "max_raw": 21843,
+        "truncated": 0,
+        "output_tokens": 2717,
+        "capped": 0,
+        "empty": 0
+      },
+      "multifieldqa_en": {
+        "score": 58.6,
+        "metric": "qa_f1_score",
+        "cap": 64,
+        "count": 150,
+        "input_tokens": 1085128,
+        "max_input": 16813,
+        "max_raw": 16813,
+        "truncated": 0,
+        "output_tokens": 2971,
+        "capped": 9,
+        "empty": 0
+      },
+      "multifieldqa_zh": {
+        "score": 65.85,
+        "metric": "qa_f1_zh_score",
+        "cap": 64,
+        "count": 200,
+        "input_tokens": 821668,
+        "max_input": 9206,
+        "max_raw": 9206,
+        "truncated": 0,
+        "output_tokens": 2548,
+        "capped": 6,
+        "empty": 0
+      },
+      "hotpotqa": {
+        "score": 70.61,
+        "metric": "qa_f1_score",
+        "cap": 32,
+        "count": 200,
+        "input_tokens": 2702181,
+        "max_input": 17812,
+        "max_raw": 17812,
+        "truncated": 0,
+        "output_tokens": 971,
+        "capped": 0,
+        "empty": 0
+      },
+      "2wikimqa": {
+        "score": 66.7,
+        "metric": "qa_f1_score",
+        "cap": 32,
+        "count": 200,
+        "input_tokens": 1516707,
+        "max_input": 17113,
+        "max_raw": 17113,
+        "truncated": 0,
+        "output_tokens": 1271,
+        "capped": 2,
+        "empty": 0
+      },
+      "musique": {
+        "score": 56.95,
+        "metric": "qa_f1_score",
+        "cap": 32,
+        "count": 200,
+        "input_tokens": 3282603,
+        "max_input": 18175,
+        "max_raw": 18175,
+        "truncated": 0,
+        "output_tokens": 1197,
+        "capped": 3,
+        "empty": 0
+      },
+      "dureader": {
+        "score": 25.69,
+        "metric": "rouge_zh_score",
+        "cap": 128,
+        "count": 200,
+        "input_tokens": 1898787,
+        "max_input": 17291,
+        "max_raw": 17291,
+        "truncated": 0,
+        "output_tokens": 24861,
+        "capped": 187,
+        "empty": 0
+      },
+      "gov_report": {
+        "score": 31.46,
+        "metric": "rouge_score",
+        "cap": 512,
+        "count": 200,
+        "input_tokens": 2125511,
+        "max_input": 52433,
+        "max_raw": 52433,
+        "truncated": 0,
+        "output_tokens": 102359,
+        "capped": 199,
+        "empty": 0
+      },
+      "qmsum": {
+        "score": 22.89,
+        "metric": "rouge_score",
+        "cap": 512,
+        "count": 200,
+        "input_tokens": 2865056,
+        "max_input": 31599,
+        "max_raw": 31599,
+        "truncated": 0,
+        "output_tokens": 16568,
+        "capped": 0,
+        "empty": 0
+      },
+      "multi_news": {
+        "score": 23.89,
+        "metric": "rouge_score",
+        "cap": 512,
+        "count": 200,
+        "input_tokens": 539871,
+        "max_input": 14413,
+        "max_raw": 14413,
+        "truncated": 0,
+        "output_tokens": 100103,
+        "capped": 158,
+        "empty": 0
+      },
+      "vcsum": {
+        "score": 13.59,
+        "metric": "rouge_zh_score",
+        "cap": 512,
+        "count": 200,
+        "input_tokens": 1650406,
+        "max_input": 23566,
+        "max_raw": 23566,
+        "truncated": 0,
+        "output_tokens": 101290,
+        "capped": 191,
+        "empty": 0
+      },
+      "trec": {
+        "score": 37.0,
+        "metric": "classification_score",
+        "cap": 64,
+        "count": 200,
+        "input_tokens": 1437882,
+        "max_input": 12059,
+        "max_raw": 12059,
+        "truncated": 0,
+        "output_tokens": 10162,
+        "capped": 121,
+        "empty": 0
+      },
+      "triviaqa": {
+        "score": 15.48,
+        "metric": "qa_f1_score",
+        "cap": 32,
+        "count": 200,
+        "input_tokens": 2470240,
+        "max_input": 24652,
+        "max_raw": 24652,
+        "truncated": 0,
+        "output_tokens": 2246,
+        "capped": 19,
+        "empty": 0
+      },
+      "samsum": {
+        "score": 1.75,
+        "metric": "rouge_score",
+        "cap": 128,
+        "count": 200,
+        "input_tokens": 1899171,
+        "max_input": 18597,
+        "max_raw": 18597,
+        "truncated": 0,
+        "output_tokens": 8860,
+        "capped": 10,
+        "empty": 6
+      },
+      "lsht": {
+        "score": 18.0,
+        "metric": "classification_score",
+        "cap": 64,
+        "count": 200,
+        "input_tokens": 2640755,
+        "max_input": 26425,
+        "max_raw": 26425,
+        "truncated": 0,
+        "output_tokens": 5123,
+        "capped": 56,
+        "empty": 0
+      },
+      "passage_count": {
+        "score": 20.0,
+        "metric": "count_score",
+        "cap": 32,
+        "count": 200,
+        "input_tokens": 3072544,
+        "max_input": 29594,
+        "max_raw": 29594,
+        "truncated": 0,
+        "output_tokens": 682,
+        "capped": 5,
+        "empty": 0
+      },
+      "passage_retrieval_en": {
+        "score": 100.0,
+        "metric": "retrieval_score",
+        "cap": 32,
+        "count": 200,
+        "input_tokens": 2574769,
+        "max_input": 15559,
+        "max_raw": 15559,
+        "truncated": 0,
+        "output_tokens": 934,
+        "capped": 0,
+        "empty": 0
+      },
+      "passage_retrieval_zh": {
+        "score": 100.0,
+        "metric": "retrieval_zh_score",
+        "cap": 32,
+        "count": 200,
+        "input_tokens": 878152,
+        "max_input": 6389,
+        "max_raw": 6389,
+        "truncated": 0,
+        "output_tokens": 731,
+        "capped": 0,
+        "empty": 0
+      },
+      "lcc": {
+        "score": 55.09,
+        "metric": "code_sim_score",
+        "cap": 64,
+        "count": 500,
+        "input_tokens": 1746487,
+        "max_input": 33622,
+        "max_raw": 33622,
+        "truncated": 0,
+        "output_tokens": 30455,
+        "capped": 429,
+        "empty": 0
+      },
+      "repobench-p": {
+        "score": 47.78,
+        "metric": "code_sim_score",
+        "cap": 64,
+        "count": 500,
+        "input_tokens": 5947641,
+        "max_input": 43504,
+        "max_raw": 43504,
+        "truncated": 0,
+        "output_tokens": 30613,
+        "capped": 451,
+        "empty": 0
+      }
+    },
+    "sha256": {
+      "data.zip": "cb45b11a4133c6bc1d6a44b0f8e701335ff1e543195db1103472e575857f7f64",
+      "dataset2prompt.json": "56d22ad4f382169c2b8a11ff4c982a4a1bea096c8152b0f0b85b64686b157c30",
+      "dataset2maxlen.json": "72966b3c0933e214591637fb085798c5e687ebff4ddaab5d99bbc31120532022",
+      "metrics.py": "e22e2a2662e0f7e683137fa3541f64edb6a801e9138d16d2f3459a6ab9941323",
+      "eval.py": "1a3acfc25d9b053e9bb75c479f7e385d0cb9989f0f7115346b7d632655967721"
+    }
+  },
+  "checks": {
+    "unique_id_check": true,
+    "official_score_recheck": true,
+    "subset_gsm_correct": 61,
+    "gsm_heldout_correct": 1212,
+    "details": {
+      "narrativeqa": {
+        "zero": 73,
+        "perfect": 25,
+        "gt32k": 85
+      },
+      "qasper": {
+        "zero": 49,
+        "perfect": 47,
+        "gt32k": 0
+      },
+      "multifieldqa_en": {
+        "zero": 11,
+        "perfect": 37,
+        "gt32k": 0
+      },
+      "multifieldqa_zh": {
+        "zero": 10,
+        "perfect": 68,
+        "gt32k": 0
+      },
+      "hotpotqa": {
+        "zero": 39,
+        "perfect": 113,
+        "gt32k": 0
+      },
+      "2wikimqa": {
+        "zero": 51,
+        "perfect": 114,
+        "gt32k": 0
+      },
+      "musique": {
+        "zero": 72,
+        "perfect": 97,
+        "gt32k": 0
+      },
+      "dureader": {
+        "zero": 0,
+        "perfect": 0,
+        "gt32k": 0
+      },
+      "gov_report": {
+        "zero": 0,
+        "perfect": 0,
+        "gt32k": 3
+      },
+      "qmsum": {
+        "zero": 0,
+        "perfect": 0,
+        "gt32k": 0
+      },
+      "multi_news": {
+        "zero": 0,
+        "perfect": 0,
+        "gt32k": 0
+      },
+      "vcsum": {
+        "zero": 0,
+        "perfect": 0,
+        "gt32k": 0
+      },
+      "trec": {
+        "zero": 126,
+        "perfect": 74,
+        "gt32k": 0
+      },
+      "triviaqa": {
+        "zero": 168,
+        "perfect": 29,
+        "gt32k": 0
+      },
+      "samsum": {
+        "zero": 194,
+        "perfect": 0,
+        "gt32k": 0
+      },
+      "lsht": {
+        "zero": 164,
+        "perfect": 36,
+        "gt32k": 0
+      },
+      "passage_count": {
+        "zero": 160,
+        "perfect": 40,
+        "gt32k": 0
+      },
+      "passage_retrieval_en": {
+        "zero": 0,
+        "perfect": 200,
+        "gt32k": 0
+      },
+      "passage_retrieval_zh": {
+        "zero": 0,
+        "perfect": 200,
+        "gt32k": 0
+      },
+      "lcc": {
+        "zero": 5,
+        "perfect": 103,
+        "gt32k": 1
+      },
+      "repobench-p": {
+        "zero": 7,
+        "perfect": 71,
+        "gt32k": 9
+      }
+    },
+    "runtime_lf_sha256": "5aca07cdae0e7f7a53499bda28d2bd7a921e67d111f23873022791616978ee22",
+    "profile_lf_sha256": "a4bee9b8928967187bf574350defe717a594d4082d95cdb399971d8b176ec965",
+    "tokenizer_sha256": "5f9e4d4901a92b997e463c1f46055088b6cca5ca61a6522d1b9f64c4bb81cb42",
+    "config_sha256": "69db4eb7196bc8190813231b3018ca05d8c2e3abc7b1af19d55c157af44a9d9c",
+    "versions": {
+      "torch": "2.10.0+cpu",
+      "torch-npu": "2.10.0.post7",
+      "tokenizers": "0.22.2",
+      "numpy": "1.26.4"
+    }
+  },
+  "scoring": {
+    "jieba": "0.42.1",
+    "rouge": "1.0.1",
+    "fuzzywuzzy": "0.18.0 difflib",
+    "samsum": "first-line scoring, generation stops at EOS or token cap",
+    "longbench_macro": "unweighted mean of 21 official task scores"
+  },
+  "native_full_scores": null,
+  "performance": "0.1.31.json"
+}
