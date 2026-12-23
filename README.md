@@ -1,5 +1,7 @@
 # QwenInfer
 
+[技术创新与边界](docs/code/QwenInfer.html#innovation) · [交互演示一轮验证](docs/code/QwenInfer.html#packetLab) · [DSpark 与原有 MTP 的差别](docs/code/QwenInfer.html#spark32) · [0.1.32 DSpark 适配与复现](DSPARK.md)
+
 [实现与源码导读（从一道书架题跟到答案，16 幅图、32 个离线源码模块）](docs/code/QwenInfer.html) · [为什么适合 Qwen](docs/code/QwenInfer.html#causes) · [S1～S5 收益与实验依据](docs/code/QwenInfer.html#proof) · [工程代码量](docs/code/QwenInfer.html#size) · [与 vLLM Ascend 的区别](docs/code/QwenInfer.html#compare)
 
 [全量精度与五场独立性能报告](docs/evaluation/README.md) · [交互式 HTML](docs/evaluation/QwenInfer-0.1.31.html) · [Word 报告](docs/evaluation/QwenInfer-0.1.31.docx) · [原生与本版分任务数据](results/0.1.31-native-full-comparison.json)
