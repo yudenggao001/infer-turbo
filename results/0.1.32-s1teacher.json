@@ -1,0 +1,563 @@
+{
+  "scope": "S1 full fixed-cohort same-prefix replay, independent of HTTP timing",
+  "candidate_version": "0.1.32",
+  "candidate_run_sha256": "7b3f5d48dc64780d69cbaa6cfed92e7f9a3b8845d48de237a19622d9e163a6fb",
+  "data_sha256": "d75922e198e9705fb7d1d43ce94ad524ad0b0ffbe48770358761a7b77eba81b4",
+  "batch": 8,
+  "groups": 8,
+  "checks": [
+    {
+      "positions": 65536,
+      "mismatches": 0,
+      "per_row": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "first_indices": [
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        []
+      ],
+      "teacher_forced_max_token_share": [
+        0.0867919921875,
+        0.063232421875,
+        0.085205078125,
+        0.1192626953125,
+        0.0665283203125,
+        0.07177734375,
+        0.0753173828125,
+        0.09814453125
+      ]
+    },
+    {
+      "positions": 65536,
+      "mismatches": 0,
+      "per_row": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "first_indices": [
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        []
+      ],
+      "teacher_forced_max_token_share": [
+        0.0712890625,
+        0.071533203125,
+        0.080322265625,
+        0.06787109375,
+        0.105712890625,
+        0.058837890625,
+        0.058349609375,
+        0.0516357421875
+      ]
+    },
+    {
+      "positions": 65536,
+      "mismatches": 0,
+      "per_row": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "first_indices": [
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        []
+      ],
+      "teacher_forced_max_token_share": [
+        0.06005859375,
+        0.091064453125,
+        0.1024169921875,
+        0.066650390625,
+        0.0531005859375,
+        0.085693359375,
+        0.031982421875,
+        0.076171875
+      ]
+    },
+    {
+      "positions": 65536,
+      "mismatches": 0,
+      "per_row": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "first_indices": [
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        []
+      ],
+      "teacher_forced_max_token_share": [
+        0.0421142578125,
+        0.0452880859375,
+        0.0865478515625,
+        0.119140625,
+        0.0804443359375,
+        0.0545654296875,
+        0.1146240234375,
+        0.1195068359375
+      ]
+    },
+    {
+      "positions": 65536,
+      "mismatches": 0,
+      "per_row": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "first_indices": [
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        []
+      ],
+      "teacher_forced_max_token_share": [
+        0.076416015625,
+        0.0806884765625,
+        0.0897216796875,
+        0.082275390625,
+        0.0697021484375,
+        0.088134765625,
+        0.137939453125,
+        0.1136474609375
+      ]
+    },
+    {
+      "positions": 65536,
+      "mismatches": 0,
+      "per_row": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "first_indices": [
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        []
+      ],
+      "teacher_forced_max_token_share": [
+        0.075927734375,
+        0.084716796875,
+        0.0902099609375,
+        0.0638427734375,
+        0.0386962890625,
+        0.074462890625,
+        0.0660400390625,
+        0.06982421875
+      ]
+    },
+    {
+      "positions": 65536,
+      "mismatches": 0,
+      "per_row": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "first_indices": [
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        []
+      ],
+      "teacher_forced_max_token_share": [
+        0.0665283203125,
+        0.056884765625,
+        0.071533203125,
+        0.074951171875,
+        0.084228515625,
+        0.080078125,
+        0.1173095703125,
+        0.053955078125
+      ]
+    },
+    {
+      "positions": 65536,
+      "mismatches": 0,
+      "per_row": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "first_indices": [
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        []
+      ],
+      "teacher_forced_max_token_share": [
+        0.0699462890625,
+        0.06201171875,
+        0.1439208984375,
+        0.079833984375,
+        0.1048583984375,
+        0.0889892578125,
+        0.0440673828125,
+        0.04931640625
+      ]
+    }
+  ],
+  "speculative": [
+    {
+      "spec_steps": 2211,
+      "prefill_budget": 0,
+      "old_alerts": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "full_sequence_matches": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "max_token_share": [
+        0.0867919921875,
+        0.063232421875,
+        0.085205078125,
+        0.1192626953125,
+        0.0665283203125,
+        0.07177734375,
+        0.0753173828125,
+        0.09814453125
+      ]
+    },
+    {
+      "spec_steps": 1351,
+      "prefill_budget": 0,
+      "old_alerts": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "full_sequence_matches": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "max_token_share": [
+        0.0712890625,
+        0.071533203125,
+        0.080322265625,
+        0.06787109375,
+        0.105712890625,
+        0.058837890625,
+        0.058349609375,
+        0.0516357421875
+      ]
+    },
+    {
+      "spec_steps": 1482,
+      "prefill_budget": 0,
+      "old_alerts": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "full_sequence_matches": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "max_token_share": [
+        0.06005859375,
+        0.091064453125,
+        0.1024169921875,
+        0.066650390625,
+        0.0531005859375,
+        0.085693359375,
+        0.031982421875,
+        0.076171875
+      ]
+    },
+    {
+      "spec_steps": 2218,
+      "prefill_budget": 0,
+      "old_alerts": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "full_sequence_matches": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "max_token_share": [
+        0.0421142578125,
+        0.0452880859375,
+        0.0865478515625,
+        0.119140625,
+        0.0804443359375,
+        0.0545654296875,
+        0.1146240234375,
+        0.1195068359375
+      ]
+    },
+    {
+      "spec_steps": 1357,
+      "prefill_budget": 0,
+      "old_alerts": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "full_sequence_matches": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "max_token_share": [
+        0.076416015625,
+        0.0806884765625,
+        0.0897216796875,
+        0.082275390625,
+        0.0697021484375,
+        0.088134765625,
+        0.137939453125,
+        0.1136474609375
+      ]
+    },
+    {
+      "spec_steps": 1515,
+      "prefill_budget": 0,
+      "old_alerts": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "full_sequence_matches": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "max_token_share": [
+        0.075927734375,
+        0.084716796875,
+        0.0902099609375,
+        0.0638427734375,
+        0.0386962890625,
+        0.074462890625,
+        0.0660400390625,
+        0.06982421875
+      ]
+    },
+    {
+      "spec_steps": 1827,
+      "prefill_budget": 0,
+      "old_alerts": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "full_sequence_matches": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "max_token_share": [
+        0.0665283203125,
+        0.056884765625,
+        0.071533203125,
+        0.074951171875,
+        0.084228515625,
+        0.080078125,
+        0.1173095703125,
+        0.053955078125
+      ]
+    },
+    {
+      "spec_steps": 1531,
+      "prefill_budget": 0,
+      "old_alerts": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "full_sequence_matches": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "max_token_share": [
+        0.0699462890625,
+        0.06201171875,
+        0.1439208984375,
+        0.079833984375,
+        0.1048583984375,
+        0.0889892578125,
+        0.0440673828125,
+        0.04931640625
+      ]
+    }
+  ],
+  "total_positions": 524288,
+  "mismatches": 0,
+  "http_output_matches": 64,
+  "decode_calls": 13492,
+  "mtp_archive": "0.1.31-s1teacher.json",
+  "mtp_decode_calls": 7319,
+  "decode_calls_ratio": 1.843421232408799
+}
