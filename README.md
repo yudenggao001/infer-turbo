@@ -1,6 +1,6 @@
 # QwenInfer
 
-[实现与源码导读（独立 HTML，可离线检索 32 个模块）](docs/code/QwenInfer.html) · [工程代码量](docs/code/QwenInfer.html#size) · [与 vLLM Ascend 的区别](docs/code/QwenInfer.html#compare)
+[实现与源码导读（从一道书架题跟到答案，13 幅图、32 个离线源码模块）](docs/code/QwenInfer.html) · [工程代码量](docs/code/QwenInfer.html#size) · [与 vLLM Ascend 的区别](docs/code/QwenInfer.html#compare)
 
 [全量精度与五场独立性能报告](docs/evaluation/README.md) · [交互式 HTML](docs/evaluation/QwenInfer-0.1.31.html) · [Word 报告](docs/evaluation/QwenInfer-0.1.31.docx) · [分任务数据](results/0.1.31-full-accuracy.json)
 
