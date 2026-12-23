@@ -27,14 +27,14 @@
 <a href="#section38">4.3　最新五场景实测</a>
 <a href="#section42">4.4　性能收益来源</a>
 <a href="#section45">4.5　S3 调度与精度</a>
-<a href="#section49">4.6　S4 混合请求</a>
+<a href="#section49">4.6　S4 场景内排队</a>
 <a href="#section53">5　依赖与评审</a>
 </nav>
 </section>
 <section class="sheet">
 <h2 id="section2">1、特性需求概述</h2>
 <h3 id="section3">1.1 背景（动机）</h3>
-<p class="body">同一个模型在五种负载下，时间主要花在三个环节。读完长提示词才能发出首个 token，生成长答案需要反复执行解码，混合负载还会让短答案等在长提示词后面。S5 复用 S2 的前八条输入，但并发改变了有效批量和通信形状。用同一套参数优化所有场景容易掩盖这些差别。</p>
+<p class="body">S1～S5 分开测试。每次只运行一个场景，独立预热、计时并统计吞吐、TTFT 和 TPOT。S1 重点看长输出解码，S3 关注短输入。S4 内部长短请求并发，短回答可能等候长输入预填充。S5 复用 S2 前八条输入，并发从 4 降至 1，计算与通信形状随之改变。</p>
 <p class="body">本项目独立实现权重加载、前向计算、推测解码、连续批处理与 HTTP 服务。借鉴 vLLM 及其 Ascend 后端的分页、批处理和图执行方式。运行时直接使用 PyTorch、torch_npu、HCCL 与配套算子，不导入 vLLM 服务。</p>
 <h3 id="section4">1.2 约束规格</h3>
 <p class="body">本文面向模型、算子和服务开发人员。正式比较只覆盖单机四张 32 GB 910B4，张量并行度为 4（TP4），激活和递归状态均为 BF16。输入为冻结的 token ID，采用贪心解码。每个场景分别启动服务并预热。通过条件按各自未舍入的输出吞吐检查，五项均须达到原生的 2 倍。得分、重复、长度及逐位置一致性另行核查。</p>
@@ -144,7 +144,7 @@
 <h4 id="section22">减少大张量的中间读写</h4>
 <p class="body">门控和上投影融合后直接计算 SwiGLU，保留 BF16 舍入边界。QKVZ 投影直接写两个连续区，省去拆分和重排。在<a href="https://github.com/yudenggao001/infer-turbo/blob/ccbc6f596dc5d1b2509e4a6cc1cfdddb7a7a7067/results/0.1.17-fusion.json">0.1.17 四卡交替测试</a>中，4 条 20K 输入的 64 层目标预填充从 5,001.04 降至 4,663.85 ms，仅开门控融合为 4,762.42 ms，仅开双输出为 4,900.81 ms。两者合用减少 6.74%，不含草稿、词表和 HTTP。</p>
 <p class="body">S4 的<a href="https://github.com/yudenggao001/infer-turbo/blob/54d1ce1e48b38e6ca14bba2f8fc2089e3697a7e8/qwen_engine/rs_prefill.py#L181-L208">全注意力投影</a>在门控乘积写入 1,536 列缓冲时预留 1～3 行，复制末行后才投影到 5,120 列。这样可以直接送入分片归约，避免拼接整段宽张量。填充行不进入注意力或 KV 缓存。</p>
-<p class="body">S4 遇到只差 1～3 行的尾块，在较大的输出区直接写 BF16 结果，再复制末行补齐。一次混合输入去掉 96 次整段拼接，<a href="https://github.com/yudenggao001/infer-turbo/blob/ccbc6f596dc5d1b2509e4a6cc1cfdddb7a7a7067/results/0.1.21-gdn-pad.json">中位耗时</a>从 1,152.69 降至 1,129.46 ms。没有缺行时保持原路径。</p>
+<p class="body">S4 遇到只差 1～3 行的尾块，在较大的输出区直接写 BF16 结果，再复制末行补齐。一次变长合批去掉 96 次整段拼接，<a href="https://github.com/yudenggao001/infer-turbo/blob/ccbc6f596dc5d1b2509e4a6cc1cfdddb7a7a7067/results/0.1.21-gdn-pad.json">中位耗时</a>从 1,152.69 降至 1,129.46 ms。没有缺行时保持原路径。</p>
 </section>
 <section class="sheet">
 <h4 id="section23">3.2.3 多 token 预测与正确性</h4>
@@ -159,7 +159,7 @@
 <section class="sheet">
 <h4 id="section26">3.2.4 如何选择预测长度</h4>
 <p class="body">S1 输出长，重复片段多。先执行两步 MTP，用已提交历史和预测开头查找同一请求中曾出现的后缀，再补最多 13 位。这样验证包可容纳 16 列，却不需要串行跑 15 步预测层。查找失败时只按真实候选长度提交，额外空列仍有计算成本。</p>
-<p class="body">S2、S5 的 31 位草稿是上限。通常用 7 步 MTP 加锚点做 8 列验证。S2 四路混合批按<a href="https://github.com/yudenggao001/infer-turbo/blob/26b464a4e5f636c51ab5e0ce01fb1a4b47b0f507/ROW24.md">连续命中</a>投票，达到两票才扩到 32 列。刚匹配的行计半票，连续完整确认 7 个草稿才计整票，接近输出上限还会折减。S5 按已确认的历史匹配、草稿尾匹配和上轮接受数在 8、16、32 列间选择。整批直接复制时可跳过下一轮预测，仍要刷新草稿 KV 并完整验证。</p>
+<p class="body">S2、S5 的 31 位草稿是上限。通常用 7 步 MTP 加锚点做 8 列验证。S2 场景内四路并发按<a href="https://github.com/yudenggao001/infer-turbo/blob/26b464a4e5f636c51ab5e0ce01fb1a4b47b0f507/ROW24.md">连续命中</a>投票，达到两票才扩到 32 列。刚匹配的行计半票，连续完整确认 7 个草稿才计整票，接近输出上限还会折减。S5 按已确认的历史匹配、草稿尾匹配和上轮接受数在 8、16、32 列间选择。整批直接复制时可跳过下一轮预测，仍要刷新草稿 KV 并完整验证。</p>
 <p class="body">0.1.21 的 S5 回放中，374 次解码有 313 次使用 8 列、61 次使用 32 列，跳过 43 次预测链。直接查找的 36 个验证包共提议 1,116 位，接受 925 位。跳过下一轮预测和实际执行验证的时点不同，两数之差不代表拒绝次数。0.1.23 加入 16 列，见 4.5。</p>
 <p class="body">S2～S5 只将草稿词表限制到前 98,304 个 ID，并限制预测层读取的历史窗口。目标层保留完整词表和上下文。若高 ID 频繁出现或窗口外的历史重要，命中率会下降。S3、S4 使用固定 7 步，减少低命中率下的浪费。</p>
 <h4 id="section27">3.2.5 图回放和跨卡归约</h4>

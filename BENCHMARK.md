@@ -4,6 +4,12 @@
 
 见[各版本的时延对照](LATENCY.md)及[可筛选的 CSV](results/latency.csv)。新增正式结果后，在项目根目录运行 `python tools/latency_report.py`。脚本读取 `results/<版本号>.json`，校验各场景的原生统计和输入指纹，按请求均值及 P95 分别计算时延降幅和加速比。该步骤无须模型、数据集或设备。
 
+## 五个场景分别测量
+
+0.1.31 对每个场景分别启动服务，加载该场景的[参数和环境变量](profiles/910b4-tp4.json)。每轮只发送一个场景的请求，预热、清缓存、计时和结果汇总彼此独立。五个场景沿用同一版本和权重，各有自己的服务配置。S4 的长短请求均来自 LongBench 24 条子集。S5 复用 S2 前八条，另以并发 1 运行。
+
+[客户端入口](qwen_engine/bench.py#L307-L338)按场景遍历。每次调用[测量函数](qwen_engine/bench.py#L227-L237)只传入一个场景和它的请求，单独建立线程池。吞吐、TTFT、TPOT 均在组内统计，不合并成一个跨场景倍率。
+
 ## 冻结输入
 
 将 `INPUTS` 指向四个 JSONL 文件所在目录。每行含唯一 `id`、整数数组 `prompt`、整数 `max_tokens` 和布尔值 `ignore_eos`。固定长度场景设 `ignore_eos=true`，自然停止场景设为 `false`。客户端直接发送 token ID，保留冻结时的聊天模板和思考模式。
