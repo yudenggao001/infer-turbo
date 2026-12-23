@@ -1,5 +1,7 @@
 # QwenInfer
 
+[实现与源码导读（独立 HTML，可离线检索 32 个模块）](docs/code/QwenInfer.html) · [工程代码量](docs/code/QwenInfer.html#size) · [与 vLLM Ascend 的区别](docs/code/QwenInfer.html#compare)
+
 [推理框架设计与性能收益分析](docs/design/README.md) · [离线 HTML](docs/design/QwenInfer-设计文档.html) · [Word 版](docs/design/QwenInfer-设计文档.docx)
 
 面向 Ascend 910B4 的独立 Qwen 文本推理框架。在相同模型、精度、卡数和冻结输入下，目标为 S1～S5 各自输出吞吐达到原生 vLLM Ascend 的 2 倍。**0.1.31 的 S1～S5 吞吐依次为原生的 2.068×、2.021×、2.562×、2.015158×、2.051×。本轮五项均达到两倍目标。** 192 条请求无重复告警。S3 答对 61/64。S4 得分 63.13，高于原生的 52.95，单轮结果仍需复核。原生使用两轮存档，本版单轮。见[迭代记录与启动配置](ITERATIONS.md)、[本版测量](results/0.1.31.json)、[分任务得分变化](results/0.1.31-s4-scores.json)及[压测说明](BENCHMARK.md)。
