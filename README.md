@@ -2,6 +2,10 @@
 
 [在现有 vLLM Ascend 镜像中隔离安装 wheel](WHEEL.md) · [DSpark 五场剖析和首候选拒绝诊断](DSPARK33.md)
 
+### [0.1.35 · 纯 DSpark、固定校准和动态混合](DSPARK35.md)
+
+S1、S3 延续纯 DSpark。S2、S4、S5 按上轮验证通过的长度，在 DSpark、MTP 和请求内历史之间选择下一包草稿。[开发回放](docs/evaluation/QwenInfer-0.1.35-Trials.html)分别记录吞吐、TTFT、TPOT 和首候选拒绝。[70 条聚合记录](results/0.1.35-trials.json)中有两条从未使用 DSpark，单独标记。同步回放仅用于筛选配置。
+
 ### [0.1.34 · 五场实测和完整时延](docs/evaluation/QwenInfer-0.1.34-Report.html)
 
 吞吐超过 MTP 的场景为 S1、S3，达到原生两倍的场景为 S1、S3。仅调整 S1、S2、S5。两版 370 个引擎与运行库文件逐字节一致，S3、S4 配置相同，沿用 0.1.33 的全量 GSM8K 96.5125% 和 LongBench 52.2562。0.1.34 重新抽检五场 7,132 个同前缀位置，差异为零，随后分别重新测量 HTTP 吞吐和时延。

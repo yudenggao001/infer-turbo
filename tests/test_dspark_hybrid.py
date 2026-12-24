@@ -8,6 +8,7 @@ import torch
 
 from qwen_engine.model import Model, Runner, use_dspark
 from qwen_engine.rs_prefill import _draft_spans
+from tests.dspark_lead import RouteAudit
 from tests.test_dspark import checkpoint
 from tests.tiny import tiny
 
@@ -101,3 +102,42 @@ def test_batch_vote_and_visible_rows():
     window = SimpleNamespace(history_segments=lambda starts, n: [(0, 3), (22, n)])
     _draft_spans(batch, halves, window)
     assert [getattr(h, "ds_keep", None) for h in halves] == [(0, 3), (0, 0), (6, 8), None]
+
+
+def test_route_accounting_counts_real_consumption(tmp_path, monkeypatch):
+    r = Runner(hybrid(tmp_path, monkeypatch, route=4))
+    audit = RouteAudit(r)
+    rows = [1, 0]
+    r.prefill(rows, torch.tensor([[1, 2, 3], [4, 5, 6]]), [0, 0])
+    # Test the switch in both directions. An early stop consumes only two
+    # accepted tokens on one row, despite all seven matching the target.
+    with patch("qwen_engine.model.verify", return_value=([list(range(8))] * 2, [8, 8])):
+        r.decode(rows)
+    audit.emit(1, 2)
+    audit.emit(0, 8)
+    # Reuse slot 1 before any of its parallel proposals were consumed.
+    r.prefill([1], torch.tensor([[7, 8]]), [0])
+    with patch("qwen_engine.model.verify", return_value=([list(range(8))] * 2, [2, 1])):
+        r.decode(rows)
+    audit.emit(1, 2)
+    audit.emit(0, 1)
+    c = audit.counts
+    assert not audit.credit
+    assert c["prefill_mtp"] == 2 and c["decode_mtp"] == c["decode_dspark"] == 1
+    assert c["mtp_verified"] == 15 and c["mtp_emitted"] == 10
+    assert c["dspark_rows"] == c["dspark_miss"] == 1
+    assert c["dspark_emitted"] == 0 and c["corrections"] == 3
+
+
+def test_fixed_route_accounting(tmp_path, monkeypatch):
+    r = Runner(hybrid(tmp_path, monkeypatch, lead=2))
+    audit = RouteAudit(r)
+    r.prefill([0], torch.tensor([[1, 2, 3]]), [0])
+    with patch("qwen_engine.model.verify", return_value=([list(range(8))], [7])):
+        r.decode([0])
+    audit.emit(0, 3)
+    c = audit.counts
+    assert c["prefill_fixed"] == c["decode_fixed"] == c["fixed_rows"] == 1
+    assert c["mtp_verified"] == c["mtp_emitted"] == 2
+    assert c["dspark_verified"] == 4 and c["dspark_emitted"] == 1
+    assert c["corrections"] == 0
