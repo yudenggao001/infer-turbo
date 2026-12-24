@@ -50,6 +50,93 @@ class LeadAudit:
         return out
 
 
+class RouteAudit:
+    """Track actual rollouts separately from the slots that eventually consume them."""
+
+    def __init__(self, runner):
+        self.runner = runner
+        self.counts = Counter()
+        self.pending = {}
+        self.credit = {}
+        self.prefill, runner.prefill = runner.prefill, self.prime
+        self.decode, runner.decode = runner.decode, self.run
+        runner.record_emission = self.emit
+        spark = runner.model.dspark
+        self.lead = spark.lead
+        self.propose, spark.propose = spark.propose, self.parallel
+        if runner.model.expand:
+            self.extend, runner._extend = runner._extend, self.stage
+
+    def parallel(self, *args, **kwargs):
+        self.route = "fixed" if self.lead else "dspark"
+        return self.propose(*args, **kwargs)
+
+    def record(self, rows, phase):
+        self.counts[phase + "_" + self.route] += 1
+        for row in rows:
+            self.pending[row] = self.route
+
+    def prime(self, rows, *args, **kwargs):
+        self.route = "mtp"
+        out = self.prefill(rows, *args, **kwargs)
+        if out is not None:
+            self.record(rows, "prefill")
+        return out
+
+    def snapshot(self, rows):
+        lookup = self.runner.lookup
+        if lookup is None:
+            self.leads = [self.runner.proposal_steps] * len(rows)
+            self.lengths = self.leads
+        else:
+            self.leads = [lookup.leads[r] for r in rows]
+            self.lengths = [lookup.lengths[r] for r in rows]
+
+    def stage(self, rows, width):
+        self.extend(rows, width)
+        self.snapshot(rows)
+
+    def run(self, rows, **kwargs):
+        self.route = "mtp"
+        if not self.runner.model.expand:
+            self.snapshot(rows)
+        out = self.decode(rows, **kwargs)
+        if self.runner.last_skipped:
+            self.route = "history"
+        self.counts["calls"] += 1
+        for row, packet, lead, length in zip(rows, out, self.leads, self.lengths, strict=True):
+            source = self.pending[row] if lead else "history"
+            self.counts[source + "_rows"] += 1
+            self.counts[source + "_miss"] += int(len(packet) == 1)
+            # 'fixed' is one combined rollout, but positions are credited to
+            # the proposer that supplied them. Never count padding or correction.
+            parts = self.split(source, lead, length)
+            for name, n in parts:
+                self.counts[name + "_proposed"] += n
+            accepted = len(packet) - 1
+            assert 0 <= accepted <= length
+            self.credit[row] = self.split(source, lead, accepted)
+            for name, n in self.credit[row]:
+                self.counts[name + "_verified"] += n
+        self.record(rows, "decode")
+        return out
+
+    def split(self, source, lead, n):
+        prefix = min(n, lead)
+        if source == "fixed":
+            first = min(prefix, self.lead)
+            return [("mtp", first), ("dspark", prefix - first), ("history", n - prefix)]
+        return [(source, prefix), ("history", n - prefix)]
+
+    def emit(self, row, emitted):
+        for name, n in self.credit.pop(row):
+            used = min(n, emitted)
+            self.counts[name + "_emitted"] += used
+            emitted -= used
+        assert 0 <= emitted <= 1
+        self.counts["corrections"] += emitted
+
+
 def main():
     import torch_npu  # noqa: F401
 
@@ -91,8 +178,16 @@ def main():
                     digest, rows = read_inputs(Path(inputs), case)
                     n = CASES[case].concurrency
                     continuous(r, [dict(x, max_tokens=16) for x in rows[:n]], a.chunk, n)
-                    audit = LeadAudit(r)
+                    audit = RouteAudit(r) if os.getenv("AUDIT_ROUTES") == "1" else LeadAudit(r)
                     stats = continuous(r, rows, a.chunk, n)
+                    if isinstance(audit, RouteAudit):
+                        c = audit.counts
+                        assert not audit.credit
+                        assert (
+                            sum(c[k + "_emitted"] for k in ("dspark", "mtp", "history"))
+                            + (c["corrections"] + len(rows))
+                            == stats["outputs"]["all"]["emitted"]
+                        )
                     torch.npu.synchronize()
                     result = dict(
                         case=case,

@@ -140,6 +140,12 @@ class Model:
             raise ValueError("Invalid context or slot count")
         lookup_only = os.getenv("QWEN_LOOKUP", "0") == "1" if lookup is None else lookup
         self.dspark = None
+        lead = int(os.getenv("QWEN_DSPARK_LEAD", "0"))
+        self.spark_route = int(os.getenv("QWEN_DSPARK_ROUTE", "0"))
+        if self.spark_route and (dspark is None or draft != 7 or lead or abs(self.spark_route) > 8):
+            raise ValueError("QWEN_DSPARK_ROUTE requires DSpark7 without a fixed MTP lead, ±1..8")
+        if lead and (dspark is None or lead not in (1, 2) or lead >= draft):
+            raise ValueError("QWEN_DSPARK_LEAD needs 1 or 2 positions and a nonempty DSpark tail")
         if dspark is not None:
             if (
                 lookup_only
@@ -152,7 +158,7 @@ class Model:
                 raise ValueError(
                     "DSpark needs a dense Qwen3.x model and no MTP or lookup-only mode"
                 )
-            mtp_steps = 0
+            mtp_steps = draft if self.spark_route else lead
         elif lookup_only:
             if not 1 <= draft <= 16:
                 raise ValueError("QWEN_LOOKUP needs --mtp 1..16")
@@ -166,8 +172,8 @@ class Model:
                     raise ValueError("QWEN_MTP_STEPS must be between 1 and --mtp")
             else:
                 mtp_steps = draft
-        # A neural proposer and the target can have different widths. Only
-        # the MTP path owns an autoregressive draft cache and a refresh graph.
+        # The MTP lead and the parallel suffix share the target packet, but
+        # their KV caches and their position conventions remain independent.
         self.mtp_steps = mtp_steps
         self.proposal_steps = draft if dspark is not None else mtp_steps
         if dspark is not None:
@@ -459,10 +465,14 @@ class Model:
             if (
                 self.sequence_threshold
                 or (self.overlap_threshold and self.rs_prefill == "0")
-                or self.rs_last
+                or (self.rs_last and not mtp_steps)
             ):
                 raise ValueError("DSpark requires ordinary prefill or RS prefill without RS_LAST")
             self.dspark = DSpark(self, dspark)
+            if self.rs_last and max(self.dspark.taps) >= len(self.layers) - 1:
+                raise ValueError("DSpark needs hidden states before the trimmed last layer")
+            if self.spark_route and self.mtp_kv is None:
+                raise ValueError("QWEN_DSPARK_ROUTE needs QWEN_MTP_PREFILL_KV=1 for refresh")
 
     def decode_widths(self, batch):
         if not self.expand:
@@ -791,6 +801,17 @@ def verify(proposals, predictions, packet=None):
     return targets, counts
 
 
+def use_dspark(route, counts):
+    """All ranks use the current verified lengths, before GDN bank encoding.
+
+    A positive threshold tests mean progress, capped to one narrow packet
+    per row. A negative threshold tests if all rows made little progress.
+    """
+    if route < 0:
+        return max(counts) <= -route
+    return sum(min(n, 8) for n in counts) >= route * len(counts)
+
+
 class Runner:
     """One outstanding proposal per live slot. All TP ranks execute identical steps."""
 
@@ -1011,9 +1032,7 @@ class Runner:
         else:
             token = next_ids
         drafts = None
-        if getattr(m, "dspark", None) is not None and next_ids is None:
-            drafts = m.dspark.propose(rows, b.lengths, token)
-        elif m.mtp_steps and lengths is not None:
+        if m.mtp_steps and lengths is not None:
             drafts = m.propose(
                 tail,
                 token,
@@ -1036,6 +1055,8 @@ class Runner:
             )
         if next_ids is not None:
             return None
+        if getattr(m, "dspark", None) is not None and not getattr(m, "spark_route", 0):
+            drafts = m.dspark.propose(rows, b.lengths, token, lead=drafts)
         if m.expand:
             output = token.tolist()
             self.lookup.commit(rows, output, [1] * len(rows))
@@ -1115,22 +1136,29 @@ class Runner:
                             self.lookup.leads[row] = 0
                             self.lookup.lengths[row] = m.draft
             drafts = None
-            if direct is None and m.mtp_steps:
+            route = getattr(m, "spark_route", 0)
+            parallel = (
+                spark is not None and direct is None and (not route or use_dspark(route, counts))
+            )
+            use_mtp = bool(m.mtp_steps) and direct is None and not (parallel and route)
+            if use_mtp:
                 if early is not None:
                     drafts = early.draft.replay(b, counts=counts)
                 else:
                     drafts = m.propose(hidden, predicted, rows, starts, counts, verified_batch=b)
-            if spark is not None and direct is None:
+            elif m.mtp_steps and early is None:
+                # A later step may return to the autoregressive path. Write
+                # the verified hidden/next-token pairs even when skipping it now.
+                m.refresh(hidden, predicted, b, graph)
+            if parallel:
                 # verify() already returned the globally agreed IDs. An
                 # accepted prefix includes its final target correction.
                 last = self.pending.new_tensor(
                     [[tokens[n - 1]] for tokens, n in zip(output, counts, strict=True)]
                 )
                 ends = [s + n for s, n in zip(starts, counts, strict=True)]
-                drafts = spark.propose(rows, ends, last)
+                drafts = spark.propose(rows, ends, last, lead=drafts)
             if direct is not None:
-                if early is None and spark is None:
-                    m.refresh(hidden, predicted, b, graph)
                 pending = self.pending.new_tensor(direct)
             elif static_direct:
                 # A mixed batch missed the all-row shortcut. Its verified
@@ -1145,8 +1173,8 @@ class Runner:
                 draft_graph = (
                     early.draft if early is not None else m.graphs.get(("draft", *ids.shape))
                 )
-                pending = getattr(draft_graph, "next_packet", None)
-                if pending is None and spark is None:
+                pending = getattr(draft_graph, "next_packet", None) if not parallel else None
+                if pending is None and not parallel:
                     end = (
                         draft_graph.last
                         if getattr(draft_graph, "inputs", None) is not None

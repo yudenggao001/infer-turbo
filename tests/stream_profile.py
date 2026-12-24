@@ -27,6 +27,11 @@ class StreamStats(Scheduler):
         before = [job.generated for job in requests]
         now = perf_counter()
         super()._emit(rows, chunks)
+        observer = getattr(self.dispatch.runner, "record_emission", None)
+        if observer is not None:
+            for row, job, n in zip(rows, requests, before, strict=True):
+                if n:
+                    observer(row, job.generated - n)
         for job, n in zip(requests, before, strict=True):
             if not n:
                 job.first = now

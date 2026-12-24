@@ -54,6 +54,7 @@ class DSpark:
         self.layout = layout = target.layout
         self.embed = target.embed
         self.width = getattr(target, "proposal_steps", target.draft)
+        self.lead = 0 if getattr(target, "spark_route", 0) else target.mtp_steps
         self.taps = tuple(spec["target_layer_ids"])
         tokens = int(os.getenv("QWEN_DSPARK_WINDOW", "0"))
         self.window = DraftWindow(layout, tokens) if tokens else None
@@ -289,9 +290,10 @@ class DSpark:
 
     def _sample(self, x, anchor):
         local = F.linear(x, self.head)
+        steps = self.width - self.lead
         if self.ops is not None:
             return self.ops.dspark_markov_decode(
-                local.view(len(anchor), self.width, -1),
+                local.view(len(anchor), steps, -1),
                 anchor.flatten().contiguous(),
                 self.w1,
                 self.w2,
@@ -305,10 +307,10 @@ class DSpark:
             gathered = local.new_empty(self.tp * local.size(0), local.size(1))
             dist.all_gather_into_tensor(gathered, local)
             local = gathered.view(self.tp, *local.shape).permute(1, 0, 2).contiguous()
-        scores = local.view(anchor.shape[0], self.width, -1).float()
+        scores = local.view(anchor.shape[0], steps, -1).float()
         prev = anchor.flatten()
         tokens = []
-        for i in range(self.width):
+        for i in range(steps):
             bias = F.linear(self.w1.index_select(0, prev), self.w2).float()
             prev = self.ids.index_select(0, (scores[:, i] + bias).argmax(-1))
             tokens.append(prev)
@@ -325,7 +327,7 @@ class DSpark:
         x = x + delta
         return _rms(x, weight, self.eps), x
 
-    def _query(self, b, capture=None):
+    def _query(self, b, capture=None, lead=None):
         if self.window is not None:
             b = self.window.bind_block(b, b.positions[:, -1])
         x = F.embedding(b.ids.flatten(), self.embed)
@@ -358,15 +360,26 @@ class DSpark:
             y = F.linear(swiglu(F.linear(h, layer.gate_up)), layer.down)
             following = self.layers[i + 1].pre if i + 1 < len(self.layers) else self.norm
             h, x = self._reduce(y, x, following)
+        if lead is not None:
+            # Preserve the trained anchor/MASK block and absolute positions.
+            # The first suffix transition uses the final MTP winner, in
+            # target vocabulary coordinates. No logits for the lead are needed.
+            suffix = h.view(len(b.rows), self.width, -1)[:, self.lead :]
+            tail = self._sample(suffix.flatten(0, 1), lead[:, -1])
+            return torch.cat((lead, tail), 1)
         return self._sample(h, b.ids[:, 0])
 
-    def propose(self, rows, ends, anchor):
+    def propose(self, rows, ends, anchor, lead=None):
+        if (self.lead and (lead is None or lead.shape != (len(rows), self.lead))) or (
+            not self.lead and lead is not None
+        ):
+            raise ValueError("MTP lead does not match DSpark suffix")
         ids = anchor.new_full((len(rows), self.width), self.mask)
         ids[:, :1].copy_(anchor)
         graph = self.graphs.get(len(rows))
         if graph is not None:
-            return graph.run(ids, rows, ends)
-        return self._query(Batch(self.layout, ids, rows, ends))
+            return graph.run(ids, rows, ends, lead)
+        return self._query(Batch(self.layout, ids, rows, ends), lead=lead)
 
 
 class ProposalGraph(DecodeGraph):
@@ -379,14 +392,17 @@ class ProposalGraph(DecodeGraph):
         self.inputs = DecodeInputs(draft.layout, n, draft.width, target=False)
         self.inputs.tokens.fill_(draft.mask)
         self.window = draft.window
-        draft._query(self.b)
+        self.lead = ids.new_zeros((n, draft.lead)) if draft.lead else None
+        draft._query(self.b, lead=self.lead)
         torch.npu.synchronize()
         self.graph = torch.npu.NPUGraph()
         with torch.npu.graph(self.graph, stream=stream):
             self.b = self.inputs.build(draft.layout)
-            self.result = draft._query(self.b, self)
+            self.result = draft._query(self.b, self, self.lead)
 
-    def run(self, ids, rows, ends):
+    def run(self, ids, rows, ends, lead=None):
         # Noncausal proposal positions start at the committed length.
+        if lead is not None:
+            self.lead.copy_(lead)
         self.inputs.stage(ids, rows, ends, [1] * len(rows))
         return super().replay(self.b)

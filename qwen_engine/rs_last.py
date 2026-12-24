@@ -34,7 +34,7 @@ def validate(m):
         and m.mtp_kv is not None
         and m.draft_window.tokens == 4096
         and m.draft == 31
-        and m.mtp_steps == 7
+        and (m.mtp_steps == 7 or (m.mtp_steps in (1, 2) and m.proposal_steps == 7))
     ):
         raise ValueError(
             "QWEN_RS_LAST requires dense 27B BF16 TP4, RS slice 6912 and trimmed MTP 7/31"

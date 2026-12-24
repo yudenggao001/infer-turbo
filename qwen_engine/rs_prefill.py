@@ -288,6 +288,10 @@ class _Half:
     def _capture(self, spark, rows):
         # Retain our complete hidden rows across tap layers. Project once at
         # the last tap, on the same stream that produced the residuals.
+        keep = getattr(self, "ds_keep", None)
+        if keep is not None:
+            self._capture_window(spark, rows, *keep)
+            return
         self.taps.append(rows)
         if len(self.taps) == len(spark.taps):
             local = spark.project(self.taps)
@@ -295,6 +299,31 @@ class _Half:
             dist.all_gather_into_tensor(dst, local, group=self.group, async_op=True).wait()
             self.context = dst[: self.batch.ids.numel()].view_as(self.x)
             self.taps.clear()
+
+    def _capture_window(self, spark, rows, lo, hi):
+        # Only the draft's sink page and suffix can be queried. All ranks
+        # agree on the interval, even ranks with no visible rows of their own.
+        if lo == hi:
+            self.context = self.x
+            return
+        shard = len(rows)
+        offset = self.model.rank * shard
+        start, end = max(lo - offset, 0), min(hi - offset, shard)
+        self.taps.append(rows[start:end] if end > start else None)
+        if len(self.taps) != len(spark.taps):
+            return
+        stride = min(hi - lo, shard)
+        part = rows.new_zeros(stride, rows.size(1))
+        if start < end:
+            part[: end - start].copy_(spark.project(self.taps))
+        self.taps.clear()
+        dst = part.new_empty(stride * self.model.tp, rows.size(1))
+        dist.all_gather_into_tensor(dst, part, group=self.group, async_op=True).wait()
+        self.context = torch.zeros_like(self.x)
+        for rank in range(self.model.tp):
+            a, b = max(lo, rank * shard), min(hi, (rank + 1) * shard)
+            if a < b:
+                self.context[0, a:b].copy_(dst[rank * stride : rank * stride + b - a])
 
     def submit(self, data, norm, following=None):
         # Keep the main-stream partial alive through the consumer wait.
@@ -578,12 +607,38 @@ def _join(dim, halves, context=False):
     )
 
 
+def _draft_spans(batch, halves, window):
+    """Intersect the draft's two visible spans with chronological RS partitions."""
+    visible = window.history_segments(batch.starts, batch.ids.numel())
+    start = 0
+    for h in halves:
+        end = start + h.batch.ids.numel()
+        spans = [
+            (max(i, start) - start, min(j, end) - start)
+            for i, j in visible
+            if i < end and j > start
+        ]
+        if not spans:
+            h.ds_keep = (0, 0)
+        elif len(spans) == 1 and spans[0] != (0, end - start):
+            h.ds_keep = spans[0]
+        start = end
+
+
 def forward(model, x, batch):
     side = model.rs_stream if model.rs_prefill == "1" else None
     main = torch.npu.current_stream() if side is not None else None
     alternate = model.rs_alternate if side is not None and model.rs_parallel else side
     dim, halves = _parts(model, x, batch, main, side, alternate)
     try:
+        spark = getattr(model, "dspark", None)
+        if (
+            getattr(spark, "window", None) is not None
+            and dim == 1
+            and batch.sizes is None
+            and len(batch.rows) == 1
+        ):
+            _draft_spans(batch, halves, spark.window)
         last = None
         if getattr(batch, "rs_last", None) is not None:
             from .rs_last import plan
@@ -620,6 +675,8 @@ def forward(model, x, batch):
                     following.attn if following else None,
                 )
         if last is not None:
+            if spark is not None:
+                batch.ds_context = _join(dim, halves, context=True).flatten(0, 1)
             return last.finish(x, halves, model.layers[-1])
         result = _join(dim, halves)
         if getattr(model, "dspark", None) is not None:

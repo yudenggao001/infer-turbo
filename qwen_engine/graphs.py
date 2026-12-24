@@ -186,7 +186,11 @@ class DecodeGraph:
                         draft_step=step if self.split else 0,
                     )
                     drafts.append(token)
-                if chain and (not model.lookup or model.expand):
+                if (
+                    chain
+                    and (not model.lookup or model.expand)
+                    and not (getattr(model, "dspark", None) and model.dspark.lead)
+                ):
                     # self.last is set only after the target verification read.
                     first = self.b.ids.gather(1, self.last[:, None])
                     parts = (first, *drafts)
@@ -337,7 +341,7 @@ def capture_early(model, batches, stream, update):
         or os.getenv("QWEN_GRAPH_CHAIN") != "1"
         or not model.mtp_tail
         or model.mtp_kv is None
-        or model.mtp_steps != 7
+        or (model.mtp_steps != 7 and not getattr(model, "dspark", None))
         or (model.lookup and not model.expand)
     ):
         raise ValueError("QWEN_DRAFT_OVERLAP=1 requires chained tail MTP7 with KV-only prefill")
@@ -431,7 +435,7 @@ def capture(model, batches):
                 for kind in kinds:
                     key = (kind, n, width)
                     model.graphs[key] = DecodeGraph(model, *key, stream, update)
-                if model.direct and model.mtp_steps:
+                if model.mtp_steps and (model.direct or getattr(model, "spark_route", 0)):
                     target = model.graphs["target", n, width]
                     model.graphs["refresh", n, width] = RefreshGraph(model, target, stream)
             if getattr(model, "dspark", None) is not None:
