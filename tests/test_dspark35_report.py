@@ -1,5 +1,6 @@
 """Reconcile the release profiles and synchronized trials with the frozen input set."""
 
+import hashlib
 import json
 from collections import Counter
 from pathlib import Path
@@ -13,6 +14,24 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def read(name):
     return json.loads((ROOT / "results" / (name + ".json")).read_bytes())
+
+
+def test_audits_and_gsm8k():
+    checks = read("0.1.35-checks")
+    path = ROOT / "docs/evaluation/profiles/910b4-tp4-dspark-0.1.35.json"
+    profile = path.read_bytes().replace(b"\r\n", b"\n")
+    assert hashlib.sha256(profile).hexdigest() == checks["profile_lf_sha256"]
+    assert sum(row["positions"] for row in checks["same_prefix"].values()) == 7132
+    assert all(row["mismatches"] == 0 for row in checks["same_prefix"].values())
+    base = read("0.1.31-native-full-comparison")["native"]["gsm8k"]
+    gsm = checks["gsm8k"]
+    assert checks["gsm8k_profile"] == "S3"
+    assert gsm["count"] == base["count"] == 1319
+    assert gsm["truncated"] == base["truncated"] == 0
+    assert gsm["data_sha256"] == base["data_sha256"]
+    assert round(100 * gsm["correct"] / gsm["count"], 4) == gsm["accuracy_pct"]
+    gap = round(100 * (gsm["correct"] - base["correct"]) / gsm["count"], 6)
+    assert gap == checks["gsm8k_delta_pp"] and gap >= -0.5
 
 
 def test_route_controls_and_replay_arms():

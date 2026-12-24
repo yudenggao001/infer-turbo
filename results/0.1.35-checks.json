@@ -1,0 +1,59 @@
+{
+  "version": "0.1.35",
+  "scope": "single-column audits and full GSM8K only, not the joint accuracy gate",
+  "date": "2026-12-24",
+  "engine_commit": "f2b45b856aeaf46b2bfadd3478b1b945b21b4a09",
+  "wheel_sha256": "90edc701af36038851fd4cee86c538e331ad806d89d0cd70f32886ffeb39e212",
+  "profile_lf_sha256": "d86468323e75e56dc8dcf3d272dc2cb2ef4506b8da5410e59634438e99b82bc7",
+  "bundled_profile_sha256": "2adf61c8a11a9414df52481b02e4851f2dd608393c4878dc752fa95d991817f5",
+  "checked_runtime_files": 337,
+  "requires": {
+    "torch": "2.10.0+cpu",
+    "torch-npu": "2.10.0.post7"
+  },
+  "same_prefix": {
+    "S1": {
+      "batch": 8,
+      "positions": 4096,
+      "mismatches": 0
+    },
+    "S2": {
+      "batch": 4,
+      "positions": 1200,
+      "mismatches": 0
+    },
+    "S3": {
+      "batch": 8,
+      "positions": 1024,
+      "mismatches": 0
+    },
+    "S4": {
+      "batch": 8,
+      "positions": 512,
+      "mismatches": 0
+    },
+    "S5": {
+      "batch": 1,
+      "positions": 300,
+      "mismatches": 0
+    }
+  },
+  "gsm8k_profile": "S3",
+  "gsm8k": {
+    "pred_sha256": "c398826cca8aba565cb5a59ef57d427b5e4d834881e424cc311127e3fc69624c",
+    "count": 1319,
+    "input_tokens": 129555,
+    "max_input": 225,
+    "max_raw": 225,
+    "truncated": 0,
+    "output_tokens": 497013,
+    "capped": 8,
+    "empty": 0,
+    "correct": 1273,
+    "invalid": 9,
+    "capped_correct": 0,
+    "accuracy_pct": 96.5125,
+    "data_sha256": "3730d312f6e3440559ace48831e51066acaca737f6eabec99bccb9e4b3c39d14"
+  },
+  "gsm8k_delta_pp": -0.30326
+}
