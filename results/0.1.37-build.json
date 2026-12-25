@@ -1,0 +1,48 @@
+{
+  "version": "0.1.37",
+  "wheel": "qwen_infer-0.1.37-cp312-cp312-linux_aarch64.whl",
+  "wheel_sha256": "01f805962bb409a4802c04ee30089e9860986e5a7b1d9f0d95a82f004fef21de",
+  "parent_wheel_sha256": "ceb227094dcb8a58d561c99549f19905b7ca31a29f8f0f79844acc336f8d427d",
+  "source_archive_sha256": "ae86a6dee61c5eb310624b1ed6609761193ad0cab250d8333787224d88f7902a",
+  "bundled_profile_sha256": "1a6c5bf498fb026795d3d0dbddf64dbe1bb49533e1b337847d34ef2657f971ad",
+  "requires": {
+    "torch": "2.10.0+cpu",
+    "torch-npu": "2.10.0.post7"
+  },
+  "identical_bundle_files": 336,
+  "normalized_changed_files": [
+    "qwen_engine/_ascend/dspark.json",
+    "qwen_engine/_ascend/runtime.json",
+    "qwen_engine/rs_prefill.py"
+  ],
+  "changed_scenarios": [
+    "S2",
+    "S4"
+  ],
+  "changes": {
+    "S2": {
+      "QWEN_DSPARK_COMPACT": {
+        "before": null,
+        "after": "1"
+      },
+      "QWEN_RS_PERIOD": {
+        "before": "4",
+        "after": "8"
+      }
+    },
+    "S4": {
+      "QWEN_RS_ORDER": {
+        "before": "stagger",
+        "after": "wave"
+      },
+      "QWEN_RS_PARALLEL": {
+        "before": null,
+        "after": "1"
+      },
+      "QWEN_RS_UNPLANNED_PERIOD": {
+        "before": null,
+        "after": "4"
+      }
+    }
+  }
+}

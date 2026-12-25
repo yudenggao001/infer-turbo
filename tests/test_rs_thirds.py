@@ -11,8 +11,8 @@ from qwen_engine import rs_prefill as rs
 from tests.prefill_stream_ab import Plan
 
 
-def verify(sizes):
-    slices = rs._thirds(sizes)
+def verify(sizes, tolerance=128):
+    slices = rs._thirds(sizes, tolerance)
     assert len(slices) == 3
     covered = [0] * len(sizes)
     prev = -1
@@ -27,15 +27,24 @@ def verify(sizes):
     assert covered == sizes
 
 
-def test_bounds():
+@pytest.mark.parametrize("tolerance", [128, 256, 512, 768, 1024, 1536, 2048])
+def test_bounds(tolerance):
     rng = random.Random(41)
     for n in [9216, 9217, 20480, 29951, 29952]:
         for k in range(8):
             for _ in range(50):
                 cuts = [0, *sorted(rng.sample(range(1, n), k)), n]
-                verify([b - a for a, b in pairwise(cuts)])
+                verify([b - a for a, b in pairwise(cuts)], tolerance)
     with pytest.raises(ValueError):
         rs._thirds([512, 872, 2])
+
+
+def test_snap_avoids_ragged_tiles_but_respects_kernel_limits():
+    sizes = [5010, 5700, 5600]
+    assert sum(map(len, rs._thirds(sizes))) > 3
+    assert sum(map(len, rs._thirds(sizes, 512))) == 3
+    sizes = [10900, 9510, 9542]
+    assert rs._thirds(sizes, 2048) == rs._thirds(sizes)
 
 
 @pytest.mark.parametrize(

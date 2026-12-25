@@ -1,8 +1,28 @@
 # QwenInfer
 
+[搭建离线 RSI 实验流程](RSI.md)　运行 `python -m tools.rsi replay --out runs/rsi-demo` 可在 CPU 上复核历史候选、精度门槛与五场选优结果。
+
 [在现有 vLLM Ascend 镜像中隔离安装 wheel](WHEEL.md) · [DSpark 五场剖析和首候选拒绝诊断](DSPARK33.md)
 
+### [0.1.37 · DSpark 预填充和多流通信](RSI-910B4.md)
+
+全量 GSM8K 为 96.5125%，LongBench v1 为 52.0667。节点 131 固定三轮的每一轮都在五个场景中超过历史 MTP。S2 的 P95 TPOT 增加 8.41%。节点 125 固定三轮有四场超过 MTP，S2 低 0.071%。125 独立启动合并后仅 S1、S3 领先。保留历史 MTP 作为默认对照，区分纯 DSpark 与动态混合。
+
+[交互报告](RSI-910B4.html) · [全部测量与时延变化](results/rsi-910b4.csv) · [节点 131 每场三轮](results/0.1.37-validation-131.json) · [节点 125 每场三轮](results/0.1.37-validation-125.json)
+
+S2 只对草稿可见行做投影，使用固定长度的分片计划，每隔 8 层记录进度。S4 使用两组通信，分离规约与收集，按层推进分片，每 4 层记录进度。主机只等待上一个进度点，避免未消费的中间张量长时间占用显存。S1、S3、S5 保持 0.1.36 配置。
+
+[构建记录](results/0.1.37-build.json) · [60 组开发回放](results/0.1.37-trials.json) · [失败试验](results/0.1.37-development-failures.json) · [运行配置](docs/evaluation/profiles/910b4-tp4-dspark-0.1.37.json)
+
+### [0.1.36 · DSpark 紧凑投影、分片调度和历史续写](RSI-910B4.md)
+
+S4、S5 把草稿投影限制在每条请求的可见窗口。S4 交错执行分片，S5 分别设置直接续写和追加历史候选的匹配长度。S1、S2、S3 继续使用上一版配置。新 wheel 在四卡上单独通过 7,132 个同前缀位置、GSM8K 1,273 / 1,319 和 LongBench 52.5643 分的检查。
+
+[变更与产物摘要](results/0.1.36-build.json) · [全量精度](results/0.1.36-full-accuracy.json) · [23 组开发回放](results/0.1.36-trials.json) · [运行配置](docs/evaluation/profiles/910b4-tp4-dspark-0.1.36.json)
+
 ### [0.1.35 · 纯 DSpark、固定校准和动态混合](DSPARK35.md)
+
+[910B4 上的 RSI 实测](RSI-910B4.md)收录同前缀核验、全量 GSM8K 和 LongBench、各场独立 HTTP 吞吐、平均与 P95 时延、各草稿路径的调用和提交数量。执行和复核方法见 [RSI 流程](RSI.md)。
 
 S1、S3 延续纯 DSpark。S2、S4、S5 按上轮验证通过的长度，在 DSpark、MTP 和请求内历史之间选择下一包草稿。[开发回放](docs/evaluation/QwenInfer-0.1.35-Trials.html)分别记录吞吐、TTFT、TPOT 和首候选拒绝。[70 条聚合记录](results/0.1.35-trials.json)中有两条从未使用 DSpark，单独标记。同步回放仅用于筛选配置。
 

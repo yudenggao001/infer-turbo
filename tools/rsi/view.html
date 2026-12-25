@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>QwenInfer · 910B4 实测</title>
+<style>
+:root{color-scheme:light dark;--ink:light-dark(#122a3d,#e7edf2);--bg:light-dark(#fcfdfb,#101920);--soft:light-dark(#f0f4f5,#1b2934);--line:light-dark(#d6e0e3,#34414d);--muted:light-dark(#4b6173,#b5c3cf);--good:light-dark(#006950,#75e0c0);--bad:light-dark(#ab3723,#ff9988);--blue:light-dark(#335a9d,#84adf1);--gold:light-dark(#b4701e,#e5ae62)}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 system-ui,"Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1170px;margin:auto;padding:34px clamp(14px,4vw,48px) 62px}header{border-top:4px solid var(--ink);padding-top:16px}
+header div,.legend,form{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header div{justify-content:space-between;font-size:13px;letter-spacing:.04em;color:var(--muted)}
+h1,h2,p{margin:0}h1{font-size:clamp(24px,3.4vw,37px);line-height:1.25;letter-spacing:-.03em;margin:22px 0 12px}h2{font-size:21px;margin:30px 0 8px}
+p,small,summary{color:var(--muted);font-size:14px}summary{padding:10px 0;cursor:pointer;color:var(--blue)}form{padding-block:19px;border-bottom:1px solid var(--line)}
+label{font-size:14px;color:var(--muted)}select{background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:7px 10px;font:inherit;margin-left:6px;min-height:40px}
+.scroller{overflow-x:auto;margin:14px 0}table{width:100%;border-collapse:collapse;white-space:nowrap;text-align:right}
+td,th{padding:11px 13px;border-bottom:1px solid var(--line)}thead th{background:var(--soft);font-weight:500;color:var(--muted);font-size:13px}th:first-child{text-align:left}tbody th{font-weight:600}
+td small,th small{display:block;font-size:12px;font-weight:400}tr:hover{background:var(--soft)}.good{color:var(--good)}.bad{color:var(--bad)}
+.stack{display:flex;height:13px;min-width:138px;overflow:hidden;border-radius:2px}.stack i:nth-child(1),.legend i:nth-child(1){background:var(--good)}.stack i:nth-child(2),.legend i:nth-child(2){background:var(--blue)}
+.stack i:nth-child(3),.legend i:nth-child(3){background:var(--gold)}.stack i:nth-child(4),.legend i:nth-child(4){background:var(--line)}
+.legend{font-size:13px;color:var(--muted);margin-top:12px;gap:8px}.legend i{display:inline-block;width:11px;height:11px;border-radius:2px}
+.legend span{margin-right:12px}.view{background:var(--soft);padding:13px 16px;color:var(--ink);border-inline-start:3px solid var(--blue);margin-top:16px}
+footer{font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:16px;margin-top:26px;overflow-wrap:anywhere}
+@media(max-width:730px){main{padding-top:17px}td,th{padding:9px 10px}form{gap:10px}select{font-size:16px;min-height:44px}header div{gap:4px}}
+@media print{body{font-size:11px}main{max-width:none;padding:0}td,th{padding:5px}.scroller{overflow:visible}table{break-inside:avoid}*{print-color-adjust:exact}}
+</style>
+<main>
+<header>
+<div><strong>QwenInfer　/　RSI 实验记录</strong><span>Qwen3.6-27B-W8A8　·　Ascend 910B4　·　TP4</span></div>
+<h1>DSpark 在哪些场景超过了 MTP？</h1>
+<p>五个场景单独启动服务，分别测量。对照取自 QwenInfer 0.1.31 MTP 和 vLLM Ascend 0.30.0 MTP5 的历史记录。</p>
+</header>
+<form>
+<label>版本<select id="version"></select></label>
+<label>口径<select id="protocol"></select></label>
+<label>指标<select id="metric"><option value="tok_s">输出吞吐</option><option value="ttft_ms">平均 TTFT</option><option value="tpot_ms">平均 TPOT</option><option value="p95_ttft_ms">P95 TTFT</option><option value="p95_tpot_ms">P95 TPOT</option></select></label>
+</form>
+<section aria-live="polite">
+<p class="view" id="wins"></p>
+<h2 id="title"></h2>
+<p id="method"></p>
+<div class="scroller"><table id="comparison"></table></div>
+<p id="reading"></p>
+</section>
+<h2>全量精度</h2>
+<p>GSM8K 用 S3 配置，LongBench v1 用 S4 配置。相对原生最多下降 0.5 个百分点和 0.5 分。每个版本的同前缀核对覆盖全部五个配置。</p>
+<div class="scroller"><table id="accuracy"></table></div>
+<details><summary>查看 LongBench 全部 21 项分数</summary><div class="scroller"><table id="tasks"></table></div></details>
+<h2 id="profileTitle"></h2>
+<p id="profileNote"></p>
+<div class="legend"><i></i><span>DSpark</span><i></i><span>MTP</span><i></i><span>历史续写</span><i></i><span>目标修正及首 token</span></div>
+<div class="scroller"><table id="profile"></table></div>
+<p>接受率按 DSpark 通过验证的候选数除以提出数计算。提交占比按最终实际输出计算，扣除了停止与长度截断。S1 的历史复用受重复片段影响。</p>
+<footer id="foot"></footer>
+</main>
+<script type="application/json" id="observations"><!--MEASUREMENTS--></script>
+<script>
+"use strict";
+const el=id=>document.getElementById(id), data=JSON.parse(el("observations").textContent);
+const labels={first:"首轮",with_restarts:"独立启动复核",fixed_three:"全场固定三轮"};
+const notes={first:"每场测一轮。",with_restarts:"S2、S4、S5 合并三次独立启动，S1 和 S3 沿用各自的首轮。",fixed_three:"每场独立启动一次，连续测三轮。合并所有请求，不与独立启动数据重复计数。"};
+const desc=["8 并发 · 8192 → 8192","4 并发 · 20480 → 300","8 并发 · GSM8K 64 条","8 并发 · LongBench 24 条","1 并发 · 20480 → 300"];
+const fmt=(n,d=2)=>n.toFixed(d);
+const sign=(n,d=3,s="%")=>'<span class="'+(n>0?"good":n<0?"bad":"")+'">'+(n>0?"+":"")+fmt(n,d)+s+"</span>";
+function table(id,headers,rows){
+  el(id).innerHTML="<thead><tr>"+headers.map(h=>'<th scope="col">'+h+"</th>").join("")+"</tr></thead><tbody>"+
+    rows.map(row=>'<tr><th scope="row">'+row[0]+"</th>"+row.slice(1).map(x=>"<td>"+x+"</td>").join("")+"</tr>").join("")+"</tbody>";
+}
+function choices(){
+  const old=el("protocol").value, version=el("version").value;
+  const allowed=Object.keys(labels).reverse().filter(p=>data.rows.some(r=>r.version===version&&r.panel===p));
+  el("protocol").replaceChildren(...allowed.map(p=>new Option(labels[p],p)));
+  if(allowed.includes(old))el("protocol").value=old;
+  show();
+}
+function show(){
+  const v=el("version").value, p=el("protocol").value, m=el("metric").value;
+  const rate=m==="tok_s", unit=rate?"token/s":m.includes("ttft")?"ms":"ms/token";
+  const rows=data.rows.filter(r=>r.version===v&&r.panel===p);
+  const nodes=[...new Set(rows.map(r=>r.node))].sort();
+  const lead=nodes.map(n=>"节点 "+n+" 有 "+rows.filter(r=>r.node===n&&r.mtp_gain_pct>0).length+" / 5 场吞吐超过 MTP").join("，");
+  el("wins").textContent=v+"　"+lead+"。";
+  el("title").textContent=el("metric").selectedOptions[0].text+"（"+unit+"）";
+  el("method").textContent=notes[p]+(rate?"正值表示吞吐更高。":"正值表示时延更低，P95 按合并后的请求计算。");
+  const head=["场景 / 调用方式","原生","MTP",...nodes.flatMap(n=>["节点 "+n,rate?"较 MTP 增幅":"较 MTP 降幅",rate?"原生倍率":"较原生降幅"])];
+  table("comparison",head,desc.map((s,i)=>{
+    const list=rows.filter(r=>r.case==="S"+(i+1)),x=list[0],d=rate?3:2;
+    return [x.case+" · "+(x.route==="dynamic"?"动态混合":"纯 DSpark")+"<small>"+s+"</small>",fmt(x["native_"+m],d),fmt(x["mtp_"+m],d),...nodes.flatMap(n=>{
+      const r=list.find(y=>y.node===n);
+      return ["<strong>"+fmt(r[m],d)+"</strong>",sign(rate?r.mtp_gain_pct:r["mtp_"+m+"_drop_pct"]),rate?fmt(r.native_speedup,3)+"×":sign(r["native_"+m+"_drop_pct"])];
+    })];
+  }));
+  el("reading").textContent=nodes.length>1?"两台节点使用相同 wheel，独立统计。接近零的提升受运行波动影响。":"本口径只有一台节点的记录。";
+  const traces=data.profile[v];
+  el("profileTitle").textContent=v+" · 时间分布与输出来源";
+  el("profileNote").textContent="节点 "+traces.S1.node+" 的同步回放用于定位瓶颈。调用次数与下表的输出来源均来自该次回放，与 HTTP 计时分开。";
+  table("profile",["场景","回放秒","预填充占比","DSpark 调用 / 解码轮数","接受率","输出 token 构成","DSpark 提交占比"],Object.entries(traces).map(([k,t])=>{
+    const total=t.tokens.reduce((s,x)=>s+x,0);
+    const mix='<div class="stack" role="img" aria-label="按图例次序的输出个数 '+t.tokens.join("、")+'">'+t.tokens.map(n=>'<i style="width:'+100*n/total+'%"></i>').join("")+"</div><small>"+t.tokens.join(" / ")+"</small>";
+    return [k,fmt(t.time/1000),fmt(100*t.pre/t.time,1)+"%",t.dspark+" / "+t.calls,fmt(100*t.accept,1)+"%",mix,fmt(t.tokens[0]*100/total,2)+"%"];
+  }));
+  el("foot").textContent="受测 wheel　SHA-256　"+rows[0].wheel_sha256;
+}
+const versions=Object.keys(data.accuracy).reverse();
+el("version").replaceChildren(...versions.map(v=>new Option(v,v)));
+table("accuracy",["版本","同前缀差异","GSM8K 正确数","准确率","较原生百分点","LongBench","较原生分数","结果"],versions.map(v=>{
+  const a=data.accuracy[v];return [v,"0 / "+a.positions,a.correct+" / 1319",fmt(100*a.correct/1319,4)+"%",sign(a.delta_gsm_pp,4,""),fmt(a.macro,4),sign(a.delta_lb_points,4,""),a.passed?"通过":"拦截"];
+}));
+table("tasks",["任务",...Object.keys(data.tasks)],Object.keys(data.tasks["原生"]).map(k=>[k,...Object.values(data.tasks).map(t=>fmt(t[k]))]));
+el("version").onchange=choices;el("protocol").onchange=show;el("metric").onchange=show;
+choices();
+</script>
+</html>

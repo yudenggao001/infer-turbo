@@ -82,6 +82,9 @@ def prepare(model):
     if model.rs_slice and (model.rs_slice % 128 or not 4096 <= model.rs_slice <= 10240):
         raise ValueError("QWEN_RS_SLICE requires 4096..10240 in multiples of 128 or zero")
     model.rs_three_min = int(os.getenv("QWEN_RS_THREE_MIN", "0"))
+    model.rs_boundary = int(os.getenv("QWEN_RS_BOUNDARY", "128"))
+    if model.rs_boundary not in (128, 256, 512, 768, 1024, 1536, 2048):
+        raise ValueError("QWEN_RS_BOUNDARY must be 128, 256, 512, 768, 1024, 1536 or 2048")
     if model.rs_three_min and not 9216 <= model.rs_three_min <= 29952:
         raise ValueError("QWEN_RS_THREE_MIN requires 9216..29952 or zero")
     model.rs_order = os.getenv("QWEN_RS_ORDER", "wave")
@@ -129,6 +132,16 @@ def prepare(model):
     if parallel not in ("0", "1"):
         raise ValueError("QWEN_RS_PARALLEL must be 0 or 1")
     model.rs_parallel = parallel == "1"
+    model.rs_unplanned_period = int(os.getenv("QWEN_RS_UNPLANNED_PERIOD", "0"))
+    if model.rs_unplanned_period not in (0, 2, 4, 8, 12, 16) or (
+        model.rs_unplanned_period and model.rs_prefill != "1"
+    ):
+        raise ValueError("QWEN_RS_UNPLANNED_PERIOD requires asynchronous RS and a valid interval")
+    model.rs_packed_period = int(os.getenv("QWEN_RS_PACKED_PERIOD", "0"))
+    if model.rs_packed_period not in (0, 2, 4, 8, 12, 16) or (
+        model.rs_packed_period and (model.rs_order != "wave" or model.rs_prefill != "1")
+    ):
+        raise ValueError("QWEN_RS_PACKED_PERIOD needs a wave schedule and a valid layer interval")
     if model.rs_parallel:
         # Keep the reduction group and its rank order fixed. Only gathers
         # use the second group. Never create a group from a request path.
@@ -288,6 +301,9 @@ class _Half:
     def _capture(self, spark, rows):
         # Retain our complete hidden rows across tap layers. Project once at
         # the last tap, on the same stream that produced the residuals.
+        if hasattr(self, "ds_parts"):
+            self._capture_compact(spark, rows)
+            return
         keep = getattr(self, "ds_keep", None)
         if keep is not None:
             self._capture_window(spark, rows, *keep)
@@ -299,6 +315,35 @@ class _Half:
             dist.all_gather_into_tensor(dst, local, group=self.group, async_op=True).wait()
             self.context = dst[: self.batch.ids.numel()].view_as(self.x)
             self.taps.clear()
+
+    def _capture_compact(self, spark, rows):
+        # Each rank owns a contiguous shard. Pack in position order and
+        # communicate a common number of rows even on empty ranks.
+        parts, counts = self.ds_parts
+        stride = max(counts)
+        if not stride:
+            self.context = []
+            return
+        self.taps.append(rows)
+        if len(self.taps) != len(spark.taps):
+            return
+        rank = self.model.rank
+        src = rows.new_zeros(stride, rows.size(1))
+        if counts[rank]:
+
+            def select(t):
+                spans = parts[rank]
+                return (
+                    t[slice(*spans[0])]
+                    if len(spans) == 1
+                    else torch.cat([t[i:j] for i, j in spans])
+                )
+
+            src[: counts[rank]].copy_(spark.project([select(t) for t in self.taps]))
+        self.taps.clear()
+        dst = src.new_empty(stride * self.model.tp, rows.size(1))
+        dist.all_gather_into_tensor(dst, src, group=self.group, async_op=True).wait()
+        self.context = [dst[i * stride : i * stride + n] for i, n in enumerate(counts) if n]
 
     def _capture_window(self, spark, rows, lo, hi):
         # Only the draft's sink page and suffix can be queried. All ranks
@@ -410,12 +455,12 @@ class _Half:
         return _down(self.model, layer.mlp.out, swiglu(gate))
 
 
-def _thirds(sizes):
+def _thirds(sizes, tolerance=128):
     """Return three contiguous groups of (index, offset, length) triples.
 
     A cut inside a request is always relative to that request, never a
-    multiple of 128 in the flat buffer. Prefer an existing boundary up to
-    one tile away. Short packed neighbours remain intact.
+    multiple of 128 in the flat buffer. Prefer an existing boundary if it
+    avoids splitting a request without leaving the kernel's supported range.
     """
     total = sum(sizes)
     if total < 9216 or min(sizes) < 1:
@@ -424,14 +469,16 @@ def _thirds(sizes):
     for length in sizes:
         bounds.append(bounds[-1] + length)
 
-    def boundary(target):
+    def boundary(target, distance):
         near = min(bounds, key=lambda b: abs(b - target))
-        if abs(near - target) <= 128:
+        if abs(near - target) <= distance:
             return near
         start = max(b for b in bounds if b < target)
         return start + ((target - start + 64) // 128) * 128
 
-    a, b = boundary(total // 3), boundary((2 * total) // 3)
+    a, b = boundary(total // 3, tolerance), boundary((2 * total) // 3, tolerance)
+    if tolerance != 128 and not all(2560 <= width <= 10240 for width in (a, b - a, total - b)):
+        a, b = boundary(total // 3, 128), boundary((2 * total) // 3, 128)
     return tuple(
         tuple(
             (i, max(left, p) - p, min(right, q) - max(left, p))
@@ -446,7 +493,7 @@ def _third_parts(model, x, batch, main, side, alternate):
     sizes = batch.sizes or [batch.ids.size(1)]
     parts = []
     begin = 0
-    for index, group in enumerate(_thirds(sizes)):
+    for index, group in enumerate(_thirds(sizes, getattr(model, "rs_boundary", 128))):
         rows = [batch.rows[i] for i, _, _ in group]
         starts = [batch.starts[i] + offset for i, offset, _ in group]
         lengths = [count for _, _, count in group]
@@ -625,6 +672,31 @@ def _draft_spans(batch, halves, window):
         start = end
 
 
+def _compact_spans(batch, halves, window, tp):
+    sizes = batch.sizes if batch.sizes is not None else [batch.ids.numel()]
+    visible = window.packed_segments(batch.starts, sizes)
+    base = 0
+    for h in halves:
+        end = base + h.batch.ids.numel()
+        shard = (end - base + tp - 1) // tp
+        parts = []
+        for rank in range(tp):
+            a = base + rank * shard
+            b = min(end, a + shard)
+            parts.append(
+                [(max(i, a) - a, min(j, b) - a) for i, j in visible if a < b and i < b and j > a]
+            )
+        h.ds_parts = (parts, [sum(j - i for i, j in spans) for spans in parts])
+        base = end
+    return visible
+
+
+def _draft_context(dim, halves, visible):
+    if visible is None:
+        return _join(dim, halves, context=True).flatten(0, 1)
+    return visible, torch.cat([x for h in halves for x in h.context])
+
+
 def forward(model, x, batch):
     side = model.rs_stream if model.rs_prefill == "1" else None
     main = torch.npu.current_stream() if side is not None else None
@@ -632,7 +704,14 @@ def forward(model, x, batch):
     dim, halves = _parts(model, x, batch, main, side, alternate)
     try:
         spark = getattr(model, "dspark", None)
+        visible = None
         if (
+            getattr(spark, "compact", False)
+            and dim == 1
+            and (batch.sizes is not None or len(batch.rows) == 1)
+        ):
+            visible = _compact_spans(batch, halves, spark.window, model.tp)
+        elif (
             getattr(spark, "window", None) is not None
             and dim == 1
             and batch.sizes is None
@@ -649,6 +728,10 @@ def forward(model, x, batch):
             if main is not None and hasattr(batch, "rs_segments")
             else 0
         )
+        if main is not None and getattr(batch, "sizes", None) is not None:
+            period = getattr(model, "rs_packed_period", 0)
+        if main is not None and not period and not hasattr(batch, "rs_segments"):
+            period = getattr(model, "rs_unplanned_period", 0)
         fence = None
         for stage, index in _schedule(len(halves), len(model.layers), model.rs_order):
             # Bound host distance without pausing the device. At the start of
@@ -676,11 +759,11 @@ def forward(model, x, batch):
                 )
         if last is not None:
             if spark is not None:
-                batch.ds_context = _join(dim, halves, context=True).flatten(0, 1)
+                batch.ds_context = _draft_context(dim, halves, visible)
             return last.finish(x, halves, model.layers[-1])
         result = _join(dim, halves)
         if getattr(model, "dspark", None) is not None:
-            batch.ds_context = _join(dim, halves, context=True).flatten(0, 1)
+            batch.ds_context = _draft_context(dim, halves, visible)
         return result
     finally:
         if side is not None:

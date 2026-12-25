@@ -1,0 +1,79 @@
+{
+  "version": "0.1.37",
+  "engine_commit": "sha256:ae86a6dee61c5eb310624b1ed6609761193ad0cab250d8333787224d88f7902a",
+  "wheel_sha256": "01f805962bb409a4802c04ee30089e9860986e5a7b1d9f0d95a82f004fef21de",
+  "profile_sha256": "1a6c5bf498fb026795d3d0dbddf64dbe1bb49533e1b337847d34ef2657f971ad",
+  "same_prefix": {
+    "S4": {
+      "case": "S4",
+      "offset": 0,
+      "batch": 8,
+      "positions": 512,
+      "mismatches": 0,
+      "first": [],
+      "packets": 169,
+      "accepted": 507,
+      "longest": 8
+    },
+    "S5": {
+      "case": "S5",
+      "offset": 0,
+      "batch": 1,
+      "positions": 300,
+      "mismatches": 0,
+      "first": [],
+      "packets": 30,
+      "accepted": 327,
+      "longest": 32
+    },
+    "S2": {
+      "case": "S2",
+      "offset": 0,
+      "batch": 4,
+      "positions": 1200,
+      "mismatches": 0,
+      "first": [],
+      "packets": 175,
+      "accepted": 1299,
+      "longest": 32
+    },
+    "S3": {
+      "case": "S3",
+      "offset": 0,
+      "batch": 8,
+      "positions": 1024,
+      "mismatches": 0,
+      "first": [],
+      "packets": 199,
+      "accepted": 1034,
+      "longest": 8
+    },
+    "S1": {
+      "case": "S1",
+      "offset": 0,
+      "batch": 8,
+      "positions": 4096,
+      "mismatches": 0,
+      "first": [],
+      "packets": 764,
+      "accepted": 4144,
+      "longest": 16
+    }
+  },
+  "gsm8k": {
+    "pred_sha256": "1ee82bf8c99fef2e30aeba653ea549f5724a76107d3a72c516baf388a31454e9",
+    "count": 1319,
+    "input_tokens": 129555,
+    "max_input": 225,
+    "max_raw": 225,
+    "truncated": 0,
+    "output_tokens": 497013,
+    "capped": 8,
+    "empty": 0,
+    "correct": 1273,
+    "invalid": 9,
+    "capped_correct": 0,
+    "accuracy_pct": 96.5125,
+    "data_sha256": "3730d312f6e3440559ace48831e51066acaca737f6eabec99bccb9e4b3c39d14"
+  }
+}

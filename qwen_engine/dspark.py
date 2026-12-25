@@ -58,6 +58,7 @@ class DSpark:
         self.taps = tuple(spec["target_layer_ids"])
         tokens = int(os.getenv("QWEN_DSPARK_WINDOW", "0"))
         self.window = DraftWindow(layout, tokens) if tokens else None
+        self.compact = os.getenv("QWEN_DSPARK_COMPACT", "0") == "1" and self.window is not None
         self.mask = spec["mask_token_id"]
         self.tp = target.tp
         self.d = c["head_dim"]
@@ -223,9 +224,24 @@ class DSpark:
         # committed end and the next query overwrites its entire visible tail.
         projected = getattr(b, "ds_context", None)
         hidden = [x.flatten(0, 1) for x in states]
+        if isinstance(projected, tuple):
+            segments, x = projected
+
+            # Keep absolute positions and physical page offsets. The shortened
+            # row order is private to the draft projection and KV scatter.
+            def select(t):
+                return torch.cat([t[i:j] for i, j in segments])
+
+            view = SimpleNamespace(
+                positions=select(b.positions.flatten()), offsets=select(b.offsets)
+            )
+            self._write_span(view, hidden, x, 0, len(x))
+            return
         segments = [(0, b.ids.numel())]
         if self.window is not None and b.prefill and b.sizes is None and len(b.rows) == 1:
             segments = self.window.history_segments(b.starts, b.ids.numel())
+        elif self.compact and b.prefill and b.sizes is not None:
+            segments = self.window.packed_segments(b.starts, b.sizes)
         for left, right in segments:
             self._write_span(b, hidden, projected, left, right)
 

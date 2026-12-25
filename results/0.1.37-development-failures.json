@@ -1,0 +1,17 @@
+{
+  "version": "0.1.37",
+  "scope": "S4 development only, excluded from ranked trials",
+  "attempts": [
+    {
+      "node": "125",
+      "family": "streams",
+      "trial": "dual",
+      "log_sha256": "6b934a9d46a33b157bb8d94daba9d3bd718b02b6f2b98fe9b0af9d0083d3b23b",
+      "status": "OutOfMemoryError",
+      "operation_reported": "HcclAllGather",
+      "requested_bytes": 420478976,
+      "stage": "first change from single group to two communication groups",
+      "recovery": "new process, release unused allocator cache before each subtrial including control; kept outside timed windows"
+    }
+  ]
+}

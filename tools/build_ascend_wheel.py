@@ -9,7 +9,7 @@ import subprocess
 import sys
 import tempfile
 from importlib.metadata import version
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from zipfile import ZipFile
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -27,6 +27,30 @@ KERNELS = [
 ]
 
 
+def reuse_operators(wheel, expected_sha256, dst):
+    """Carry native assets over only from a pinned reference wheel."""
+    if hashlib.sha256(wheel.read_bytes()).hexdigest() != expected_sha256:
+        raise ValueError("Base wheel checksum mismatch")
+    prefix = "qwen_engine/_ascend/"
+    with ZipFile(wheel) as z:
+        manifest = json.loads(z.read(prefix + "runtime.json"))
+        if manifest["requires"] != {name: version(name) for name in ("torch", "torch-npu")}:
+            raise ValueError("Incompatible torch or torch-npu")
+        for name, expected in manifest["sha256"].items():
+            rel = PurePosixPath(name)
+            if rel.is_absolute() or ".." in rel.parts or "\\" in name or rel.as_posix() != name:
+                raise ValueError("Invalid operator path")
+            if name in ("mtp.json", "dspark.json"):
+                continue
+            data = z.read(prefix + name)
+            if hashlib.sha256(data).hexdigest() != expected:
+                raise ValueError(f"Invalid operator checksum {name}")
+            path = dst / rel
+            path.parent.mkdir(exist_ok=True, parents=True)
+            with path.open("xb") as stream:
+                stream.write(data)
+
+
 def assemble(args, build):
     shutil.copy2(ROOT / "pyproject.toml", build)
     shutil.copytree(
@@ -38,6 +62,14 @@ def assemble(args, build):
     dst.mkdir()
     for mode, suffix in (("dspark", "-dspark"), ("mtp", "")):
         shutil.copyfile(ROOT / f"profiles/910b4-tp4{suffix}.json", dst / f"{mode}.json")
+    if getattr(args, "base_wheel", None):
+        reuse_operators(args.base_wheel, args.base_sha256, dst)
+    else:
+        copy_operators(args, dst)
+    return finish(build, dst)
+
+
+def copy_operators(args, dst):
     for name in KERNELS:
         directory = args.mm22 if name == "mm22" and args.mm22 else args.kernels / name
         (ext,) = directory.glob(f"_{name}_op.*.so")
@@ -59,6 +91,9 @@ def assemble(args, build):
         dst / "infer_ops",
         ignore=shutil.ignore_patterns("__pycache__", "*.pyc", "adapters"),
     )
+
+
+def finish(build, dst):
     for required in ["lib/libshmem.so", "opp/vendors/infer_ops_math", "ops/dspark.py"]:
         if not (dst / "infer_ops" / required).exists():
             raise FileNotFoundError(required)
@@ -85,17 +120,23 @@ def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument(
         "--kernels",
-        required=True,
         type=Path,
         help="Directory containing compiled kernel subdirectories",
     )
     p.add_argument("--mm22", type=Path, help="Optional separately built MM22 directory")
-    p.add_argument(
-        "--infer-ops", required=True, type=Path, help="Built infer_ops package directory"
-    )
-    p.add_argument("--licenses", required=True, type=Path, help="Matching infer-ops source root")
+    p.add_argument("--infer-ops", type=Path, help="Built infer_ops package directory")
+    p.add_argument("--licenses", type=Path, help="Matching infer-ops source root")
     p.add_argument("--out", type=Path, default=ROOT / "dist")
+    p.add_argument(
+        "--base-wheel", type=Path, help="Reuse native assets from a pinned private wheel"
+    )
+    p.add_argument("--base-sha256")
     args = p.parse_args()
+    if args.base_wheel:
+        if not args.base_sha256 or any((args.mm22, args.kernels, args.infer_ops, args.licenses)):
+            p.error("A pinned wheel replaces all native build inputs")
+    elif not all((args.kernels, args.infer_ops, args.licenses)) or args.base_sha256:
+        p.error("Provide kernels, infer-ops and licenses, or a pinned base wheel")
     if (sys.platform, platform.machine(), sys.version_info[:2]) != ("linux", "aarch64", (3, 12)):
         p.error("Build in the target Linux ARM64 CPython 3.12 image")
     with tempfile.TemporaryDirectory() as work:

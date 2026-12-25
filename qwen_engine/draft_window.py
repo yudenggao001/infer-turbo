@@ -57,6 +57,19 @@ class DraftWindow:
     def lengths(self, lengths):
         return [n - max(0, (n - self.tokens) // self.block) * self.block for n in lengths]
 
+    def packed_segments(self, starts, sizes):
+        """Flatten only visible rows. Every packed sequence has its own sink page."""
+        spans = []
+        offset = 0
+        for start, width in zip(starts, sizes, strict=True):
+            for left, right in self.history_segments([start], width):
+                if spans and spans[-1][1] == offset + left:
+                    spans[-1] = (spans[-1][0], offset + right)
+                else:
+                    spans.append((offset + left, offset + right))
+            offset += width
+        return spans
+
     def rollout(self, table, first, steps):
         # Assemble once per draft graph. Each step starts on a 32-byte
         # boundary even for partial batches and windows with a tail page.

@@ -1,4 +1,4 @@
-"""Only pace planned, asynchronous prefill, one record per group of layers."""
+"""Pace planned or packed asynchronous prefill, one record per group of layers."""
 
 from types import SimpleNamespace as NS
 from unittest.mock import MagicMock
@@ -19,7 +19,17 @@ def test_period_needs_wave_plan(tmp_path, monkeypatch, period):
 
 
 @pytest.mark.parametrize("period", (0, 2, 4, 8, 12, 16, 20))
-@pytest.mark.parametrize("planned,async_rs", [(True, True), (False, True), (True, False)])
+@pytest.mark.parametrize(
+    "planned,async_rs",
+    [
+        (True, True),
+        (False, True),
+        (True, False),
+        ("packed", True),
+        ("ragged", True),
+        ("ragged", False),
+    ],
+)
 def test_pacing(monkeypatch, period, planned, async_rs):
     primary, side = MagicMock(), MagicMock()
     actions = []
@@ -63,6 +73,14 @@ def test_pacing(monkeypatch, period, planned, async_rs):
         norm=2,
     )
     batch = NS(rs_segments=lanes) if planned else NS()
+    if planned == "packed":
+        model.rs_period = 0
+        model.rs_packed_period = period
+        batch = NS(sizes=[512, 8192])
+    if planned == "ragged":
+        model.rs_period = 0
+        model.rs_unplanned_period = period
+        batch = NS()
     assert rs.forward(model, None, batch) == "complete"
     assert layer_count == [64]
     expected = []
